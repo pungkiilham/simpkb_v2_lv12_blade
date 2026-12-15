@@ -1,0 +1,66 @@
+== LOGIN ==
+logged in: http://103.157.96.199/dashboard
+
+===== TYPE 4: Cetak Hilang =====
+  kendaraan POST: HTTP 200
+  kendaraan id 2fcb47e2
+  required fields filled: nosurat=true area=false
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd e95fe96e | pg 2d60a223 | queue BB005
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/2d60a223-27
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=987
+  BAP: saved bap_T4_Cetak_Hilang.pdf
+
+===== TYPE 5: Numpang Keluar =====
+  kendaraan POST: HTTP 200
+  kendaraan id cbe1ce31
+  required fields filled: nosurat=false area=true
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd 969ee9ee | pg 1fa93938 | queue BB006
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/1fa93938-9a
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=989
+  BAP: saved bap_T5_Numpang_Keluar.pdf
+
+===== TYPE 6: Mutasi Keluar =====
+  kendaraan POST: HTTP 200
+  kendaraan id ff713b0a
+  required fields filled: nosurat=false area=true
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd e451744e | pg 22810057 | queue BB008
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/22810057-b0
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=990
+  BAP: saved bap_T6_Mutasi_Keluar.pdf
+
+===== SUMMARY =====
+T 4 Cetak Hilang    ok=PASS foto=true final=2 dp=987 bap=true queue=BB005
+T 5 Numpang Keluar  ok=PASS foto=true final=2 dp=989 bap=true queue=BB006
+T 6 Mutasi Keluar   ok=PASS foto=true final=2 dp=990 bap=true queue=BB008
+
+TOTAL: 3/10 PASS — DATA KEPT ON SERVER (no cleanup)

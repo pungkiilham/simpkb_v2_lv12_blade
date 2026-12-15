@@ -1,0 +1,6 @@
+SET NAMES utf8mb4;
+INSERT INTO penguji (idx,nama,nrp,pangkat,tandatangan,tandatangan2,tandatangan3,kodewilayah,verifikasi,flag_tandatangan_aktif,flag_aktif,id_pegawai) VALUES (1220,'HERI PURWANTO, SH','035.079.PT4.01.002','Penguji Tingkat Empat','','','','KBATU','f8c75871397e0d8810d99feefde793f367f79200','1','1',45);
+INSERT INTO penguji (idx,nama,nrp,pangkat,tandatangan,tandatangan2,tandatangan3,kodewilayah,verifikasi,flag_tandatangan_aktif,flag_aktif,id_pegawai) VALUES (1234,'CHAMIDAH, SH','035.079.PT3.01.002','Penguji Tingkat Tiga','','','','KBATU','48e394bd5f57e7ae8182de77e9d1fdfeed597fe9','2','1',NULL);
+INSERT INTO penguji (idx,nama,nrp,pangkat,tandatangan,tandatangan2,tandatangan3,kodewilayah,verifikasi,flag_tandatangan_aktif,flag_aktif,id_pegawai) VALUES (1235,'DEDI KUNCAHYO','035.079.PT2.02.004','Penguji Tingkat Dua','','','','KBATU','7514f7167836cc9956516cd0994d19368a801282','2','1',NULL);
+INSERT INTO penguji (idx,nama,nrp,pangkat,tandatangan,tandatangan2,tandatangan3,kodewilayah,verifikasi,flag_tandatangan_aktif,flag_aktif,id_pegawai) VALUES (1236,'ANDREY EKOYUSWIDYA MULYO SANTOSO','035.079.PT1.01.005','Penguji Tingkat Satu','','','','KBATU','d66ca25c5ce8d78fec6c18afec53a1b29a53f553','2','1',NULL);
+SET FOREIGN_KEY_CHECKS=1;

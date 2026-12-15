@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rekomendasi Numpang Uji</title>
+  <style>
+    :root { --ink:#3e484c; --blue:#55a8dd; --gold:#e5ce56; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#e9ecef; font-family:Arial, Helvetica, sans-serif; color:var(--ink); }
+    .sheet { position:relative; width:210mm; min-height:297mm; margin:12mm auto; padding:10.7mm 17.5mm 17mm; overflow:hidden; background:#fff; font-size:10.1pt; line-height:1.15; }
+    .letterhead { height:38mm; display:grid; grid-template-columns:25mm 1fr 26mm; align-items:start; text-align:center; }
+    .crest { width:20mm; height:24mm; justify-self:start; margin:1mm 0 0 4mm; object-fit:contain; }
+    .dept-logo { width:23mm; height:25mm; justify-self:end; margin:1mm 2mm 0 0; object-fit:contain; }
+    .head-text { padding-top:1mm; color:#404b50; font-weight:800; letter-spacing:1.1px; }
+    .head-text .gov { font-size:16.6pt; }
+    .head-text .dept { font-size:16.4pt; line-height:.98; }
+    .head-text .upt { font-size:12.5pt; letter-spacing:.4px; margin-top:1.5mm; }
+    .head-text address { font-size:9.4pt; font-weight:500; font-style:italic; letter-spacing:.3px; margin-top:1mm; }
+    .meta-row { display:grid; grid-template-columns:1fr 62mm; gap:11mm; margin-top:2.1mm; font-weight:700; }
+    .meta table, .recipient { border-collapse:collapse; }
+    .meta td { padding:1px 0; }
+    .meta td:first-child { width:18mm; }
+    .meta td:nth-child(2) { width:4mm; }
+    .recipient { padding-top:0; font-weight:700; }
+    .recipient div { min-height:3.6mm; }
+    .body { position:relative; z-index:1; margin-top:8.5mm; }
+    p { margin:0; }
+    .intro { margin-bottom:1mm; }
+    .vehicle { width:100%; border-collapse:collapse; }
+    .vehicle td { padding:1px 0; vertical-align:top; }
+    .vehicle td:nth-child(1) { width:7mm; }
+    .vehicle td:nth-child(2) { width:41mm; }
+    .vehicle td:nth-child(3) { width:4mm; }
+    .vehicle td:nth-child(4) { font-weight:700; }
+    .vehicle td:nth-child(5) { width:4mm; text-align:center; font-weight:700; }
+    .vehicle td:nth-child(6) { width:31mm; font-weight:700; }
+    .section { margin-top:6mm; }
+    .section strong { display:block; margin-bottom:1mm; }
+    .list { border-collapse:collapse; }
+    .list td { padding:1px 0; vertical-align:top; }
+    .list td:nth-child(1) { width:7mm; }
+    .list td:nth-child(2) { width:45mm; }
+    .list td:nth-child(3) { width:4mm; }
+    .list td:last-child { font-weight:700; }
+    .recommendation { margin-top:6mm; }
+    .recommendation .list td:nth-child(2) { width:45mm; }
+    .closing { margin-top:12.5mm; }
+    .signature { width:67mm; margin:25.5mm 0 0 auto; text-align:center; font-size:9.7pt; font-weight:700; position:relative; }
+    .signature .date { display:flex; justify-content:space-between; padding:0 5mm 0 6mm; font-weight:500; margin-bottom:6.5mm; }
+    .signature .role { line-height:1.05; }
+    .signature .name { margin-top:22mm; text-decoration:underline; }
+    .signature .nip { margin-top:1px; }
+    .watermark { position:absolute; z-index:0; width:112mm; height:112mm; left:49mm; top:96mm; object-fit:contain; opacity:.10; }
+    .stamp { position:absolute; z-index:0; width:48mm; height:43mm; right:17mm; top:205mm; opacity:.65; transform:rotate(-8deg); }
+    @media print { body { background:white; } .sheet { min-height:0; height:auto; margin:0; box-shadow:none; break-after:avoid-page; page-break-after:avoid; } }
+    @page { size:A4; margin:0; }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <header class="letterhead">
+      <img class="crest" src="../public/assets/Logo_Kota_Batu.png" alt="Lambang Kota Batu" />
+      <div class="head-text"><div class="gov">PEMERINTAH KOTA BATU</div><div class="dept">DINAS PERHUBUNGAN</div><div class="upt">UPT PENGUJIAN KENDARAAN BERMOTOR</div><address>Jl. Raya Tlekung No.212, Desa Tlekung, Kec. Junrejo</address></div>
+      <img class="dept-logo" src="../public/assets/logodishub.png" alt="Logo Dinas Perhubungan" />
+    </header>
+
+    <div class="meta-row"><table class="meta"><tr><td>NOMOR</td><td>:</td><td id="number">551.25/ 41 / NPU-02 / 2025</td></tr><tr><td>SIFAT</td><td>:</td><td id="nature">-</td></tr><tr><td>LAMPIRAN</td><td>:</td><td id="attachment">-</td></tr><tr><td>PERIHAL</td><td>:</td><td id="subject">REKOM NUMPANG UJI</td></tr></table><div class="recipient">Kepada<div>Yth. <span id="recipient-title">KEPALA DINAS PERHUBUNGAN</span></div><div>di_</div><div id="recipient-city">KAB GRESIK</div></div></div>
+
+    <img class="watermark" src="../public/assets/logodishub.png" alt="" aria-hidden="true" />
+
+    <section class="body">
+      <p class="intro">Dengan ini disampaikan persetujuan untuk pengujian kendaraan:</p>
+      <table class="vehicle"><tbody>
+        <tr><td>1)</td><td>No. Uji / No. Kendaraan</td><td>:</td><td id="test-number">JKT65870</td><td>/</td><td id="plate">N8043KH</td></tr>
+        <tr><td>2)</td><td>Nama Pemilik</td><td>:</td><td id="owner" colspan="3">JAINURI</td></tr>
+        <tr><td>3)</td><td>Alamat Pemilik</td><td>:</td><td id="address" colspan="3">CEMPAKA 05/02 PESANGGRAHAN BATU</td></tr>
+        <tr><td>4)</td><td>Jenis Kendaraan</td><td>:</td><td id="vehicle-type">TRUCK</td><td>/</td><td id="body-type">MOBIL BARANG BAK TERBUKA</td></tr>
+        <tr><td>5)</td><td>No. Rangka / No. Mesin</td><td>:</td><td id="vin">MHCKN16L2YJ000132</td><td>/</td><td id="engine">K000132</td></tr>
+        <tr><td>6)</td><td>Merk/Tipe</td><td>:</td><td id="brand">ISUZU</td><td>/</td><td id="model">NKR66</td></tr>
+        <tr><td>7)</td><td>Bahan Bakar / Tahun Buat</td><td>:</td><td id="fuel">SOLAR</td><td>/</td><td id="year">2001</td></tr>
+      </tbody></table>
+
+      <div class="section"><strong>Kendaraan tersebut diatas terakhir diuji berkala:</strong><table class="list"><tr><td>a)</td><td>Tempat</td><td>:</td><td id="last-place">KAB GRESIK</td></tr><tr><td>b)</td><td>Masa Berlaku Uji</td><td>:</td><td id="last-validity">11 April 2025</td></tr><tr><td></td><td>Nama</td><td>:</td><td id="last-name">-</td></tr><tr><td></td><td>NRP</td><td>:</td><td id="last-nrp">-</td></tr></table></div>
+      <div class="recommendation"><strong>Sesuai dengan permohonan pemilik, kendaraan tersebut sudah memenuhi syarat untuk:</strong><table class="list"><tr><td>a)</td><td>Rekomendasi ke</td><td>:</td><td id="recommendation-to">KAB GRESIK</td></tr><tr><td>b)</td><td>Masa Berlaku Rekomendasi</td><td>:</td><td id="recommendation-validity">09 Mei 2025</td></tr><tr><td></td><td>Alasan Rekomendasi</td><td>:</td><td id="reason">-</td></tr></table></div>
+      <p class="closing">Demikian disampaikan kepada saudara, untuk mendapatkan penyelesaian lebih lanjut.</p>
+      <svg class="stamp" viewBox="0 0 240 220" aria-label="Area cap dan tanda tangan"><g fill="none" stroke="#273aa5" stroke-width="5"><ellipse cx="91" cy="105" rx="70" ry="77"/><ellipse cx="91" cy="105" rx="55" ry="61"/><path d="M42 137h98M51 72h80M75 49v108M107 49v108"/><path d="M151 123c17-28 13-57 20-54 10 4-8 57 5 58 14 2 11-49 21-48 12 2-5 45 5 46 10 2 17-25 24-23 9 3-9 17-7 24 5 13 25 6 29 13" stroke-linecap="round"/></g><text x="91" y="96" text-anchor="middle" fill="#273aa5" font-size="16" font-weight="bold">PEMERINTAH KOTA BATU</text><text x="91" y="117" text-anchor="middle" fill="#273aa5" font-size="14">DINAS PERHUBUNGAN</text></svg>
+      <div class="signature"><div class="date"><span>Batu,</span><span id="date">09 April 2025</span></div><div class="role">An. KEPALA DINAS PERHUBUNGAN<br>KEPALA UPT PENGUJIAN KENDARAAN<br>BERMOTOR KOTA BATU</div><div class="name" id="signer">ZAMZAM RAHMAWAN LUHFANI, SE</div><div class="nip" id="nip">NIP. 19690518 200701 1 012</div></div>
+    </section>
+  </main>
+  <script>
+    // Integrasi: isi window.reportData sebelum halaman dimuat, mis. { owner: 'Nama Pemilik', plate: 'N 1234 AB' }.
+    const data = window.reportData || {};
+    Object.entries(data).forEach(([key, value]) => { const el = document.getElementById(key); if (el && value != null) el.textContent = value; });
+  </script>
+</body>
+</html>

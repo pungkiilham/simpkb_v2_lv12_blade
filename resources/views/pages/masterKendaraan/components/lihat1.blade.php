@@ -146,104 +146,90 @@
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
         </div>
+        
+        <!-- Jenis Kendaraan -->
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Jenis Kendaraan "tb DataVehicleType"</label>
-            <select name="jenis_kendaraan_id"
+            <input type="text" name="vehicle_type_display" 
+                value="{{ $kendaraan->vehicleType ? $kendaraan->vehicleType->vehicle_type_code . ' - ' . $kendaraan->vehicleType->vehicle_type_name : '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
-                <option value="">Pilih Jenis Kendaraan</option>
-                {{-- Anda perlu memastikan ID ini sesuai dengan data Anda di tabel 'jenis_kendaraans' --}}
-                <option value="1" {{ (isset($kendaraan->jenis_kendaraan_id) && $kendaraan->jenis_kendaraan_id == '1') ? 'selected' : '' }}>Mobil Penumpang Sedan</option>
-                <option value="2" {{ (isset($kendaraan->jenis_kendaraan_id) && $kendaraan->jenis_kendaraan_id == '2') ? 'selected' : '' }}>Mobil Penumpang Bukan Sedan</option>
-                <option value="3" {{ (isset($kendaraan->jenis_kendaraan_id) && $kendaraan->jenis_kendaraan_id == '3') ? 'selected' : '' }}>PICK UP</option>
-                {{-- Tambahkan semua opsi lain yang sesuai dengan ID dan deskripsi jenis kendaraan Anda --}}
-            </select>
         </div>
-
+        
+        <!-- Sub Jenis Kendaraan -->
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Sub Jenis Kendaraan "tb DataSubVehicle"</label>
-            <select name="jenis_kendaraan_id"
+            <input type="text" name="vehicle_sub_display" 
+                value="{{ $kendaraan->vehicleSub ? $kendaraan->vehicleSub->vehicle_sub_code . ' - ' . $kendaraan->vehicleSub->vehicle_sub_name : '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
-                <option value="">Pilih Jenis Kendaraan</option>
-                {{-- Anda perlu memastikan ID ini sesuai dengan data Anda di tabel 'jenis_kendaraans' --}}
-                <option value="1" {{ (isset($kendaraan->jenis_kendaraan_id) && $kendaraan->jenis_kendaraan_id == '1') ? 'selected' : '' }}>Mobil Penumpang Sedan</option>
-                <option value="2" {{ (isset($kendaraan->jenis_kendaraan_id) && $kendaraan->jenis_kendaraan_id == '2') ? 'selected' : '' }}>Mobil Penumpang Bukan Sedan</option>
-                <option value="3" {{ (isset($kendaraan->jenis_kendaraan_id) && $kendaraan->jenis_kendaraan_id == '3') ? 'selected' : '' }}>PICK UP</option>
-                {{-- Tambahkan semua opsi lain yang sesuai dengan ID dan deskripsi jenis kendaraan Anda --}}
-            </select>
         </div>
-
+        
         <div class="md:col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-1">Keterangan Jenis Kendaraan</label>
-            <input name="keterangan_jenis_kendaraan" value="{{ $kendaraan->keterangan_jenis_kendaraan ?? '-' }}"
+            <textarea name="keterangan_jenis_kendaraan" rows="2"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
-                disabled>
+                disabled>{{ $kendaraan->keterangan_jenis_kendaraan ?? '-' }}</textarea>
         </div>
-
+        
+        <!-- Merek -->
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Merk "tb DataBrand"</label>
-            <input type="text" name="merk" value="{{ $kendaraan->merk ?? '-' }}"
+            <label class="block text-sm font-medium text-gray-700 mb-1">Merek "tb DataBrand"</label>
+            <input type="text" name="vehicle_brand_display" 
+                value="{{ $kendaraan->vehicleBrand ? $kendaraan->vehicleBrand->vehicle_brand_code . ' - ' . $kendaraan->vehicleBrand->vehicle_brand_name : '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
         </div>
-
+        
+        <!-- Varian Data -->
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Varian "tb VarianData"</label>
-            <input type="text" name="merk" value="{{ $kendaraan->merk ?? '-' }}"
+            <label class="block text-sm font-medium text-gray-700 mb-1">Varian Data "tb VarianData"</label>
+            <input type="text" name="vehicle_varian_display" 
+                value="{{ $kendaraan->vehicleVarian ? $kendaraan->vehicleVarian->vehicle_varian_code . ' - ' . $kendaraan->vehicleVarian->vehicle_varian_name : '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
         </div>
-
+        
+        <!-- Tipe -->
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Tipe "tb DataVarianType"</label>
-            <input type="text" name="tipe" value="{{ $kendaraan->tipe ?? '-' }}"
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tipe "tb VarianDataType"</label>
+            <input type="text" name="vehicle_varian_type_display" 
+                value="{{ $kendaraan->vehicleVarianType ? $kendaraan->vehicleVarianType->vehicle_varian_type_code . ' - ' . $kendaraan->vehicleVarianType->vehicle_varian_type_name : '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
         </div>
+        
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Nama Importir/Pabrikan</label>
             <input type="text" name="nama_importir" value="{{ $kendaraan->nama_importir ?? '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
         </div>
-
+        
+        <!-- Asal Kendaraan -->
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Asal Kendaraan</label>
-            <select name="asal_kendaraan"
+            <input type="text" name="kabupaten" value="{{ $kendaraan->kabupaten ?? '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
-                <option value="">Pilih Asal</option>
-                {{-- Asumsi 'kabupaten' adalah indikator asal kendaraan. Sesuaikan jika ada kolom 'asal_kendaraan' yang spesifik. --}}
-                <option value="Kota Batu" {{ (isset($kendaraan->kabupaten) && $kendaraan->kabupaten == 'Surabaya') ? 'selected' : '' }}>Kota Batu</option>
-                <option value="Numpang Uji" {{ (isset($kendaraan->status) && $kendaraan->status == 'Numpang') ? 'selected' : '' }}>Numpang Uji</option>
-                <option value="Mutasi Keluar" {{ (isset($kendaraan->status) && $kendaraan->status == 'Mutasi Keluar') ? 'selected' : '' }}>Mutasi Keluar</option>
-            </select>
         </div>
+        
+        <!-- Keterangan Asal Kendaraan (Area) -->
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Keterangan Asal Kendaraan</label>
-            <select name="asal_kendaraan"
+            <label class="block text-sm font-medium text-gray-700 mb-1">Keterangan Asal Kendaraan "tb DataArea"</label>
+            <input type="text" name="area_display" 
+                value="{{ $kendaraan->area ? $kendaraan->area->area_code . ' - ' . $kendaraan->area->area_name : '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
-                <option value="">Pilih Asal</option>
-                {{-- Asumsi 'kabupaten' adalah indikator asal kendaraan. Sesuaikan jika ada kolom 'asal_kendaraan' yang spesifik. --}}
-                <option value="Kota Batu" {{ (isset($kendaraan->kabupaten) && $kendaraan->kabupaten == 'Surabaya') ? 'selected' : '' }}>Kota Batu</option>
-                <option value="Numpang Uji" {{ (isset($kendaraan->status) && $kendaraan->status == 'Numpang') ? 'selected' : '' }}>Numpang Uji</option>
-                <option value="Mutasi Keluar" {{ (isset($kendaraan->status) && $kendaraan->status == 'Mutasi Keluar') ? 'selected' : '' }}>Mutasi Keluar</option>
-            </select>
         </div>
-
+        
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-            <select name="status"
+            <input type="text" name="status" value="{{ $kendaraan->status ?? '-' }}"
                 class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 cursor-not-allowed py-1 px-2"
                 disabled>
-                <option value="">Pilih Status</option>
-                <option value="Umum" {{ (isset($kendaraan->status) && $kendaraan->status == 'Umum') ? 'selected' : '' }}>Umum</option>
-                <option value="Tidak Umum" {{ (isset($kendaraan->status) && $kendaraan->status == 'Tidak Umum') ? 'selected' : '' }}>Tidak Umum</option>
-            </select>
         </div>
-
+        
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Mati Uji</label>
             <input type="text" name="tanggal_mati_uji"

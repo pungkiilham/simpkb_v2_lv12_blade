@@ -1,0 +1,23 @@
+== 1. LOGIN ==
+after login URL: http://103.157.96.199/dashboard
+== 2. OPEN PENGUJIAN EDIT ==
+edit URL: http://103.157.96.199/pengujian/f9903602-2010-4188-8e27-605dedd81408/edit
+foto-form present: 1 | submit button: 1
+== 3. SMALL PHOTO via UI ==
+04_after_small: confirm dialog OK
+>> FOTO POST: HTTP 200 {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/f9903602-2010-4188-8e27-605dedd81408\/foto-kecil-1797331287.jpg"}}
+04_after_small: POST captured: yes
+04_after_small: result dialog OK
+preview_foto_depan hidden? false
+== 4. MIXED: 1 small + 3 large (2.5MB each; client compresses >500KB) ==
+05_after_mixed: confirm dialog OK
+>> FOTO POST: HTTP 200 {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/f9903602-2010-4188-8e27-605dedd81408\/foto-kecil-1797331294.jpg","foto_belakang":"storage\/pengujian_photos\/f9903602-201
+05_after_mixed: POST captured: yes
+05_after_mixed: result dialog OK
+preview foto_depan hidden? false
+preview foto_belakang hidden? false
+preview foto_kiri hidden? false
+preview foto_kanan hidden? false
+== captured foto POSTs ==
+  200 {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/f9903602-2010-4188-8e27-605dedd81408\/foto-kecil-1797331287.jpg"}}
+  200 {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/f9903602-2010-4188-8e27-605dedd81408\/foto-kecil-1797331294.jpg","foto_belakang":"storage\/pengujian_photos\/f9903602-201

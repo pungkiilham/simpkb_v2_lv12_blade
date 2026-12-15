@@ -4,19 +4,20 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     /**
      * Run the migrations.
      */
     public function up(): void
     {
-        Schema::create('jenis_pengujians', function (Blueprint $table) {
-            $table->increments('id');
-            $table->string('name', 200);
-            $table->tinyInteger('loket_id');
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('jenis_pengujians')) {
+            Schema::create('jenis_pengujians', function (Blueprint $table) {
+                $table->increments('id');
+                $table->string('name', 200);
+                $table->tinyInteger('loket_id');
+                $table->timestamps();
+            });
+        }
     }
 
     /**

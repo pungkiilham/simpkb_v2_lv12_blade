@@ -2,29 +2,168 @@
 
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PendaftaranController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PengujianController;
+use App\Http\Controllers\RekomController;
+use App\Http\Controllers\CetakUlangController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SurveyController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\RiwayatController;
+use App\Http\Controllers\QueueController;
+use App\Http\Controllers\LaporanPelayananController;
+use App\Http\Controllers\VendorSettingController;
+use App\Http\Controllers\LogAktivitasController;
+use App\Http\Controllers\WhatsAppSettingController;
+
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('home');
 });
 
-// Login routes
-Route::get('/login', function () {
-    return view('pages.auth.login');
-})->name('login');
+Route::group(['middleware' => ['guest']], function () {
+    Route::get('/login', [AuthController::class, 'index'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+});
 
-Route::get('/dashboard', function () {
-    return view('pages.dashboard');
-})->name('dashboard');
+Route::group(['middleware' => ['auth']], function () {
 
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-//antiran kendaraan
-Route::get('/antrian', function () {
-    return view('pages.antrian.display');
-})->name('antrian');
-Route::get('/dashboardantrian', function () {
-    return view('pages.antrian.dashboard');
-})->name('dashboardantrian');
+    //Master kendaraan route ai
+    Route::get('/kendaraan', [KendaraanController::class, 'showCombinedKendaraanData'])->name('kendaraan.index');
+    Route::get('/kendaraan/{kendaraanId}', [KendaraanController::class, 'showSpecificKendaraanData'])->name('kendaraan.show');
+    Route::get('/kendaraan/combined', [KendaraanController::class, 'showCombinedKendaraanData'])->name('kendaraan.combined');
+
+    Route::get('/tambahkendaraan', [KendaraanController::class, 'create'])->name('kendaraan.create');
+
+    Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
+
+    Route::get('/kendaraan/{kendaraanId}/edit', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
+    Route::put('/kendaraan/{kendaraanId}', [KendaraanController::class, 'update'])->name('kendaraan.update');
+    
+    // AJAX routes for cascading dropdown
+    Route::get('/api/varian-types/{brandId}', [KendaraanController::class, 'getVarianTypesByBrand'])->name('api.varianTypes');
+    Route::get('/api/varians/{typeId}', [KendaraanController::class, 'getVariansByType'])->name('api.varians');
+    Route::get('/api/sub-vehicles/{typeId}', [KendaraanController::class, 'getSubVehiclesByType'])->name('api.subVehicles');
+
+    Route::delete('/kendaraan/{kendaraanId}', [KendaraanController::class, 'destroy'])->name('kendaraan.destroy');
+    Route::get('/kendaraan/export/all-csv', [KendaraanController::class, 'exportAllKendaraanData'])->name('kendaraan.exportAllCsv');
+    Route::get('/kendaraan/{kendaraanId}/export-pdf', [KendaraanController::class, 'exportSpecificKendaraanToPdf'])->name('kendaraan.exportPdf');
+    Route::get('/kendaraan/{kendaraanId}/export-excel', [KendaraanController::class, 'exportKartuIndukExcel'])->name('kendaraan.exportExcel');
+
+    Route::get('/pendaftaran', [PendaftaranController::class, 'index'])->name('pendaftaran.index');
+    Route::get('/newpendaftaran', [PendaftaranController::class, 'create'])->name('pendaftaran.create');
+
+    // Route for submitting the registration form
+    Route::post('/newpendaftaran', [PendaftaranController::class, 'store'])->name('pendaftaran.store');
+
+    // Route for the AJAX search functionality
+    Route::get('/api/search-kendaraan', [PendaftaranController::class, 'searchKendaraan'])->name('api.search.kendaraan');
+
+    // Route for Dishub verification
+    Route::get('/api/verify-dishub', [PendaftaranController::class, 'verifyDishub'])->name('api.verify.dishub');
+
+    // Show pendaftaran (readonly)
+    Route::get('/pendaftaran/{pendaftaran}/show', [PendaftaranController::class, 'show'])->name('pendaftaran.show');
+
+    // Edit pendaftaran (form) and update action
+    Route::get('/pendaftaran/{pendaftaran}/edit', [PendaftaranController::class, 'edit'])->name('pendaftaran.edit');
+    Route::put('/pendaftaran/{pendaftaran}', [PendaftaranController::class, 'update'])->name('pendaftaran.update');
+
+    // Delete pendaftaran
+    Route::delete('/pendaftaran/{pendaftaran}', [PendaftaranController::class, 'destroy'])->name('pendaftaran.destroy');
+    Route::get('/pendaftaran/export/all-csv', [PendaftaranController::class, 'exportAllCsv'])->name('pendaftaran.exportAllCsv');
+
+    // pengujian
+    Route::get('/listpengujian', [PengujianController::class, 'index'])->name('listpengujian');
+
+    // Menu entry for pengujian -> redirect to list
+    Route::get('/pengujian', function () {
+        return redirect()->route('listpengujian');
+    })->name('pengujian');
+    // Edit pengujian (load form with existing data)
+    Route::get('/pengujian/{pengujian}/edit', [PengujianController::class, 'edit'])->name('pengujian.edit');
+    // Show pengujian (view-only)
+    Route::get('/pengujian/{pengujian}', [PengujianController::class, 'show'])->name('pengujian.show');
+    // Store pengujian photos
+    Route::post('/pengujian/{pengujian}/foto', [PengujianController::class, 'store_foto_kendaraan'])->name('pengujian.foto.store');
+    // Store uji emisi results
+    Route::post('/pengujian/{pengujian}/emisi', [PengujianController::class, 'store_uji_emisi'])->name('pengujian.emisi.store');
+    // Store pit-lift results
+    Route::post('/pengujian/{pengujian}/pitlift', [PengujianController::class, 'store_uji_pit_lift'])->name('pengujian.pitlift.store');
+    // Store lampu utama results
+    Route::post('/pengujian/{pengujian}/lampu', [PengujianController::class, 'store_uji_lampu_utama'])->name('pengujian.lampu.store');
+    // Store rem results
+    Route::post('/pengujian/{pengujian}/rem', [PengujianController::class, 'store_uji_rem'])->name('pengujian.rem.store');
+    // Store kincup roda results
+    Route::post('/pengujian/{pengujian}/kincup', [PengujianController::class, 'store_uji_kincup_roda'])->name('pengujian.kincup.store');
+    // Store speedo results
+    Route::post('/pengujian/{pengujian}/speedo', [PengujianController::class, 'store_uji_speedo'])->name('pengujian.speedo.store');
+    // Store pra uji results
+    Route::post('/pengujian/{pengujian}/prauji', [PengujianController::class, 'store_pra_uji'])->name('pengujian.prauji.store');
+    // Verify pengujian
+    Route::post('/pengujian/{pengujian}/verifikasi', [PengujianController::class, 'verifikasi'])->name('pengujian.verifikasi');
+    // Export BAP (surat keterangan tidak lulus) as PDF
+    Route::get('/pengujian/{pengujian}/export-bap', [PengujianController::class, 'export_bap'])->name('pengujian.exportBap');
+    // Sync pengujian to external system
+    Route::post('/pengujian/sync', [PengujianController::class, 'sync'])->name('pengujian.sync');
+    // Cancel sync pengujian (reset verification)
+    Route::post('/pengujian/cancel-sync', [PengujianController::class, 'cancel_sync'])->name('pengujian.cancel_sync');
+
+    // Penguji Approval Routes
+    Route::post('/pengujian/approval/initialize', [PengujianController::class, 'initializeApproval'])->name('pengujian.approval.initialize');
+    Route::post('/pengujian/approval/update', [PengujianController::class, 'updatePengujiApproval'])->name('pengujian.approval.update');
+    Route::post('/pengujian/approval/refresh', [PengujianController::class, 'refreshPengujiApproval'])->name('pengujian.approval.refresh');
+    Route::get('/pengujian/{id}/approval/status', [PengujianController::class, 'getApprovalStatus'])->name('pengujian.approval.status');
+
+    Route::get('/pengujianlulus', function () {
+        return view('pages.jenisLayanan.pengujian.pengujianlulus');
+    })->name('pengujianlulus');
+
+    // Menu entry for numpang -> redirect to consolidated list with group filter
+    Route::get('/listnumpang', function () {
+        return redirect()->route('listpengujian', ['group' => \App\Models\Constant::NUMPANG_KELUAR]);
+    })->name('listNumpang');
+
+    Route::get('/listmutasi', function () {
+        return redirect()->route('listpengujian', ['group' => \App\Models\Constant::MUTASI]);
+    })->name('listmutasi');
+
+    Route::get('/listperubahan', function () {
+        return redirect()->route('listpengujian', ['group' => \App\Models\Constant::PERUBAHAN]);
+    })->name('listperubahan');
+
+    Route::get('/listrekom', [RekomController::class, 'index'])->name('listrekom');
+    Route::get('/listrekom/{pengujian}/preview', [RekomController::class, 'preview'])->name('listrekom.preview');
+    Route::patch('/listrekom/{pengujian}/lookup', [RekomController::class, 'lookup'])->name('listrekom.lookup');
+    Route::patch('/listrekom/{pengujian}/proses', [RekomController::class, 'proses'])->name('listrekom.proses');
+
+    Route::get('/listcetakulang', [CetakUlangController::class, 'index'])->name('listcetakulang');
+    Route::get('/cetakulang/{pengujian}/edit', [CetakUlangController::class, 'edit'])->name('cetakulang.edit');
+
+    //ikm (dalam middleware auth)
+    Route::get('/pengaturanikm', [SurveyController::class, 'pengaturan'])->name('pengaturanikm');
+    Route::post('/pengaturanikm/pertanyaan', [SurveyController::class, 'storePertanyaan'])->name('pengaturanikm.store');
+    Route::put('/pengaturanikm/pertanyaan/{pertanyaan}', [SurveyController::class, 'updatePertanyaan'])->name('pengaturanikm.update');
+    Route::delete('/pengaturanikm/pertanyaan/{pertanyaan}', [SurveyController::class, 'destroyPertanyaan'])->name('pengaturanikm.destroy');
+
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
+
+//ikm (public - tidak perlu login)
+Route::get('/ikm', [SurveyController::class, 'index'])->name('ikm');
+Route::post('/ikm/submit', [SurveyController::class, 'store'])->name('ikm.submit');
+
+// Queue/Antrian routes (public - tidak perlu login)
+Route::get('/antrian', [QueueController::class, 'display'])->name('antrian');
+Route::get('/api/queue/current', [QueueController::class, 'getCurrentQueue'])->name('queue.current');
+Route::post('/api/queue/test/{type}', [QueueController::class, 'testQueue'])->name('queue.test');
+
+Route::get('/dashboardantrian', [QueueController::class, 'dashboardAntrian'])->name('dashboardantrian');
+Route::get('/api/antrian/today', [QueueController::class, 'antrianToday'])->name('antrian.today');
 Route::get('/cetakantrian', function () {
     return view('pages.antrian.cetak');
 })->name('cetakantrian');
@@ -32,38 +171,9 @@ Route::get('/panggilantrian', function () {
     return view('pages.antrian.panggil');
 })->name('panggildantrian');
 
-//Master kendaraan route ai
-Route::get('/kendaraan', [KendaraanController::class, 'showCombinedKendaraanData'])->name('kendaraan.index');
-Route::get('/kendaraan/{kendaraanId}', [KendaraanController::class, 'showSpecificKendaraanData'])->name('kendaraan.show');
-Route::get('/kendaraan/combined', [KendaraanController::class, 'showCombinedKendaraanData'])->name('kendaraan.combined');
-
-Route::get('/tambahkendaraan', function () {
-    return view('pages.masterKendaraan.tambah');
-})->name('kendaraan.create');
-// Route::get('/kendaraan/create', [KendaraanController::class, 'create'])->name('kendaraan.create');
-Route::post('/kendaraan', [KendaraanController::class, 'store'])->name('kendaraan.store');
-
-Route::get('/kendaraan/{kendaraanId}/edit', [KendaraanController::class, 'edit'])->name('kendaraan.edit');
-Route::put('/kendaraan/{kendaraanId}', [KendaraanController::class, 'update'])->name('kendaraan.update');
-
-Route::delete('/kendaraan/{kendaraanId}', [KendaraanController::class, 'destroy'])->name('kendaraan.destroy');
-Route::get('/kendaraan/export/all-csv', [KendaraanController::class, 'exportAllKendaraanData'])->name('kendaraan.exportAllCsv');
-Route::get('/kendaraan/{kendaraanId}/export-pdf', [KendaraanController::class, 'exportSpecificKendaraanToPdf'])->name('kendaraan.exportPdf');
 
 
 
-
-// Jenis layanan routes
-// pendaftaran ai
-// Route::resource('pendaftaran', PendaftaranController::class);
-Route::get('/pendaftaran',[PendaftaranController::class,'index'])->name('pendaftaran.index');
-Route::get('/newpendaftaran', [PendaftaranController::class, 'create'])->name('pendaftaran.create');
-
-// Route for submitting the registration form
-Route::post('/newpendaftaran', [PendaftaranController::class, 'store'])->name('pendaftaran.store');
-
-// Route for the AJAX search functionality
-Route::get('/api/search-kendaraan', [PendaftaranController::class, 'searchKendaraan'])->name('api.search.kendaraan');
 
 // Example route to a list of pendaftaran data
 // Route::get('/listpendaftaran', function () {
@@ -79,107 +189,101 @@ Route::get('/pendaftaranbaru', function () {
 //     return view('pages.jenisLayanan.pendaftaran.listPendaftaran');
 // })->name('listpendaftaran');
 
-// pengujian
-Route::get('/listpengujian', function () {
-    return view('pages.jenisLayanan.pengujian.listPengujian');
-})->name('listpengujian');
-Route::get('/pengujian', function () {
-    return view('pages.jenisLayanan.pengujian.pengujian');
-})->name('pengujian');
-Route::get('/pengujianlulus', function () {
-    return view('pages.jenisLayanan.pengujian.pengujianlulus');
-})->name('pengujianlulus');
-
-// rekom keluar
-// Route::get('/cetakrekom', function () {
-//     return view('pages.jenisLayanan.rekom.cetak');
-// })->name('cetakrekom');
-// Route::get('/rekom', function () {
-//     return view('pages.jenisLayanan.rekom.rekom');
-// })->name('rekom');
-Route::get('/listrekom', function () {
-    return view('pages.jenisLayanan.rekom.listRekom');
-})->name('listrekom');
-
 
 // numpang keluar
 Route::get('/cetaknumpang', function () {
     return view('pages.jenisLayanan.numpang.cetak');
 })->name('cetaknumpang');
-Route::get('/listnumpang', function () {
-    return view('pages.jenisLayanan.numpang.listNumpang');
-})->name('listNumpang');
 
 // Mutasi
 Route::get('/cetakmutasi', function () {
     return view('pages.jenisLayanan.mutasi.cetak');
 })->name('cetakmutasi');
-Route::get('/listmutasi', function () {
-    return view('pages.jenisLayanan.mutasi.listMutasi');
-})->name('listmutasi');
 
 // perubahan
 Route::get('/cetakperubahan', function () {
     return view('pages.jenisLayanan.perubahan.cetak');
-})->name('cetakmutasi');
-Route::get('/listperubahan', function () {
-    return view('pages.jenisLayanan.perubahan.listPerubahan');
-})->name('listperubahan');
+})->name('cetakperubahan');
 
-// Mutasi
+// Cetak Ulang
 Route::get('/cetakulang', function () {
     return view('pages.jenisLayanan.cetakUlang.cetak');
-})->name('cetakmutasi');
-Route::get('/listcetakulang', function () {
-    return view('pages.jenisLayanan.cetakUlang.listCetak');
-})->name('listcetakulang');
-
-
-//ikm
-Route::get('/pengaturanikm', function () {
-    return view('pages.ikm.pengaturan');
-})->name('pengaturanikm');
-Route::get('/ikm', function () {
-    return view('pages.ikm.ikm');
-})->name('ikm');
+})->name('cetakulang');
 
 //wa notif
-Route::get('/wa', function () {
-    return view('pages.wa.wa');
-})->name('wa');
-Route::get('/pengaturanwa', function () {
-    return view('pages.wa.pengaturan');
-})->name('pengaturanwa');
+Route::get('/wa', [WhatsAppSettingController::class, 'waIndex'])->name('wa');
+Route::get('/pengaturanwa', [WhatsAppSettingController::class, 'index'])->name('pengaturanwa');
+Route::post('/pengaturanwa', [WhatsAppSettingController::class, 'store'])->name('pengaturanwa.store');
+Route::post('/pengaturanwa/check-status', [WhatsAppSettingController::class, 'checkStatus'])->name('pengaturanwa.checkStatus');
+Route::post('/pengaturanwa/auth', [WhatsAppSettingController::class, 'authenticate'])->name('pengaturanwa.auth');
+Route::post('/pengaturanwa/reconnect', [WhatsAppSettingController::class, 'reconnect'])->name('pengaturanwa.reconnect');
+Route::post('/pengaturanwa/send-test', [WhatsAppSettingController::class, 'sendTest'])->name('pengaturanwa.sendTest');
+Route::post('/pengaturanwa/logout', [WhatsAppSettingController::class, 'logout'])->name('pengaturanwa.logout');
+Route::post('/pengaturanwa/save-template', [WhatsAppSettingController::class, 'saveTemplate'])->name('pengaturanwa.saveTemplate');
+Route::put('/pengaturanwa/template/{id}', [WhatsAppSettingController::class, 'updateTemplate'])->name('pengaturanwa.template.update');
+Route::post('/pengaturanwa/reminder/collect', [WhatsAppSettingController::class, 'collectReminderCandidates'])->name('pengaturanwa.reminder.collect');
+Route::post('/pengaturanwa/reminder/send-next', [WhatsAppSettingController::class, 'sendNextReminder'])->name('pengaturanwa.reminder.sendNext');
+Route::post('/wa/send-row/{id}', [WhatsAppSettingController::class, 'sendReminderRow'])->name('wa.sendRow');
+Route::put('/wa/update-phone/{id}', [WhatsAppSettingController::class, 'updateReminderPhone'])->name('wa.updatePhone');
 
 
 //laporan
-Route::get('/riwayat', function () {
-    return view('pages.laporan.riwayat');
-})->name('riwayat');
+Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat');
+Route::get('/riwayat/export', [RiwayatController::class, 'export'])->name('riwayat.export');
 Route::get('/lihatriwayat', function () {
     return view('pages.laporan.lihatriwayat');
 })->name('lihatriwayat');
-Route::get('/laporanpelayanan', function () {
-    return view('pages.laporan.pelayanan');
-})->name('laporanpelayanan');
-Route::get('/laporanikm', function () {
-    return view('pages.laporan.ikm');
-})->name('laporanikm');
-Route::get('/logaktivitas', function () {
-    return view('pages.laporan.logaktivitas');
-})->name('logaktivitas');
+Route::get('/laporanpelayanan', [LaporanPelayananController::class, 'index'])->name('laporanpelayanan');
+Route::get('/laporanpelayanan/export', [LaporanPelayananController::class, 'export'])->name('laporanpelayanan.export');
+Route::get('/laporanikm', [SurveyController::class, 'laporanIkm'])->name('laporanikm');
+Route::get('/logaktivitas', [LogAktivitasController::class, 'index'])->name('logaktivitas');
 
 
-//pengaturan
-Route::get('/pengaturanuser', function () {
-    return view('pages.pengaturan.user');
-})->name('pengaturanuser');
-Route::get('/pengaturanrole', function () {
-    return view('pages.pengaturan.role');
-})->name('pengaturanrole');
-Route::get('/roleview', function () {
-    return view('pages.pengaturan.roleView');
-})->name('roleview');
-Route::get('/pengaturanvendor', function () {
-    return view('pages.pengaturan.vendor');
-})->name('vendor');
+//pengaturan (temporary outside auth middleware for testing)
+// User management routes
+Route::resource('pengaturanuser', UserController::class);
+Route::patch('/pengaturanuser/{pengaturanuser}/toggle-status', [UserController::class, 'toggleStatus'])->name('pengaturanuser.toggle-status');
+
+// Role management routes
+Route::resource('pengaturanrole', RoleController::class);
+Route::patch('/pengaturanrole/{pengaturanrole}/toggle-status', [RoleController::class, 'toggleStatus'])->name('pengaturanrole.toggle-status');
+
+// Vendor setting routes
+Route::get('/pengaturanvendor', [VendorSettingController::class, 'index'])->name('pengaturanvendor');
+Route::post('/pengaturanvendor', [VendorSettingController::class, 'store'])->name('pengaturanvendor.store');
+Route::post('/pengaturanvendor/test-connections', [VendorSettingController::class, 'testConnections'])->name('pengaturanvendor.testConnections');
+Route::post('/pengaturanvendor/sync-brands', [VendorSettingController::class, 'syncBrands'])->name('pengaturanvendor.syncBrands');
+Route::post('/pengaturanvendor/sync-types', [VendorSettingController::class, 'syncTypes'])->name('pengaturanvendor.syncTypes');
+Route::post('/pengaturanvendor/sync-variantypes', [VendorSettingController::class, 'syncVarianTypes'])->name('pengaturanvendor.syncVarianTypes');
+Route::post('/pengaturanvendor/sync-variandata', [VendorSettingController::class, 'syncVarianData'])->name('pengaturanvendor.syncVarianData');
+Route::post('/pengaturanvendor/sync-fuels', [VendorSettingController::class, 'syncFuels'])->name('pengaturanvendor.syncFuels');
+Route::post('/pengaturanvendor/sync-kelasjalan', [VendorSettingController::class, 'syncKelasJalan'])->name('pengaturanvendor.syncKelasJalan');
+Route::post('/pengaturanvendor/sync-area', [VendorSettingController::class, 'syncArea'])->name('pengaturanvendor.syncArea');
+Route::post('/pengaturanvendor/sync-pegawai', [VendorSettingController::class, 'syncPegawai'])->name('pengaturanvendor.syncPegawai');
+Route::post('/pengaturanvendor/sync-subvehicletype', [VendorSettingController::class, 'syncSubVehicleType'])->name('pengaturanvendor.syncSubVehicleType');
+Route::post('/pengaturanvendor/sync-statuspenerbitan', [VendorSettingController::class, 'syncStatusPenerbitan'])->name('pengaturanvendor.syncStatusPenerbitan');
+Route::post('/pengaturanvendor/sync-all-tables', [VendorSettingController::class, 'syncAllTables'])->name('pengaturanvendor.syncAllTables');
+Route::get('/pengaturanvendor/last-syncs', [VendorSettingController::class, 'getLastSyncs'])->name('pengaturanvendor.getLastSyncs');
+Route::get('/debug-edit/{id}', function ($id) {
+    return response()->json([
+        'user_id' => $id,
+        'user_exists' => App\Models\User::find($id) ? 'yes' : 'no',
+        'roles_count' => App\Models\Role::count(),
+        'jabatans_count' => App\Models\Jabatan::count(),
+        'view_exists' => view()->exists('pages.pengaturanuser.edit') ? 'yes' : 'no'
+    ]);
+});
+
+// Test route for debugging edit issue (temporary)
+Route::get('/test-edit/{id}', function ($id) {
+    try {
+        $user = App\Models\User::findOrFail($id);
+        $roles = App\Models\Role::orderBy('name')->get();
+        $jabatans = App\Models\Jabatan::orderBy('name')->get();
+
+        return view('pages.pengaturanuser.edit', compact('user', 'roles', 'jabatans'));
+    } catch (\Exception $e) {
+        return response()->json(['error' => $e->getMessage()], 500);
+    }
+});
+

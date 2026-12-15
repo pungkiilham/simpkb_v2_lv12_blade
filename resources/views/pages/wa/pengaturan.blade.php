@@ -1,140 +1,246 @@
 @extends('layouts.admin')
 
 @section('content')
-    <div class="container mx-auto px-4 py-6">
-        <!-- Header Section -->
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-800">WhatsApp Notification Settings</h1>
-            <p class="text-gray-600">Manage your WhatsApp notification templates and settings</p>
-        </div>
-
-        <!-- Connection Status Card -->
-        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
-            <div class="flex items-center justify-between">
+    <div class="p-3 md:p-4 max-w-full space-y-6">
+        <!-- Header -->
+        <div class="bg-white rounded-xl shadow-lg p-4 md:p-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
-                    <h2 class="text-lg font-semibold text-gray-800">WhatsApp Connection Status</h2>
-                    <p class="text-green-600 flex items-center mt-2">
-                        <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd"
-                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                                clip-rule="evenodd" />
-                        </svg>
-                        Connected
-                    </p>
+                    <h1 class="text-2xl font-bold text-gray-800">Pengaturan WhatsApp</h1>
+                    <p class="text-sm text-gray-500 mt-1">Kelola koneksi WhatsApp, template notifikasi, dan test kirim pesan.</p>
                 </div>
-                <button onclick="reconnectWhatsApp()"
-                    class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    Reconnect
+                <div class="text-sm text-gray-500">
+                    Base URL API:
+                    <span class="font-semibold text-gray-700">{{ $apiBaseUrl }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="bg-white rounded-xl shadow-lg border-b">
+            <div class="flex gap-0">
+                <button onclick="switchTab(1)" 
+                    class="px-6 py-3 font-semibold border-b-2 {{ $activeTab === 1 ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600 hover:text-gray-800' }}"
+                    id="tabBtn1">
+                    Pengaturan Koneksi
+                </button>
+                <button onclick="switchTab(2)" 
+                    class="px-6 py-3 font-semibold border-b-2 {{ $activeTab === 2 ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600 hover:text-gray-800' }}"
+                    id="tabBtn2">
+                    Template Notifikasi
                 </button>
             </div>
         </div>
 
-        <!-- Message Templates Section -->
-        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
-            <div class="flex justify-between items-center mb-6">
-                <h2 class="text-lg font-semibold text-gray-800">Message Templates</h2>
-                <button onclick="openTemplateModal()"
-                    class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Add Template
-                </button>
-            </div>
+        <!-- Tab 1: Pengaturan Koneksi -->
+        <div id="tab1" class="{{ $activeTab !== 1 ? 'hidden' : '' }}">
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <!-- Left Column -->
+                <div class="xl:col-span-2 space-y-6">
+                    <!-- Status Koneksi WhatsApp -->
+                    <div class="bg-white rounded-xl shadow-lg p-4 md:p-6">
+                        <div class="flex items-start justify-between gap-4 mb-4">
+                            <div>
+                                <h2 class="text-lg font-semibold text-gray-800">Status Koneksi WhatsApp</h2>
+                                <p class="text-sm text-gray-500 mt-1">Periksa dan kelola status koneksi perangkat WhatsApp Anda.</p>
+                            </div>
+                            <div id="connectionBadge"
+                                class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold {{ $settings->is_connected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
+                                {{ $settings->is_connected ? 'Connected' : 'Not Connected' }}
+                            </div>
+                        </div>
 
-            <!-- Templates Table -->
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Template Name</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Message</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Variables</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <!-- Sample Template Row -->
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Queue Notification</td>
-                            <td class="px-6 py-4 text-sm text-gray-500">Hello {name}, your queue number {queue} is ready.
-                            </td>
-                            <td class="px-6 py-4 text-sm text-gray-500">{name}, {queue}</td>
-                            <td class="px-6 py-4 text-sm font-medium space-x-2">
-                                <button onclick="editTemplate(1)" class="text-blue-600 hover:text-blue-900">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                    </svg>
-                                </button>
-                                <button onclick="deleteTemplate(1)" class="text-red-600 hover:text-red-900">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                        <div id="statusBox" class="mb-4 p-3 rounded-lg border {{ $settings->is_connected ? 'bg-green-50 border-green-200 text-green-700' : 'bg-gray-50 border-gray-200 text-gray-600' }}">
+                            {{ $settings->last_status_message ?: 'Belum ada status koneksi terbaru.' }}
+                        </div>
+
+                        <div class="flex flex-wrap gap-3">
+                            <button id="checkStatusBtn" type="button"
+                                class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-medium"
+                                onclick="checkStatus()">Cek Status</button>
+                            <button id="authBtn" type="button"
+                                class="px-4 py-2 rounded-lg bg-slate-700 text-white hover:bg-slate-800 font-medium"
+                                onclick="authenticateDevice()">Auth Token</button>
+                            <button id="reconnectBtn" type="button"
+                                class="px-4 py-2 rounded-lg bg-yellow-400 text-black hover:bg-yellow-500 font-semibold"
+                                onclick="reconnectWhatsApp()">Reconnect</button>
+                            <button id="logoutBtn" type="button"
+                                class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 font-medium {{ !$settings->is_connected ? 'hidden' : '' }}"
+                                onclick="logoutWhatsApp()" title="Logout dan ganti nomor WhatsApp">Logout</button>
+                        </div>
+
+                        <div class="mt-4 text-xs text-gray-500 space-y-1">
+                            <p>Nomor harus format 62xxxxxxxxxxx.</p>
+                            <p>Jika belum connected, reconnect akan mencoba auth lalu mengambil QR login jika perlu.</p>
+                        </div>
+                    </div>
+
+                    <!-- Konfigurasi Device - Hidden when connected -->
+                    <div id="configSection" class="{{ $settings->is_connected ? 'hidden' : '' }} bg-white rounded-xl shadow-lg p-4 md:p-6">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">Konfigurasi Device</h2>
+                        <form id="waSettingsForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            @csrf
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Nomor HP Device</label>
+                                <input id="msisdn" name="msisdn" type="text" value="{{ $settings->msisdn }}"
+                                    placeholder="6281234567890"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Password Basic Auth</label>
+                                <input id="basic_password" name="basic_password" type="text" value="{{ $settings->basic_password ?: 'ThisIsPassword' }}"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Bearer Token Tersimpan</label>
+                                <textarea rows="3" readonly
+                                    class="w-full border border-gray-200 rounded-lg px-3 py-2 bg-gray-50 text-sm text-gray-600">{{ $settings->bearer_token ?: 'Belum ada bearer token tersimpan.' }}</textarea>
+                            </div>
+                            <div class="md:col-span-2">
+                                <button id="saveSettingsBtn" type="button"
+                                    class="w-full px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 font-semibold"
+                                    onclick="saveSettings()">Simpan Pengaturan</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- QR Area -->
+                    <div id="qrContainer" class="hidden bg-white rounded-xl shadow-lg p-4 md:p-6">
+                        <div class="flex items-center justify-between gap-4 mb-4">
+                            <div>
+                                <h2 class="text-lg font-semibold text-gray-800">QR Login WhatsApp</h2>
+                                <p class="text-sm text-gray-500 mt-1">Scan QR ini dengan device WhatsApp untuk menyambungkan akun.</p>
+                            </div>
+                            <button type="button" class="text-sm text-gray-500 hover:text-gray-700" onclick="hideQr()">Sembunyikan</button>
+                        </div>
+                        <div id="qrContent" class="border rounded-xl p-4 bg-gray-50 overflow-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Test Kirim Pesan -->
+                <div class="space-y-6">
+                    <!-- Test Kirim Pesan - Hidden when not connected -->
+                    <div id="testSection" class="{{ !$settings->is_connected ? 'hidden' : '' }} bg-white rounded-xl shadow-lg p-4 md:p-6">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">Test Kirim Pesan</h2>
+                        <form id="testMessageForm" class="space-y-4">
+                            @csrf
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Nomor Tujuan</label>
+                                <input id="test_msisdn" name="msisdn" type="text" placeholder="6281110128280"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Pesan</label>
+                                <textarea id="test_message" name="message" rows="4" placeholder="halo"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                            </div>
+                            <button id="sendTestBtn" type="button"
+                                class="w-full px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 font-semibold"
+                                onclick="sendTestMessage()">Kirim Test Message</button>
+                        </form>
+                    </div>
+
+                    <!-- Broadcast Notes -->
+                    <div class="bg-white rounded-xl shadow-lg p-4 md:p-6">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-3">Informasi Broadcast</h2>
+                        <div class="text-sm text-gray-600 space-y-2">
+                            <p>Service broadcast sudah disiapkan dengan jeda otomatis agar pengiriman lebih aman.</p>
+                            <p>Delay antar nomor saat ini: <span class="font-semibold text-gray-800">{{ $broadcastDelayMs }} ms</span></p>
+                            <p class="text-xs text-gray-500">Fungsi ini siap dipakai untuk fitur broadcast massal ke banyak nomor sekaligus.</p>
+                        </div>
+                    </div>
+
+                    <!-- Status Info -->
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                        <p class="text-sm text-blue-700">
+                            <strong>Status:</strong>
+                            <span id="connectionStatus">{{ $settings->is_connected ? 'Device WhatsApp terkoneksi dan siap mengirim pesan.' : 'Device WhatsApp belum terkoneksi. Silakan atur nomor dan auth.' }}</span>
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- Template Modal -->
-    <div id="templateModal" class="fixed inset-0 z-50 hidden">
-        <div class="fixed inset-0 bg-black bg-opacity-50" onclick="closeTemplateModal()"></div>
-
-        <div class="fixed inset-0 flex items-center justify-center p-4">
-            <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
-                <div class="px-6 py-4 border-b">
-                    <h3 class="text-xl font-semibold text-gray-900" id="modalTitle">Add Message Template</h3>
+        <!-- Tab 2: Template Notifikasi -->
+        <div id="tab2" class="{{ $activeTab !== 2 ? 'hidden' : '' }}">
+            <div class="bg-white rounded-xl shadow-lg p-4 md:p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-800">Template Pesan Broadcast</h2>
+                        <p class="text-sm text-gray-500 mt-1">Kelola template pesan untuk broadcast massal WhatsApp.</p>
+                    </div>
+                </div>
+                <div class="mb-4 flex flex-wrap gap-2">
+                    <button type="button" onclick="collectReminderCandidates()"
+                        class="px-4 py-2 rounded-lg bg-amber-500 text-white hover:bg-amber-600 text-sm font-medium">
+                        Kumpulkan Kandidat Reminder
+                    </button>
+                    <button type="button" onclick="sendNextReminderNow()"
+                        class="px-4 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-sm font-medium">
+                        Kirim 1 Reminder Sekarang
+                    </button>
                 </div>
 
-                <div class="px-6 py-4">
-                    <form id="templateForm">
-                        <div class="mb-4">
-                            <label class="block text-gray-700 text-sm font-bold mb-2" for="templateName">
-                                Template Name
-                            </label>
-                            <input type="text" id="templateName" name="templateName"
-                                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                required>
-                        </div>
+                <div id="templateList" class="space-y-3">
+                    @forelse($templates as $template)
+                        <div class="border border-gray-200 rounded-xl p-4 bg-gray-50">
+                            <div class="flex items-center justify-between gap-3 mb-3">
+                                <div>
+                                    <p class="text-sm text-gray-500">Kode</p>
+                                    <p class="font-semibold text-gray-800">{{ $template->code }}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm text-gray-500">Status</p>
+                                    <span class="inline-flex px-2 py-1 rounded-full text-xs font-semibold {{ $template->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
+                                        {{ $template->is_active ? 'Active' : 'Inactive' }}
+                                    </span>
+                                </div>
+                            </div>
 
-                        <div class="mb-4">
-                            <label class="block text-gray-700 text-sm font-bold mb-2" for="message">
-                                Message
-                            </label>
-                            <textarea id="message" name="message" rows="4"
-                                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required></textarea>
-                            <p class="text-sm text-gray-500 mt-1">Use {variable} for dynamic content</p>
-                        </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Fitur</label>
+                                    <input type="text" value="{{ $template->fitur }}" readonly
+                                        class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-100 text-gray-700">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Reminder</label>
+                                    <input type="text" value="{{ $template->template_type }}" readonly
+                                        class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-100 text-gray-700">
+                                </div>
+                            </div>
 
-                        <div class="mb-4">
-                            <label class="block text-gray-700 text-sm font-bold mb-2" for="variables">
-                                Variables (comma-separated)
-                            </label>
-                            <input type="text" id="variables" name="variables"
-                                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                placeholder="name, queue, date">
-                        </div>
-                    </form>
-                </div>
+                            @if($template->template_type === 'EXPIRING_SOON')
+                                <div class="mb-3">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Reminder Sebelum Mati Uji (hari)</label>
+                                    <input type="number" min="1" max="60" id="days-{{ $template->id }}" value="{{ $template->reminder_days_before ?? 10 }}"
+                                        class="w-full md:w-60 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                            @endif
 
-                <div class="px-6 py-4 border-t bg-gray-50 flex justify-end space-x-3">
-                    <button type="button" onclick="closeTemplateModal()"
-                        class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium rounded-lg hover:bg-gray-100">
-                        Cancel
-                    </button>
-                    <button type="button" onclick="saveTemplate()"
-                        class="px-4 py-2 bg-blue-500 text-white font-medium rounded-lg hover:bg-blue-600">
-                        Save Template
-                    </button>
+                            <div class="mb-3">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Isi Template</label>
+                                <textarea id="content-{{ $template->id }}" rows="4"
+                                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">{{ $template->content }}</textarea>
+                                <p class="text-xs text-gray-500 mt-1">Variabel: {nama}, {nomor_kendaraan}, {tanggal_mati_uji}</p>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="updateTemplate({{ $template->id }}, '{{ $template->template_type }}', {{ $template->is_active ? 'true' : 'false' }})"
+                                    class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-sm font-medium">
+                                    Simpan Perubahan
+                                </button>
+                                <button type="button" onclick="toggleTemplateStatus({{ $template->id }}, {{ $template->is_active ? 'false' : 'true' }}, '{{ $template->template_type }}')"
+                                    class="px-4 py-2 rounded-lg {{ $template->is_active ? 'bg-gray-600 hover:bg-gray-700' : 'bg-green-600 hover:bg-green-700' }} text-white text-sm font-medium">
+                                    {{ $template->is_active ? 'Set Inactive' : 'Set Active' }}
+                                </button>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-sm text-gray-500 p-4 border border-gray-200 rounded-lg text-center bg-gray-50">
+                            Template belum tersedia.
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </div>
@@ -142,70 +248,436 @@
 @endsection
 
 @push('scripts')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
     <script>
-        let editingId = null;
+        function switchTab(tabNum) {
+            const tab1 = document.getElementById('tab1');
+            const tab2 = document.getElementById('tab2');
+            const tabBtn1 = document.getElementById('tabBtn1');
+            const tabBtn2 = document.getElementById('tabBtn2');
 
-        function reconnectWhatsApp() {
-            // Handle WhatsApp reconnection
-            console.log('Reconnecting to WhatsApp...');
-        }
-
-        function openTemplateModal(id = null) {
-            editingId = id;
-            const modal = document.getElementById('templateModal');
-            const form = document.getElementById('templateForm');
-            const title = document.getElementById('modalTitle');
-
-            form.reset();
-            title.textContent = id ? 'Edit Message Template' : 'Add Message Template';
-
-            if (id) {
-                // Fetch and populate template data
-            }
-
-            modal.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeTemplateModal() {
-            const modal = document.getElementById('templateModal');
-            modal.classList.add('hidden');
-            document.body.style.overflow = 'auto';
-            editingId = null;
-        }
-
-        function saveTemplate() {
-            const form = document.getElementById('templateForm');
-            const formData = new FormData(form);
-
-            if (editingId) {
-                formData.append('id', editingId);
-            }
-
-            // Handle template save/update
-            closeTemplateModal();
-        }
-
-        function editTemplate(id) {
-            openTemplateModal(id);
-        }
-
-        function deleteTemplate(id) {
-            if (confirm('Are you sure you want to delete this template?')) {
-                // Handle template deletion
+            if (tabNum === 1) {
+                tab1.classList.remove('hidden');
+                tab2.classList.add('hidden');
+                tabBtn1.className = 'px-6 py-3 font-semibold border-b-2 border-blue-600 text-blue-600';
+                tabBtn2.className = 'px-6 py-3 font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-800';
+                window.history.replaceState({}, '', '{{ route("pengaturanwa") }}?tab=1');
+            } else {
+                tab1.classList.add('hidden');
+                tab2.classList.remove('hidden');
+                tabBtn1.className = 'px-6 py-3 font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-800';
+                tabBtn2.className = 'px-6 py-3 font-semibold border-b-2 border-blue-600 text-blue-600';
+                window.history.replaceState({}, '', '{{ route("pengaturanwa") }}?tab=2');
             }
         }
 
-        // Close modal when pressing Escape
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeTemplateModal();
-            }
-        });
+        function setButtonLoading(buttonId, isLoading, loadingText, defaultText) {
+            const button = document.getElementById(buttonId);
+            if (!button) return;
 
-        // Prevent modal close when clicking modal content
-        document.querySelector('#templateModal .bg-white').addEventListener('click', function(e) {
-            e.stopPropagation();
-        });
+            button.disabled = isLoading;
+            button.classList.toggle('opacity-60', isLoading);
+            button.classList.toggle('cursor-not-allowed', isLoading);
+            button.innerText = isLoading ? loadingText : defaultText;
+        }
+
+        function updateStatusBadge(connected) {
+            const badge = document.getElementById('connectionBadge');
+            if (!badge) return;
+
+            badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ' +
+                (connected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700');
+            badge.innerText = connected ? 'Connected' : 'Not Connected';
+
+            updateUIVisibility(connected);
+        }
+
+        function updateUIVisibility(connected) {
+            const configSection = document.getElementById('configSection');
+            const testSection = document.getElementById('testSection');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const connectionStatus = document.getElementById('connectionStatus');
+
+            if (configSection) {
+                configSection.classList.toggle('hidden', connected);
+            }
+
+            if (testSection) {
+                testSection.classList.toggle('hidden', !connected);
+            }
+
+            if (logoutBtn) {
+                logoutBtn.classList.toggle('hidden', !connected);
+            }
+
+            if (connectionStatus) {
+                connectionStatus.innerText = connected ? 
+                    'Device WhatsApp terkoneksi dan siap mengirim pesan.' : 
+                    'Device WhatsApp belum terkoneksi. Silakan atur nomor dan auth.';
+            }
+        }
+
+        function showStatus(message, kind = 'info') {
+            const box = document.getElementById('statusBox');
+            if (!box) return;
+
+            box.className = 'mb-4 p-3 rounded-lg border ' +
+                (kind === 'success' ? 'bg-green-50 border-green-200 text-green-700' :
+                 kind === 'error' ? 'bg-red-50 border-red-200 text-red-700' :
+                 'bg-blue-50 border-blue-200 text-blue-700');
+            box.innerText = message;
+        }
+
+        function hideQr() {
+            document.getElementById('qrContainer').classList.add('hidden');
+            document.getElementById('qrContent').innerHTML = '';
+        }
+
+        function showQr(html) {
+            document.getElementById('qrContent').innerHTML = html;
+            document.getElementById('qrContainer').classList.remove('hidden');
+        }
+
+        async function parseJson(response) {
+            const data = await response.json().catch(() => ({ success: false, message: 'Response server tidak valid.' }));
+            return { ok: response.ok, data };
+        }
+
+        async function saveSettings() {
+            setButtonLoading('saveSettingsBtn', true, 'Menyimpan...', 'Simpan Pengaturan');
+            try {
+                const formData = new FormData(document.getElementById('waSettingsForm'));
+                const response = await fetch('{{ route('pengaturanwa.store') }}', {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'Accept': 'application/json' }
+                });
+                const { ok, data } = await parseJson(response);
+                showStatus(data.message, ok ? 'success' : 'error');
+                if (ok) {
+                    setTimeout(() => window.location.reload(), 1000);
+                }
+            } finally {
+                setButtonLoading('saveSettingsBtn', false, 'Menyimpan...', 'Simpan Pengaturan');
+            }
+        }
+
+        async function checkStatus() {
+            setButtonLoading('checkStatusBtn', true, 'Mengecek...', 'Cek Status');
+            try {
+                const response = await fetch('{{ route('pengaturanwa.checkStatus') }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                });
+                const { ok, data } = await parseJson(response);
+                updateStatusBadge(!!data.connected);
+                const message = data.message || '';
+                showStatus(message, ok ? 'success' : 'error');
+                
+                if (message.includes('tidak diketahui') || message.includes('unknown')) {
+                    setTimeout(() => {
+                        Swal.fire({
+                            title: 'Status Tidak Jelas',
+                            text: 'Status WhatsApp tidak jelas. Coba reconnect untuk refresh status?',
+                            icon: 'question',
+                            showCancelButton: true,
+                            confirmButtonColor: '#3b82f6',
+                            cancelButtonColor: '#6b7280',
+                            confirmButtonText: 'Ya, Reconnect',
+                            cancelButtonText: 'Batal'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                reconnectWhatsApp();
+                            }
+                        });
+                    }, 500);
+                }
+            } finally {
+                setButtonLoading('checkStatusBtn', false, 'Mengecek...', 'Cek Status');
+            }
+        }
+
+        async function authenticateDevice() {
+            setButtonLoading('authBtn', true, 'Auth...', 'Auth Token');
+            try {
+                const response = await fetch('{{ route('pengaturanwa.auth') }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                });
+                const { ok, data } = await parseJson(response);
+                showStatus(data.message, ok ? 'success' : 'error');
+                if (ok) {
+                    window.location.reload();
+                }
+            } finally {
+                setButtonLoading('authBtn', false, 'Auth...', 'Auth Token');
+            }
+        }
+
+        async function reconnectWhatsApp() {
+            hideQr();
+            setButtonLoading('reconnectBtn', true, 'Memproses...', 'Reconnect');
+            try {
+                const response = await fetch('{{ route('pengaturanwa.reconnect') }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                });
+                const { ok, data } = await parseJson(response);
+                if (data.requires_qr && data.qr_html) {
+                    showQr(data.qr_html);
+                    showStatus(data.message, 'info');
+                    updateStatusBadge(false);
+                    Swal.fire({
+                        title: 'QR Code Siap',
+                        html: `<p class="text-sm text-gray-600">${data.message}</p><p class="text-xs text-gray-500 mt-2">Scan QR di atas dengan device WhatsApp Anda.</p>`,
+                        icon: 'info',
+                        confirmButtonColor: '#3b82f6',
+                        confirmButtonText: 'OK'
+                    });
+                    return;
+                }
+
+                updateStatusBadge(!!data.connected);
+                showStatus(data.message, ok ? 'success' : 'error');
+            } finally {
+                setButtonLoading('reconnectBtn', false, 'Memproses...', 'Reconnect');
+            }
+        }
+
+        async function sendTestMessage() {
+            setButtonLoading('sendTestBtn', true, 'Mengirim...', 'Kirim Test Message');
+            try {
+                const formData = new FormData(document.getElementById('testMessageForm'));
+                const response = await fetch('{{ route('pengaturanwa.sendTest') }}', {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'Accept': 'application/json' }
+                });
+                const { ok, data } = await parseJson(response);
+                
+                if (ok) {
+                    Swal.fire({
+                        title: 'Pesan Terkirim',
+                        text: data.message,
+                        icon: 'success',
+                        confirmButtonColor: '#10b981',
+                        confirmButtonText: 'OK'
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'Pengiriman Gagal',
+                        text: data.message,
+                        icon: 'error',
+                        confirmButtonColor: '#ef4444',
+                        confirmButtonText: 'OK'
+                    });
+                }
+            } finally {
+                setButtonLoading('sendTestBtn', false, 'Mengirim...', 'Kirim Test Message');
+            }
+        }
+
+        async function logoutWhatsApp() {
+            const result = await Swal.fire({
+                title: 'Logout WhatsApp?',
+                text: 'Logout akan menghapus session WhatsApp. Anda harus auth ulang untuk menghubungkan perangkat baru.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Logout',
+                cancelButtonText: 'Batal'
+            });
+
+            if (!result.isConfirmed) return;
+
+            setButtonLoading('logoutBtn', true, 'Logout...', 'Logout');
+            try {
+                const response = await fetch('{{ route('pengaturanwa.logout') }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                });
+                const { ok, data } = await parseJson(response);
+                
+                if (ok) {
+                    Swal.fire({
+                        title: 'Logout Berhasil',
+                        text: data.message,
+                        icon: 'success',
+                        confirmButtonColor: '#10b981',
+                        confirmButtonText: 'OK'
+                    }).then(() => {
+                        window.location.href = '{{ route("pengaturanwa") }}?tab=1';
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'Logout Gagal',
+                        text: data.message,
+                        icon: 'error',
+                        confirmButtonColor: '#ef4444',
+                        confirmButtonText: 'OK'
+                    });
+                }
+            } finally {
+                setButtonLoading('logoutBtn', false, 'Logout...', 'Logout');
+            }
+        }
+
+        async function updateTemplate(templateId, templateType, currentActive) {
+            const contentEl = document.getElementById(`content-${templateId}`);
+            if (!contentEl) return;
+
+            const payload = {
+                content: contentEl.value,
+                is_active: !!currentActive,
+            };
+
+            const daysEl = document.getElementById(`days-${templateId}`);
+            if (templateType === 'EXPIRING_SOON' && daysEl) {
+                payload.reminder_days_before = parseInt(daysEl.value || '10', 10);
+            }
+
+            try {
+                const response = await fetch(`{{ url('/pengaturanwa/template') }}/${templateId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const { ok, data } = await parseJson(response);
+
+                if (ok) {
+                    Swal.fire({
+                        title: 'Template Diperbarui',
+                        text: data.message,
+                        icon: 'success',
+                        confirmButtonColor: '#10b981'
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'Gagal Memperbarui',
+                        text: data.message || 'Terjadi kesalahan saat menyimpan template.',
+                        icon: 'error',
+                        confirmButtonColor: '#ef4444'
+                    });
+                }
+            } catch (_error) {
+                Swal.fire({
+                    title: 'Error',
+                    text: 'Terjadi kesalahan saat menyimpan template.',
+                    icon: 'error',
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+        }
+
+        async function toggleTemplateStatus(templateId, nextActive, templateType) {
+            const contentEl = document.getElementById(`content-${templateId}`);
+            if (!contentEl) return;
+
+            const confirmResult = await Swal.fire({
+                title: nextActive ? 'Aktifkan Template?' : 'Nonaktifkan Template?',
+                text: nextActive
+                    ? 'Template akan dipakai kembali untuk reminder.'
+                    : 'Template tidak akan dipakai saat proses reminder.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3b82f6',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Lanjutkan',
+                cancelButtonText: 'Batal'
+            });
+
+            if (!confirmResult.isConfirmed) return;
+
+            const daysEl = document.getElementById(`days-${templateId}`);
+            const payload = {
+                content: contentEl.value,
+                is_active: !!nextActive,
+                reminder_days_before: templateType === 'EXPIRING_SOON' && daysEl ? parseInt(daysEl.value || '10', 10) : null,
+            };
+
+            const response = await fetch(`{{ url('/pengaturanwa/template') }}/${templateId}`, {
+                method: 'PUT',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const { ok, data } = await parseJson(response);
+            if (ok) {
+                Swal.fire({
+                    title: 'Status Template Diperbarui',
+                    text: data.message,
+                    icon: 'success',
+                    confirmButtonColor: '#10b981'
+                }).then(() => window.location.reload());
+            } else {
+                Swal.fire({
+                    title: 'Gagal',
+                    text: data.message || 'Gagal mengubah status template.',
+                    icon: 'error',
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+        }
+
+        async function collectReminderCandidates() {
+            const response = await fetch('{{ route('pengaturanwa.reminder.collect') }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            });
+            const { ok, data } = await parseJson(response);
+
+            Swal.fire({
+                title: ok ? 'Berhasil' : 'Gagal',
+                text: data.message,
+                icon: ok ? 'success' : 'error',
+                confirmButtonColor: ok ? '#10b981' : '#ef4444'
+            });
+        }
+
+        async function sendNextReminderNow() {
+            const response = await fetch('{{ route('pengaturanwa.reminder.sendNext') }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            });
+            const { ok, data } = await parseJson(response);
+
+            Swal.fire({
+                title: ok ? 'Proses Selesai' : 'Proses Gagal',
+                text: data.message,
+                icon: ok ? 'success' : 'error',
+                confirmButtonColor: ok ? '#10b981' : '#ef4444'
+            });
+        }
     </script>
 @endpush

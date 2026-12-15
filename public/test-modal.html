@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Modal - Dishub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-2xl font-bold mb-6">Test Loading Modal</h1>
+        
+        <button onclick="testModal()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+            Test Show Modal
+        </button>
+        
+        <button onclick="hideModal()" class="ml-2 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+            Hide Modal
+        </button>
+        
+        <div class="mt-4 p-4 bg-white rounded shadow">
+            <h2 class="font-semibold mb-2">Console Log:</h2>
+            <div id="logOutput" class="text-xs font-mono bg-gray-50 p-2 rounded max-h-64 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="dishubLoadingModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <!-- Background overlay -->
+        <div class="fixed inset-0 bg-gray-900 bg-opacity-50 transition-opacity"></div>
+        
+        <!-- Modal content wrapper -->
+        <div class="flex items-center justify-center min-h-screen px-4">
+            <!-- Modal panel -->
+            <div class="relative bg-white rounded-lg shadow-xl w-full max-w-lg z-50">
+                <div class="p-6">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-blue-100">
+                            <svg class="animate-spin h-6 w-6 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </div>
+                        <div class="ml-4 flex-1">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                                <span id="modalTitle">Memproses...</span>
+                            </h3>
+                            <div class="mt-2">
+                                <p class="text-sm text-gray-500" id="modalMessage">
+                                    Mohon tunggu...
+                                </p>
+                            </div>
+                            <!-- Progress indicator -->
+                            <div class="mt-4">
+                                <div class="flex items-center justify-between text-xs text-gray-600 mb-2">
+                                    <span id="progressText">Memulai...</span>
+                                    <span id="progressPercent" class="font-semibold">0%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                    <div id="progressBar" class="bg-blue-600 h-3 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const logEl = document.getElementById('logOutput');
+        
+        function log(msg) {
+            const time = new Date().toLocaleTimeString();
+            logEl.innerHTML += `[${time}] ${msg}<br>`;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(msg);
+        }
+
+        const dishubModal = {
+            element: null,
+            progressBar: null,
+            progressText: null,
+            progressPercent: null,
+            modalTitle: null,
+            modalMessage: null,
+            
+            init() {
+                log('Initializing modal...');
+                this.element = document.getElementById('dishubLoadingModal');
+                this.progressBar = document.getElementById('progressBar');
+                this.progressText = document.getElementById('progressText');
+                this.progressPercent = document.getElementById('progressPercent');
+                this.modalTitle = document.getElementById('modalTitle');
+                this.modalMessage = document.getElementById('modalMessage');
+                log('Modal initialized: ' + (this.element ? 'SUCCESS' : 'FAILED'));
+            },
+            
+            show(title, message) {
+                if (!this.element) this.init();
+                log('Showing modal: ' + title);
+                
+                if (!this.element) {
+                    log('ERROR: Modal element not found!');
+                    return;
+                }
+                
+                this.modalTitle.textContent = title || 'Memproses...';
+                this.modalMessage.textContent = message || 'Mohon tunggu...';
+                this.setProgress(0, 'Memulai...');
+                this.element.classList.remove('hidden');
+                
+                log('Modal classes: ' + this.element.className);
+            },
+            
+            hide() {
+                if (this.element) {
+                    log('Hiding modal...');
+                    this.element.classList.add('hidden');
+                }
+            },
+            
+            setProgress(percent, text) {
+                if (this.progressBar) {
+                    this.progressBar.style.width = percent + '%';
+                    this.progressPercent.textContent = Math.round(percent) + '%';
+                    this.progressText.textContent = text || '';
+                    log(`Progress: ${percent}% - ${text}`);
+                }
+            },
+            
+            showError(message) {
+                if (this.modalTitle) {
+                    this.modalTitle.textContent = 'Terjadi Kesalahan';
+                    this.modalMessage.innerHTML = `<span class="text-red-600">${message}</span>`;
+                    this.progressBar.classList.remove('bg-blue-600');
+                    this.progressBar.classList.add('bg-red-600');
+                    log('ERROR: ' + message);
+                }
+            },
+            
+            showSuccess(message) {
+                if (this.modalTitle) {
+                    this.modalTitle.textContent = 'Berhasil';
+                    this.modalMessage.innerHTML = `<span class="text-green-600">${message}</span>`;
+                    this.progressBar.classList.remove('bg-blue-600');
+                    this.progressBar.classList.add('bg-green-600');
+                    this.setProgress(100, 'Selesai');
+                    log('SUCCESS: ' + message);
+                }
+            }
+        };
+
+        function testModal() {
+            log('=== TEST MODAL START ===');
+            dishubModal.show('Test Modal', 'Testing modal visibility...');
+            
+            setTimeout(() => {
+                dishubModal.setProgress(25, 'Step 1...');
+            }, 500);
+            
+            setTimeout(() => {
+                dishubModal.setProgress(50, 'Step 2...');
+            }, 1000);
+            
+            setTimeout(() => {
+                dishubModal.setProgress(75, 'Step 3...');
+            }, 1500);
+            
+            setTimeout(() => {
+                dishubModal.showSuccess('Test berhasil!');
+            }, 2000);
+            
+            setTimeout(() => {
+                dishubModal.hide();
+                log('=== TEST MODAL END ===');
+            }, 3500);
+        }
+
+        function hideModal() {
+            dishubModal.hide();
+        }
+
+        // Auto init on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            log('Page loaded. Ready to test.');
+        });
+    </script>
+</body>
+</html>

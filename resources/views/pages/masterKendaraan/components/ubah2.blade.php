@@ -114,36 +114,42 @@
                 <h3 class="text-sm font-medium text-gray-700 mb-3">Jumlah Berat Yang Diperbolehkan</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">JBB (Kg)</label>
-                        <input type="number" name="berat_kosong"
-                            value="{{ old('berat_kosong', $kendaraan->berat_kosong) }}"
-                            class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
-                        @error('berat_kosong')
+                        <label class="block text-sm font-medium text-gray-700 mb-1">JBB / Berat Kosong (Kg) <span class="text-red-500">*</span></label>
+                        <input type="number" name="jbb" step="1" min="0"
+                            value="{{ old('jbb', (int)$kendaraan->jbb) }}"
+                            placeholder="Contoh: 1500"
+                            class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2"
+                            required>
+                        @error('jbb')
                             <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                         @enderror
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">JBKB (Kg)</label>
-                        <input type="number" name="jumlah_berat_diizinkan"
-                            value="{{ old('jumlah_berat_diizinkan', $kendaraan->jumlah_berat_diizinkan) }}"
+                        <input type="number" name="jumlah_berat_diizinkan" step="1" min="0"
+                            value="{{ old('jumlah_berat_diizinkan', (int)$kendaraan->jumlah_berat_diizinkan) }}"
+                            placeholder="Contoh: 1800"
                             class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
                         @error('jumlah_berat_diizinkan')
                             <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">JBI (Kg)</label>
-                        <input type="number" name="muatan_sumbu_terberat"
-                            value="{{ old('muatan_sumbu_terberat', $kendaraan->muatan_sumbu_terberat) }}"
-                            class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">JBI (Kg) <span class="text-red-500">*</span></label>
+                        <input type="number" name="muatan_sumbu_terberat" step="1" min="0"
+                            value="{{ old('muatan_sumbu_terberat', (int)$kendaraan->muatan_sumbu_terberat) }}"
+                            placeholder="Contoh: 900"
+                            class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2"
+                            required>
                         @error('muatan_sumbu_terberat')
                             <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                         @enderror
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">JBKI (Kg)</label>
-                        <input type="number" name="jumlah_berat_kombinasi_diizinkan"
-                            value="{{ old('jumlah_berat_kombinasi_diizinkan', $kendaraan->jumlah_berat_kombinasi_diizinkan) }}"
+                        <input type="number" name="jumlah_berat_kombinasi_diizinkan" step="1" min="0"
+                            value="{{ old('jumlah_berat_kombinasi_diizinkan', (int)$kendaraan->jumlah_berat_kombinasi_diizinkan) }}"
+                            placeholder="Contoh: 2000"
                             class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
                         @error('jumlah_berat_kombinasi_diizinkan')
                             <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
@@ -157,19 +163,23 @@
                 <h3 class="text-sm font-medium text-gray-700 mb-3">Daya Angkut</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Orang</label>
-                        <input type="number" name="tempat_duduk"
-                            value="{{ old('tempat_duduk', $kendaraan->tempat_duduk) }}"
-                            class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Orang <span class="text-red-500">*</span></label>
+                        <input type="number" name="tempat_duduk" step="1" min="0"
+                            value="{{ old('tempat_duduk', (int)$kendaraan->tempat_duduk) }}"
+                            placeholder="Contoh: 5"
+                            class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2"
+                            required>
                         @error('tempat_duduk')
                             <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Barang (Kg)</label>
-                        <input type="number" name="daya_angkut_barang"
-                            value="{{ old('daya_angkut_barang', $kendaraan->daya_angkut_barang) }}"
-                            class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Barang (Kg) <span class="text-red-500">*</span></label>
+                        <input type="number" name="daya_angkut_barang" step="1" min="0"
+                            value="{{ old('daya_angkut_barang', (int)$kendaraan->daya_angkut_barang) }}"
+                            placeholder="Contoh: 500"
+                            class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2"
+                            required>
                         @error('daya_angkut_barang')
                             <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                         @enderror
@@ -179,11 +189,17 @@
 
             <!-- Kelas Jalan -->
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Kelas Jalan</label>
-                <input type="text" name="kelas_jalan"
-                    value="{{ old('kelas_jalan', $kendaraan->kelas_jalan) }}"
-                    class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
-                @error('kelas_jalan')
+                <label class="block text-sm font-medium text-gray-700 mb-1">Kelas Jalan <span class="text-red-500">*</span></label>
+                <select name="kelasjalan_id" class="select2 w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2"
+                    required>
+                    <option value="">Pilih Kelas Jalan</option>
+                    @foreach ($kelasJalans as $item)
+                        <option value="{{ $item->kelasjalan_id }}" {{ old('kelasjalan_id', $kendaraan->kelasjalan_id ?? '') == $item->kelasjalan_id ? 'selected' : '' }}>
+                            {{ $item->kelasjalan_code }} - {{ $item->kelasjalan_name }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('kelasjalan_id')
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                 @enderror
             </div>
@@ -191,7 +207,7 @@
             <!-- MST -->
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">MST</label>
-                <input type="text" name="mst"
+                <input type="number" name="mst" step="1" min="0"
                     value="{{ old('mst', $kendaraan->mst) }}"
                     class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
                 @error('mst')
@@ -235,3 +251,28 @@
         </div>
     </div>
 </div>
+
+{{-- Script: Pastikan input berat hanya bilangan bulat (tanpa koma/desimal) --}}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const integerFields = [
+            'jbb', 'jumlah_berat_diizinkan', 'muatan_sumbu_terberat',
+            'jumlah_berat_kombinasi_diizinkan', 'daya_angkut_barang', 'tempat_duduk', 'mst'
+        ];
+        integerFields.forEach(function (name) {
+            const input = document.querySelector('input[name="' + name + '"]');
+            if (input) {
+                // Prevent decimal point, comma, and 'e' on keydown
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === '.' || e.key === ',' || e.key === 'e' || e.key === 'E') {
+                        e.preventDefault();
+                    }
+                });
+                // Strip non-integer chars on paste/input
+                input.addEventListener('input', function () {
+                    this.value = this.value.replace(/[^0-9]/g, '');
+                });
+            }
+        });
+    });
+</script>

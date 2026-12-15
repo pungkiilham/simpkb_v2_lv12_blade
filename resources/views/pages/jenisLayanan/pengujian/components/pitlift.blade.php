@@ -1,45 +1,305 @@
 <div class="space-y-8">
     <!-- Sertifikasi Kendaraan -->
     <div class="space-y-6">
-        <div class="flex justify-between items-center bg-gradient-to-r from-indigo-600 to-blue-500 rounded-lg px-2 py-1">
-            <h2 class="text-lg font-bold text-white">4. Pit-lift</h2>
-            <button type="submit"
-                class="inline-flex items-center p-1 bg-white text-indigo-600 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all text-sm font-semibold gap-1">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
-                    stroke="currentColor" class="size-6">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M7.5 7.5h-.75A2.25 2.25 0 0 0 4.5 9.75v7.5a2.25 2.25 0 0 0 2.25 2.25h7.5a2.25 2.25 0 0 0 2.25-2.25v-7.5a2.25 2.25 0 0 0-2.25-2.25h-.75m0-3-3-3m0 0-3 3m3-3v11.25m6-2.25h.75a2.25 2.25 0 0 1 2.25 2.25v7.5a2.25 2.25 0 0 1-2.25 2.25h-7.5a2.25 2.25 0 0 1-2.25-2.25v-.75" />
-                </svg>
-                Simpan
-            </button>
-        </div>
+        <form id="pitlift-form" action="{{ route('pengujian.pitlift.store', $pengujian->id ?? 0) }}" method="POST">
+            @csrf
+            <div
+                class="flex justify-between items-center bg-gradient-to-r from-indigo-600 to-blue-500 rounded-lg px-2 py-1">
+                <h2 class="text-lg font-bold text-white">4. Pit-lift</h2>
+                @if(!empty($is_editable) && $is_editable === true)
+                    <button id="pitlift-submit" type="button"
+                        class="inline-flex items-center p-1 bg-white text-indigo-600 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all text-sm font-semibold gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor" class="size-6">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M7.5 7.5h-.75A2.25 2.25 0 0 0 4.5 9.75v7.5a2.25 2.25 0 0 0 2.25 2.25h7.5a2.25 2.25 0 0 0 2.25-2.25v-7.5a2.25 2.25 0 0 0-2.25-2.25h-.75m0-3-3-3m0 0-3 3m3-3v11.25m6-2.25h.75a2.25 2.25 0 0 1 2.25 2.25v7.5a2.25 2.25 0 0 1-2.25 2.25h-7.5a2.25 2.25 0 0 1-2.25-2.25v-.75" />
+                        </svg>
+                        Simpan
+                    </button>
+                @endif
+            </div>
 
 
-        <!-- Nama Penguji -->
-        <div class="md:col-span-2 space-y-4">
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Penguji</label>
-                    <input type="text" name="penerbit_srut"
-                        class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2"
-                        required>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Hasil Pit-lift</label>
-                    <select
-                        class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
-                        <option value="">Pilih</option>
-                        <option value="lulus">Lulus</option>
-                        <option value="tidak">Tidak Lulus</option>
-                    </select>
+            <!-- Nama Penguji -->
+            <div class="md:col-span-2 space-y-4 mt-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama Penguji</label>
+                        @php
+                            $userPra = $pengujian->user_uji_pit_lift ?? null;
+                            $defaultName = $userPra->nama_lengkap ?? ($pengujian->penerbit_srut ?? auth()->user()->name ?? '');
+                        @endphp
+                        <input type="text" name="penerbit_srut" value="{{ old('penerbit_srut', $defaultName) }}"
+                            readonly
+                            class="w-full rounded-lg border-2 border-gray-300 bg-gray-100 text-gray-700 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Hasil Pit-lift</label>
+                        <select name="hasil_uji_pit_lift"
+                            onchange="toggleTidakLulusBorder(this, 'keterangan_tidak_lulus_uji_pit_lift')"
+                            class="w-full rounded-lg border-2 {{ (old('hasil_uji_pit_lift', $pengujian->hasil_uji_pit_lift ?? '') == 1) ? 'border-red-500 focus:border-red-500 focus:ring-red-200' : 'border-gray-300 focus:border-blue-500 focus:ring-blue-200' }} focus:ring focus:ring-opacity-50 transition-all py-1 px-2">
+                            <option value="">Pilih</option>
+                            @php $current = old('hasil_uji_pit_lift', $pengujian->hasil_uji_pit_lift ?? ''); @endphp
+                            @if(!empty($ms_results) && is_array($ms_results))
+                                @foreach($ms_results as $key => $label)
+                                    <option value="{{ $key }}" {{ (string) $key === (string) $current ? 'selected' : '' }}>
+                                        {{ $label }}
+                                    </option>
+                                @endforeach
+                            @else
+                                <option value="lulus" {{ 'lulus' === (string) $current ? 'selected' : '' }}>Lulus</option>
+                                <option value="tidak" {{ 'tidak' === (string) $current ? 'selected' : '' }}>Tidak Lulus
+                                </option>
+                            @endif
+                        </select>
+                    </div>
                 </div>
             </div>
-        </div>
-        <!-- Keterangan Tidak Lulus -->
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Keterangan Tidak Lulus</label>
-            <textarea name="keterangan_tidak_lulus" rows="3"
-                class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2"></textarea>
-        </div>
+            <!-- Keterangan Tidak Lulus -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    Keterangan Tidak Lulus
+                    <span class="text-xs text-gray-500 ml-1">(Tekan Enter untuk menambah keterangan)</span>
+                </label>
+                <input id="keterangan_tidak_lulus_uji_pit_lift" name="keterangan_tidak_lulus_uji_pit_lift"
+                    value="{{ old('keterangan_tidak_lulus_uji_pit_lift', $pengujian->keterangan_tidak_lulus_uji_pit_lift ?? '') }}"
+                    placeholder="Ketik keterangan dan tekan Enter..." disabled
+                    class="w-full rounded-lg border-2 {{ (old('hasil_uji_pit_lift', $pengujian->hasil_uji_pit_lift ?? '') == 1) ? 'border-red-500 focus:border-red-500 focus:ring-red-200' : 'border-gray-300 focus:border-blue-500 focus:ring-blue-200' }} bg-gray-100 focus:ring focus:ring-opacity-50 transition-all">
+            </div>
+
+        </form>
     </div>
+
+    <!-- Tagify CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/@yaireo/tagify/dist/tagify.css" rel="stylesheet" type="text/css" />
+
+    <!-- Tagify JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@yaireo/tagify"></script>
+
+    <script>
+        // Initialize Tagify for tags input
+        let tagifyKeteranganPitlift = null;
+        (function () {
+            const keteranganInput = document.getElementById('keterangan_tidak_lulus_uji_pit_lift');
+            if (keteranganInput) {
+                const existingValue = keteranganInput.value.trim();
+                let initialTags = [];
+                if (existingValue) {
+                    try {
+                        initialTags = JSON.parse(existingValue);
+                    } catch (e) {
+                        initialTags = existingValue.split('\n').map(v => v.trim()).filter(v => v);
+                    }
+                }
+
+                tagifyKeteranganPitlift = new Tagify(keteranganInput, {
+                    placeholder: 'Ketik keterangan dan tekan Enter...',
+                    delimiters: null,
+                    maxTags: 20,
+                    dropdown: { enabled: 0 },
+                    editTags: 1,
+                    keepInvalidTags: false,
+                    backspace: "edit",
+                    addTagOnBlur: true,
+                    templates: {
+                        tag: function (tagData) {
+                            return `<tag title="${tagData.value}" contenteditable='false' spellcheck='false' tabIndex="-1" 
+                                class="tagify__tag bg-red-100 border-red-300 text-red-800 hover:bg-red-200" 
+                                ${this.getAttributes(tagData)}>
+                                <x title='Hapus' class='tagify__tag__removeBtn' role='button' aria-label='remove tag' style='width: 14px; height: 14px; margin-right: 4px;'>
+                                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M10.5 3.5L3.5 10.5M3.5 3.5L10.5 10.5" stroke="#DC2626" stroke-width="1.5" stroke-linecap="round"/>
+                                    </svg>
+                                </x>
+                                <span class='tagify__tag-text'>${tagData.value}</span>
+                            </tag>`;
+                        }
+                    }
+                });
+
+                if (initialTags.length > 0) {
+                    tagifyKeteranganPitlift.addTags(initialTags);
+                }
+
+                const updateTagifyState = (disabled) => {
+                    const tagifyEl = keteranganInput.nextElementSibling;
+                    if (tagifyEl && tagifyEl.classList.contains('tagify')) {
+                        if (disabled) {
+                            tagifyEl.classList.add('tagify--disabled');
+                            tagifyEl.style.backgroundColor = '#f3f4f6';
+                            tagifyEl.style.cursor = 'not-allowed';
+                            tagifyEl.style.opacity = '0.6';
+                        } else {
+                            tagifyEl.classList.remove('tagify--disabled');
+                            tagifyEl.style.backgroundColor = '#ffffff';
+                            tagifyEl.style.cursor = 'text';
+                            tagifyEl.style.opacity = '1';
+                        }
+                    }
+                };
+
+                if (keteranganInput.disabled) {
+                    tagifyKeteranganPitlift.setDisabled(true);
+                    updateTagifyState(true);
+                }
+
+                const observer = new MutationObserver((mutations) => {
+                    mutations.forEach((mutation) => {
+                        if (mutation.attributeName === 'disabled') {
+                            const isDisabled = keteranganInput.disabled;
+                            tagifyKeteranganPitlift.setDisabled(isDisabled);
+                            updateTagifyState(isDisabled);
+                        }
+                    });
+                });
+                observer.observe(keteranganInput, { attributes: true });
+            }
+        })();
+    </script>
 </div>
+
+<script>
+    // Submit handler
+    (function () {
+        const submitBtn = document.getElementById('pitlift-submit');
+        const form = document.getElementById('pitlift-form');
+        if (!submitBtn || !form) return;
+
+        async function confirmAndSubmit() {
+            // Client-side validation FIRST
+            const hasilEl = form.querySelector('[name="hasil_uji_pit_lift"]');
+
+            if (!hasilEl || !hasilEl.value || hasilEl.value === '') {
+                if (window.Swal) {
+                    await Swal.fire({ title: 'Validasi', text: 'Pilih hasil Uji Pit-lift sebelum menyimpan.', icon: 'warning' });
+                } else {
+                    alert('Pilih hasil Uji Pit-lift sebelum menyimpan.');
+                }
+                return;
+            }
+
+            const hasilVal = String(hasilEl.value);
+            if (hasilVal === '1' || hasilVal.toLowerCase() === 'tidak') {
+                const tagifyValue = tagifyKeteranganPitlift ? tagifyKeteranganPitlift.value : [];
+                if (!tagifyValue || tagifyValue.length === 0) {
+                    if (window.Swal) {
+                        await Swal.fire({ title: 'Validasi', text: 'Tambahkan minimal 1 keterangan tidak lulus.', icon: 'warning' });
+                    } else {
+                        alert('Tambahkan minimal 1 keterangan tidak lulus.');
+                    }
+                    return;
+                }
+            }
+
+            // Show confirmation
+            let ok = false;
+            if (window.Swal) {
+                const result = await Swal.fire({
+                    title: 'Simpan hasil Uji Pit-lift?',
+                    text: 'Pastikan hasil dan keterangan sudah benar sebelum disimpan.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Simpan',
+                    cancelButtonText: 'Batal'
+                });
+                ok = result.isConfirmed;
+            } else {
+                ok = confirm('Simpan hasil Uji Pit-lift? Pastikan hasil dan keterangan sudah benar.');
+            }
+
+            if (!ok) return;
+
+            // Convert tags to JSON array
+            let keteranganText = '[]';
+            if (tagifyKeteranganPitlift) {
+                const tags = tagifyKeteranganPitlift.value || [];
+                const tagsArray = tags.map(tag => tag.value.trim());
+                keteranganText = JSON.stringify(tagsArray);
+            }
+
+            // Build form data manually
+            const fd = new FormData();
+            Array.from(form.elements).forEach(el => {
+                if (el.name && el.name !== 'keterangan_tidak_lulus_uji_pit_lift' && el.type !== 'submit') {
+                    fd.append(el.name, el.value);
+                }
+            });
+            fd.append('keterangan_tidak_lulus_uji_pit_lift', keteranganText);
+
+            const tokenInput = form.querySelector('input[name="_token"]');
+            if (tokenInput) fd.append('_token', tokenInput.value);
+
+            if (window.Swal) {
+                Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            }
+
+            submitBtn.disabled = true;
+            try {
+                const action = form.getAttribute('action');
+                const res = await fetch(action, { method: 'POST', body: fd, credentials: 'same-origin' });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    if (window.Swal) {
+                        await Swal.fire({ title: 'Berhasil', text: json.message || 'Disimpan', icon: 'success' });
+                    } else {
+                        alert(json.message || 'Disimpan');
+                    }
+                    window.location.reload();
+                } else {
+                    if (window.Swal) Swal.fire({ title: 'Gagal', text: json.message || 'Penyimpanan gagal', icon: 'error' });
+                    else alert(json.message || 'Penyimpanan gagal');
+                }
+            } catch (err) {
+                console.error(err);
+                if (window.Swal) Swal.fire({ title: 'Kesalahan', text: 'Terjadi kesalahan saat menyimpan', icon: 'error' });
+                else alert('Terjadi kesalahan saat menyimpan');
+            } finally {
+                submitBtn.disabled = false;
+                if (window.Swal) Swal.close();
+            }
+        }
+
+        submitBtn.addEventListener('click', function (e) { e.preventDefault(); confirmAndSubmit(); });
+    })();
+
+    // Enable/disable keterangan field based on hasil selection
+    (function () {
+        const hasilSelect = document.querySelector('[name="hasil_uji_pit_lift"]');
+        const keteranganField = document.getElementById('keterangan_tidak_lulus_uji_pit_lift');
+
+        if (hasilSelect && keteranganField) {
+            const updateFieldState = (enable) => {
+                keteranganField.disabled = !enable;
+
+                if (tagifyKeteranganPitlift) {
+                    tagifyKeteranganPitlift.setDisabled(!enable);
+                    const tagifyEl = keteranganField.nextElementSibling;
+                    if (tagifyEl && tagifyEl.classList.contains('tagify')) {
+                        if (enable) {
+                            tagifyEl.classList.remove('tagify--disabled');
+                            tagifyEl.style.backgroundColor = '#ffffff';
+                            tagifyEl.style.cursor = 'text';
+                            tagifyEl.style.opacity = '1';
+                        } else {
+                            tagifyEl.classList.add('tagify--disabled');
+                            tagifyEl.style.backgroundColor = '#f3f4f6';
+                            tagifyEl.style.cursor = 'not-allowed';
+                            tagifyEl.style.opacity = '0.6';
+                            tagifyKeteranganPitlift.removeAllTags();
+                        }
+                    }
+                }
+            };
+
+            setTimeout(() => {
+                const currentValue = hasilSelect.value;
+                updateFieldState(currentValue === '1' || currentValue.toLowerCase() === 'tidak');
+            }, 100);
+
+            hasilSelect.addEventListener('change', function () {
+                const value = this.value;
+                updateFieldState(value === '1' || value.toLowerCase() === 'tidak');
+            });
+        }
+    })();
+</script>

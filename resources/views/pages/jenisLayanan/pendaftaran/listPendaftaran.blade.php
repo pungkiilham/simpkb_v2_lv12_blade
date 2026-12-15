@@ -14,17 +14,30 @@
                     </div>
                     <div>
                         <h1 class="text-xl md:text-2xl font-bold text-gray-800">List Pendaftaran Layanan</h1>
-                        <p class="text-sm text-gray-600 mt-1">Total: <span class="font-medium">0 Pendaftaran</span></p>
+                        <p class="text-sm text-gray-600 mt-1">Total: <span
+                                class="font-medium">{{ $pendaftarans->total() ?? 0 }} Pendaftaran</span></p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    @menuPrivilege(11, 'add')
                     <a href="{{ route('pendaftaran.create') }}"
-                        class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all shadow-sm">
+                        class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-amber-600 rounded-lg hover:from-amber-600 hover:to-amber-700 transition-all shadow-sm">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
                         Tambah Baru
                     </a>
+                    @endmenuPrivilege
+                    @menuPrivilege(11, 'export')
+                    <a href="{{ route('pendaftaran.exportAllCsv') }}"
+                       class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all shadow-sm">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Export CSV
+                    </a>
+                    @endmenuPrivilege
                 </div>
             </div>
         </div>
@@ -32,32 +45,65 @@
         <!-- Main Content -->
         <div class="bg-white rounded-xl shadow-lg p-3 md:p-4">
             <!-- Tools Section -->
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
-                <div class="flex justify-ends gap-6">
+            <form method="GET" class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
+                <div class="flex flex-wrap items-center gap-3">
                     <div class="flex items-center gap-2">
                         <label class="text-sm text-gray-600">Layanan:</label>
-                        <select
+                        <select name="layanan" id="filter-layanan"
                             class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                             <option value="all">Semua</option>
-                            <option value="baru">Baru</option>
-                            <option value="berkala">Berkala</option>
-                            <option value="numpang">Numpang</option>
-                            <option value="mutasi">Mutasi</option>
-                            <option value="perubahan">Perubahan</option>
-                            <option value="cetak">Cetak Ulang</option>
+                            @foreach($jenisPengujians as $jp)
+                                <option value="{{ $jp->id }}" {{ (string) request('layanan', 'all') === (string) $jp->id ? 'selected' : '' }}>
+                                    {{ $jp->name }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
+
                     <div class="flex items-center gap-2">
                         <label class="text-sm text-gray-600">Status:</label>
-                        <select
+                        <select name="status"
                             class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                            <option value="all">Semua</option>
-                            <option value="approved">Diterima</option>
-                            <option value="rejected">Ditolak</option>
+                            <option value="all" {{ request('status', 'all') === 'all' ? 'selected' : '' }}>Semua</option>
+                            <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>Diterima</option>
+                            <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>Ditolak</option>
                         </select>
                     </div>
+
+                    <div class="flex items-center gap-2">
+                        <label class="text-sm text-gray-600">Tanggal:</label>
+                        <input type="date" name="date_from" value="{{ request('date_from', \Carbon\Carbon::now()->format('Y-m-d')) }}"
+                            class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                        <span class="text-sm text-gray-500">s/d</span>
+                        <input type="date" name="date_to" value="{{ request('date_to', \Carbon\Carbon::now()->format('Y-m-d')) }}"
+                            class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <label class="text-sm text-gray-600 whitespace-nowrap">Nopol / No. Uji:</label>
+                        <input type="text" name="search" value="{{ request('search') }}"
+                            placeholder="Cari nopol atau no uji..."
+                            class="text-sm border border-gray-200 rounded-lg py-2 px-3 w-44 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    </div>
                 </div>
-            </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="submit"
+                        class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all shadow-sm">
+                        <!-- Filter Icon -->
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L15 14.414V19a1 1 0 01-.553.894l-4 2A1 1 0 019 21v-6.586L3.293 6.707A1 1 0 013 6V4z" />
+                        </svg>
+                        Filter
+                    </button>
+
+                    <a href="{{ route('pendaftaran.index') }}"
+                        class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all">
+                        Reset
+                    </a>
+                </div>
+            </form>
 
             <!-- Table -->
             <div class="overflow-x-auto -mx-3 md:-mx-4">
@@ -82,6 +128,9 @@
                                     Jenis Layanan</th>
                                 <th
                                     class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">
+                                    Tgl Daftar</th>
+                                <th
+                                    class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">
                                     Status</th>
                                 <th
                                     class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">
@@ -93,52 +142,76 @@
                                 <tr class="hover:bg-gray-50 transition-colors">
                                     <!-- Kolom No. -->
                                     <td class="px-2 py-2 text-sm text-gray-900 text-center whitespace-nowrap">
-                                        {{ $loop->iteration }}</td>
+                                        {{ $loop->iteration }}
+                                    </td>
 
                                     <!-- Kolom Nama Pemilik -->
                                     <td class="px-2 py-2 text-sm text-gray-900">
                                         <div class="flex flex-col">
                                             <span
-                                                class="font-medium">{{ $pendaftaran->kendaraan->pemilik->nama_pemilik ?? 'N/A' }}</span>
+                                                class="font-medium">{{ $pendaftaran->nama_pemilik ?? optional($pendaftaran->kendaraan)->nama_pemilik ?? 'N/A' }}</span>
                                         </div>
                                     </td>
 
                                     <!-- Kolom No. Pol / Uji -->
                                     <td class="px-2 py-2 text-sm text-gray-900">
                                         <div class="flex flex-col space-y-1 text-center">
-                                            <span>{{ $pendaftaran->kendaraan->nomor_kendaraan ?? 'N/A' }}</span>
-                                            <span>{{ $pendaftaran->kendaraan->nomor_uji ?? 'N/A' }}</span>
+                                            <span>{{ optional($pendaftaran->kendaraan)->nomor_kendaraan ?? 'N/A' }}</span>
+                                            <span>{{ optional($pendaftaran->kendaraan)->nomor_uji ?? 'N/A' }}</span>
                                         </div>
                                     </td>
 
                                     <!-- Kolom Jenis Kendaraan -->
                                     <td
                                         class="hidden md:table-cell px-2 py-2 text-sm text-gray-900 text-center whitespace-nowrap">
-                                        {{ $pendaftaran->jenisKendaraan->nama_jenis_kendaraan ?? 'N/A' }}</td>
+                                        {{ optional($pendaftaran->jenisKendaraan)->name ?? 'N/A' }}
+                                    </td>
 
                                     <!-- Kolom Jenis Layanan -->
                                     <td
                                         class="hidden lg:table-cell px-2 py-2 text-sm text-gray-900 text-center whitespace-nowrap">
-                                        {{ $pendaftaran->jenisPengujian->nama_layanan ?? 'N/A' }}</td>
+                                        {{ optional($pendaftaran->jenisPengujian)->name ?? 'N/A' }}
+                                    </td>
+
+                                    <!-- Kolom Tgl Daftar -->
+                                    <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
+                                        @php
+    if (is_array($pendaftaran)) {
+        $created = $pendaftaran['created_at'] ?? $pendaftaran['created'] ?? null;
+    } else {
+        $created = $pendaftaran->created_at ?? null;
+    }
+                                        @endphp
+                                        <span>{{ $created ? \Carbon\Carbon::parse($created)->format('d-m-Y') : '-' }}</span>
+                                    </td>
 
                                     <!-- Kolom Status -->
                                     <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
                                         @php
-                                            $statusMap = [
-                                                0 => [
-                                                    'label' => 'Menunggu',
-                                                    'color' => 'bg-yellow-100 text-yellow-800',
-                                                ],
-                                                1 => [
-                                                    'label' => 'Diterima',
-                                                    'color' => 'bg-emerald-100 text-emerald-800',
-                                                ],
-                                                2 => ['label' => 'Ditolak', 'color' => 'bg-red-100 text-red-800'],
-                                            ];
-                                            $statusInfo = $statusMap[$pendaftaran->status_pendaftaran] ?? [
-                                                'label' => 'Tidak Diketahui',
-                                                'color' => 'bg-gray-100 text-gray-800',
-                                            ];
+    $statusMap = [
+        0 => [
+            'label' => 'Menunggu',
+            'color' => 'bg-yellow-100 text-yellow-800',
+        ],
+        1 => [
+            'label' => 'Diterima',
+            'color' => 'bg-emerald-100 text-emerald-800',
+        ],
+        2 => ['label' => 'Ditolak', 'color' => 'bg-red-100 text-red-800'],
+    ];
+
+    // Support both array-based items (controller mapped arrays)
+    // and object/model items. This avoids "Attempt to read property on array" errors.
+    if (is_array($pendaftaran)) {
+        $statusVal = $pendaftaran['status_pendaftaran'] ?? $pendaftaran['status'] ?? null;
+    } else {
+        $statusVal = $pendaftaran->status_pendaftaran ?? $pendaftaran->status ?? null;
+    }
+
+    $statusInfo = $statusMap[$statusVal] ?? [
+        'label' => 'Tidak Diketahui',
+        'color' => 'bg-gray-100 text-gray-800',
+    ];
                                         @endphp
                                         <span
                                             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $statusInfo['color'] }}">
@@ -149,37 +222,55 @@
                                     <!-- Kolom Aksi -->
                                     <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
                                         <div class="flex justify-center items-center space-x-2">
-                                            <a href="#" class="text-blue-600 hover:text-blue-800" title="Lihat">
-                                                <svg class="w-5 h-5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
+                                            <a href="{{ route('pendaftaran.show', $pendaftaran->id) }}" class="text-blue-600 hover:text-blue-800" title="Lihat">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                                 </svg>
                                             </a>
-                                            <a href="#" class="text-emerald-600 hover:text-emerald-800"
-                                                title="Ubah">
-                                                <svg class="w-5 h-5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                                </svg>
-                                            </a>
-                                            <button class="text-red-600 hover:text-red-800" title="Hapus"
-                                                onclick="confirmDelete">
-                                                <svg class="w-5 h-5" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
-                                            </button>
+
+                                            @php
+    // Determine the created_at value for both array and model items
+    if (is_array($pendaftaran)) {
+        $createdVal = $pendaftaran['created_at'] ?? $pendaftaran['created'] ?? null;
+    } else {
+        $createdVal = $pendaftaran->created_at ?? null;
+    }
+    $isToday = $createdVal ? \Carbon\Carbon::parse($createdVal)->isToday() : false;
+                                            @endphp
+
+                                            @if($isToday)
+                                                @menuPrivilege(11, 'edit')
+                                                <a href="{{ route('pendaftaran.edit', $pendaftaran->id) }}" class="text-emerald-600 hover:text-emerald-800" title="Ubah">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                    </svg>
+                                                </a>
+                                                @endmenuPrivilege
+                                                @menuPrivilege(11, 'delete')
+                                                <button type="button" class="text-red-600 hover:text-red-800" title="Hapus"
+                                                    onclick="confirmDelete('{{ $pendaftaran->id }}')">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                </button>
+                                                {{-- Hidden delete form for this row --}}
+                                                <form id="delete-form-{{ $pendaftaran->id }}" action="{{ route('pendaftaran.destroy', $pendaftaran->id) }}" method="POST" class="hidden">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                </form>
+                                                @endmenuPrivilege
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="py-4 text-center text-gray-500">
+                                    <td colspan="8" class="py-4 text-center text-gray-500">
                                         Tidak ada data pendaftaran yang tersedia.
                                     </td>
                                 </tr>
@@ -191,9 +282,14 @@
 
             <!-- Pagination -->
             <div class=" mt-4">
-                {{-- Laravel's default pagination links (menampilkan nomor halaman 1, 2, 3...) --}}
-                {{-- Anda bisa memilih untuk menampilkan ini atau tidak --}}
-                {{-- {{ $kendaraanData->links() }} --}}
+                <div class="flex items-center justify-between">
+                    <div class="text-sm text-gray-600">Menampilkan {{ $pendaftarans->count() }} dari
+                        {{ $pendaftarans->total() }} hasil
+                    </div>
+                    <div>
+                        {{ $pendaftarans->links() }}
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -201,26 +297,104 @@
 
 
 {{-- <div class="flex items-center justify-between mt-4">
-                <div class="flex items-center">
-                    <label class="text-sm text-gray-600 mr-2">Baris per halaman:</label>
-                    <select
-                        class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                        <option>25</option>
-                        <option>50</option>
-                        <option>100</option>
-                    </select>
-                </div>
-                <div class="flex items-center space-x-2">
-                    <button
-                        class="px-3 py-1 text-sm text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                        disabled>
-                        Previous
-                    </button>
-                    <div class="text-sm text-gray-500">Page 1 of 1</div>
-                    <button
-                        class="px-3 py-1 text-sm text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                        disabled>
-                        Next
-                    </button>
-                </div>
-            </div> --}}
+    <div class="flex items-center">
+        <label class="text-sm text-gray-600 mr-2">Baris per halaman:</label>
+        <select
+            class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+            <option>25</option>
+            <option>50</option>
+            <option>100</option>
+        </select>
+    </div>
+    <div class="flex items-center space-x-2">
+        <button
+            class="px-3 py-1 text-sm text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+            disabled>
+            Previous
+        </button>
+        <div class="text-sm text-gray-500">Page 1 of 1</div>
+        <button
+            class="px-3 py-1 text-sm text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+            disabled>
+            Next
+        </button>
+    </div>
+</div> --}}
+
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Show flash messages (success / error) using SweetAlert2 when present in session
+            @if(session('success'))
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: @json(session('success')),
+                        timer: 2500,
+                        showConfirmButton: false,
+                    });
+                } else {
+                    alert(@json(session('success')));
+                }
+            @endif
+
+            @if(session('warning'))
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Peringatan',
+                        text: @json(session('warning')),
+                    });
+                } else {
+                    alert(@json(session('warning')));
+                }
+            @endif
+
+            @if(session('error'))
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: @json(session('error')),
+                    });
+                } else {
+                    alert(@json(session('error')));
+                }
+            @endif
+        });
+    </script>
+@endpush
+
+@push('scripts')
+    <script>
+        function confirmDelete(id) {
+            const submitDelete = () => {
+                const form = document.getElementById('delete-form-' + id);
+                if (form) form.submit();
+            };
+
+            // Use SweetAlert2 if available
+            if (window.Swal) {
+                Swal.fire({
+                    title: 'Konfirmasi Hapus',
+                    text: 'Apakah Anda yakin ingin menghapus data ini? Tindakan ini tidak dapat dibatalkan.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Hapus',
+                    cancelButtonText: 'Batal'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        submitDelete();
+                    }
+                });
+            } else {
+                if (confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+                    submitDelete();
+                }
+            }
+        }
+    </script>
+@endpush

@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'dishub' => [
+        'mode' => env('DISHUB_API_MODE', 'mock'), // 'mock' or 'live'
+        'environment' => env('DISHUB_API_ENV', 'dev'), // 'dev' or 'production'
+        'url' => env('DISHUB_API_URL', 'https://api-gateway.hubdat.dephub.go.id'),
+        'url_dev' => env('DISHUB_API_URL_DEV', 'https://api-gateway.hubdat.dephub.go.id/dev'),
+        'email' => env('DISHUB_API_EMAIL'),
+        'password' => env('DISHUB_API_PASSWORD'),
+        'timeout' => env('DISHUB_API_TIMEOUT', 30),
+    ],
+
 ];

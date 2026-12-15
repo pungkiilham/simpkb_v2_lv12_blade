@@ -1,0 +1,1987 @@
+--- PAGE 1 ---
+Dokumen API
+BLUEMIDDLE
+Kementerian PerhubunganRepublikIndonesia
+PT. JasuindoInformatika Pratama
+Versi 1.0
+1
+--- PAGE 2 ---
+DAFTARISI
+DAFTAR ISI...........................................................................................................................2
+1.1. API..............................................................................................................................3
+1.2. Request........................................................................................................................3
+1.3. Response......................................................................................................................3
+1.4. URL.............................................................................................................................3
+1.5. Parameter Request.......................................................................................................3
+1.6. Status...........................................................................................................................3
+1.7. Code............................................................................................................................3
+1.8. Message.......................................................................................................................3
+1.9. Data.............................................................................................................................4
+DAFTAR API..........................................................................................................................4
+2.1 APIMASTER STATUS PENERBITAN...................................................................4
+2.2 APIMASTER KELAS JALAN..................................................................................6
+2.3 APIMASTER BAHAN BAKAR...............................................................................8
+2.4 APIMASTER MEREK............................................................................................10
+2.5 APIMASTER VARIAN...........................................................................................11
+2.6 APIMASTER TIPE VARIAN.................................................................................14
+2.7 APIMASTER SUB-JENIS KENDARAAN............................................................16
+2.8 APIMASTER JENIS KENDARAAN.....................................................................18
+2.9 APIMASTER PEGAWAI........................................................................................19
+2.10 APIMASTER AREA...............................................................................................22
+2.11 APICEKVTA..........................................................................................................25
+2.12 APICEKPENERBITAN NUMPANGUJIKELUAR / MUTASI KELUAR.........27
+2.13 APICEKDATA PENERBITAN TERAKHIR........................................................35
+2.14 APISEND DATA NUMPANGUJIKELUAR / MUTASIKELUAR....................44
+2
+--- PAGE 3 ---
+PENJELASANUMUM
+1.1. API
+API merupakan kepanjangan dari Application Programming Interface (Antarmuka
+Pemrograman Aplikasi). API adalah mekanisme yang memungkinkan dua
+komponen perangkat lunak untuk saling berkomunikasi menggunakan serangkaian
+definisidan protokol.
+1.2. Request
+Request adalah permintaan data yang dikirimkan olehaplikasi kepadaAPI.
+1.3. Response
+Responseadalah kembalian data yang dikirimkan APIkepada aplikasi.
+1.4. URL
+URL merupakan kepanjangan dari Uniform Resource Locator. URL adalah alamat
+web yang mengarah kewebsite, halaman web, atau dokumen tertentu di internet.
+1.5. Parameter Request
+Parameter Request adalah parameter/variabel yang dikirimkan oleh aplikasi,
+bersamaan dengan request.
+1.6. Status
+Statusberisi penanda apabila APIberhasil/gagal mendapatkan data.
+IsiStatus Deskripsi
+true APIberhasil mendapatkan datayang sesuai dengan
+permintaan aplikasi
+false APIgagal mendapatkan datayang sesuai dengan permintaan
+aplikasi
+1.7. Code
+Codeberisi angkapenanda error ketikaAPIgagal mendapatkan data.
+Isi Code Deskripsi
+00 APIberhasil mendapatkan datayang sesuai dengan
+permintaan aplikasi
+20 APIgagal mendapatkan datayang sesuai dengan permintaan
+aplikasi
+05 APImengalami error ketikamengambil data sesuai dengan
+permintaan aplikasi
+1.8. Message
+Messageberisi pesan penanda apabila APIberhasil/gagal mendapatkan data.
+IsiMessage Deskripsi
+success APIberhasil mendapatkan datayang sesuai dengan
+permintaan aplikasi
+false APIgagal mendapatkan datayang sesuai dengan permintaan
+3
+--- PAGE 4 ---
+aplikasi
+1.9. Data
+Databerisi kumpulan datayang dimintaolehaplikasi.
+DAFTARAPI
+Daftar API merupakan penjelasan request dan response yang terdapat pada aplikasi BLUE
+MIDDLE.
+2.1API MASTERSTATUSPENERBITAN
+Fungsi inibertujuan untuk mendapatkan data masterstatus penerbitan data uji.
+2.1.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.1.2 Parameter Request
+Nama Wajib Tipe
+Deskripsi
+Parameter Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda datamana yang
+ingin diambil.
+Jikaingin mengambil dataMaster
+Status Penerbitan, harus diisidengan
+“statuspenerbitan”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karena hanya berfungsi sebagai filter
+data. Jikavariabel initidak ada, maka
+APIakan mengirimkan semua data.
+Jikavariabel ini ada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+search_by Ya string Tipedata yang ingin dicari
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+wajib dikirim apabilaparameter
+“search_by”ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+4
+--- PAGE 5 ---
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+dengan “name”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi nama datayang ingin
+dicari
+search_by code string Jikaparametersearch_by diisi
+dengan “code”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi kode datayang ingin
+dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "statuspenerbitan",
+"param" : {
+"search_by" : "name",
+"keyword" : "an"
+}
+}'
+2.1.1 Response
+Nama Parameter Deskripsi
+issuance_id Id statuspenerbitan
+issuance_code Kodestatus penerbitan
+issuance_name Namastatus penerbitan
+issuance_desc Deskripsi statuspenerbitan
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"issuance_id": 2,
+"issuance_code": "KIR002",
+"issuance_name": "Perpanjangan",
+"issuance_desc": "Perpanjangan"
+},
+{
+"issuance_id": 4,
+5
+--- PAGE 6 ---
+"issuance_code": "KIR004",
+"issuance_name": "Hilang",
+"issuance_desc": "Hilang"
+},
+{
+"issuance_id": 7,
+"issuance_code": "KIR007",
+"issuance_name": "Numpang Uji Masuk",
+"issuance_desc": "Numpang Uji Masuk"
+},
+{
+"issuance_id": 5,
+"issuance_code": "KIR005",
+"issuance_name": "Numpang Uji Keluar",
+"issuance_desc": "Numpang Uji Keluar"
+}
+]
+}
+2.2API MASTERKELAS JALAN
+Fungsi inibertujuan untuk mendapatkan data masterkelas jalan kendaraan.
+2.2.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.2.2 Parameter Request
+Nama Wajib Tipe
+Deskripsi
+Parameter Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda datamana yang
+ingin diambil.
+Jikaingin mengambil dataMaster
+Kelas Jalan, harus diisidengan
+“kelasjalan”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karena hanya berfungsi sebagai filter
+data. Jikavariabel initidak ada, maka
+APIakan mengirimkan semua data.
+Jikavariabel ini ada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+search_by Ya string Tipedata yang ingin dicari
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+6
+--- PAGE 7 ---
+wajib dikirim apabilaParameter
+“search_by”ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+dengan “name”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi nama datayang ingin
+dicari
+search_by code string Jikaparametersearch_by diisi
+dengan “code”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi kode datayang ingin
+dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "kelasjalan",
+"param" : {
+"search_by" : "code",
+"keyword" : "II"
+}
+}'
+2.1.2 Response
+Nama Parameter Deskripsi
+kelasjalan_id Id kelas jalan
+kelasjalan_code Kodekelas jalan
+kelasjalan_name Nama kelas jalan
+kelasjalan_desc Deskripsi kelas jalan
+muatan_sumbu_terberat Muatan sumbu terberat kelas jalan
+vehicle_length Panjang maksimal kendaraan
+vehicle_height Tinggi maksimal kendaraan
+vehicle_width Lebar maksimal kendaraan
+7
+--- PAGE 8 ---
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"kelasjalan_id": 2,
+"kelasjalan_code": "II",
+"kelasjalan_name": "KELAS II",
+"kelasjalan_desc": "Kelas II",
+"muatan_sumbu_terberat": 2,
+"vehicle_length": 2,
+"vehicle_height": 2,
+"vehicle_width": 22
+}
+]
+}
+2.3API MASTERBAHANBAKAR
+Fungsi inibertujuan untuk mendapatkan data masterbahan bakar kendaraan.
+2.3.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.3.2 Parameter Request
+Nama Wajib Tipe
+Deskripsi
+Parameter Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda datamana yang
+ingin diambil.
+Jikaingin mengambil dataMaster
+Bahan Bakar, harus diisidengan “fuel”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karena hanya berfungsi sebagai filter
+data. Jikavariabel initidak ada, maka
+APIakan mengirimkan semua data.
+Jikavariabel ini ada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+search_by Ya string Tipedata yang ingin dicari
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+8
+--- PAGE 9 ---
+wajib dikirim apabilaParameter
+“search_by”ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+dengan “name”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi nama datayang ingin
+dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "fuel",
+"param" : {
+"search_by" : "id",
+"keyword" : 45
+}
+}'
+2.1.3 Response
+Nama Parameter Deskripsi
+fuel_id Id bahanbakar
+fuel_name Namabahan bakar
+fuel_desc Deskripsi bahanbakar
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"fuel_id": 45,
+"fuel_name": "Bio-Fuel Gas",
+"fuel_desc": "Insect Bio-Fuel Gas"
+}
+9
+--- PAGE 10 ---
+]
+}
+2.4API MASTERMEREK
+Fungsi inibertujuan untuk mendapatkan data mastermerk kendaraan.
+2.4.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.4.2 Parameter Request
+Nama Wajib Tipe
+Deskripsi
+Parameter Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda datamana yang
+ingin diambil.
+Jikaingin mengambil dataMaster
+Merek, harus diisidengan “merk”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karena hanya berfungsi sebagai filter
+data. Jikavariabel initidak ada, maka
+APIakan mengirimkan semua data.
+Jikavariabel ini ada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+search_by Ya string Tipedata yang ingin dicari
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+wajib dikirim apabilaParameter
+“search_by”ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+dengan “name”,makaisian dari
+parameterkeyword bertipe string,
+10
+--- PAGE 11 ---
+dan berisi nama datayang ingin
+dicari
+search_by code string Jikaparametersearch_by diisi
+dengan “code”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi kode datayang ingin
+dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "merk",
+"param" : {
+"search_by" : "code",
+"keyword" : "b034"
+}
+}'
+2.4.3 Response
+Nama Parameter Deskripsi
+vehicle_brand_id Id merek kendaraan
+vehicle_brand_code Kodemerek kendaraan
+vehicle_brand_name Namamerek kendaraan
+vehicle_brand_desc Deskripsi merek kendaraan
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"vehicle_brand_id": 34,
+"vehicle_brand_code": "B034",
+"vehicle_brand_name": "Pontiac",
+"vehicle_brand_desc": "Pontiac"
+}
+]
+}
+2.5API MASTERVARIAN
+Fungsi inibertujuan untuk mendapatkan data mastervarian kendaraan.
+11
+--- PAGE 12 ---
+2.5.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.5.2 Parameter Request
+Wajib Tipe
+Nama Parameter Deskripsi
+Ada Data
+token Ya string Token daerah (didapatkan
+apabila daerah sudah melakukan
+pengajuan)
+prefix Ya string Parameterpenanda datamana
+yang ingin diambil.
+Jikaingin mengambil data
+Master Varian, harus diisi
+dengan “varian”
+param Tidak object Variabel penampung search_by
+dan keyword. Variabel initidak
+wajib ada karenahanya
+berfungsi sebagai filterdata.
+Jikavariabel ini tidak ada, maka
+APIakan mengirimkan semua
+data. Jikavariabel iniada, maka
+APIakan mengirimkan data
+sesuai hasilfilter yang
+dikirimkan
+vehicle_varian_type_id Tidak integer Id tipevarian yang ingin dicari.
+Parameterini tidak wajib ada,
+dan boleh diisinull
+search_by Ya string Tipedata yang ingin dicari
+keyword Ya dynamic Nilai yang ingin dicari.
+Parameterini wajib dikirim
+apabila Parameter “search_by”
+ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+dengan “name”,makaisian dari
+12
+--- PAGE 13 ---
+parameterkeyword bertipe string,
+dan berisi nama datayang ingin
+dicari
+search_by code string Jikaparametersearch_by diisi
+dengan “code”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi kode datayang ingin
+dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "varian",
+"param" : {
+"vehicle_varian_type_id" : null,
+"search_by" : "name",
+"keyword" : "Roda"
+}
+}'
+2.5.3 Response
+Nama Parameter Deskripsi
+vehicle_varian_id Id varian kendaraan
+vehicle_varian_type_id Id tipevarian kendaraan
+vehicle_varian_code Kodevarian kendaraan
+vehicle_varian_name Namavarian kendaraan
+vehicle_varian_desc Deskripsi varian kendaraan
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"vehicle_varian_id": 21,
+"vehicle_varian_type_id": 31,
+"vehicle_varian_code": "RD02",
+"vehicle_varian_name": "Roda Dua",
+"vehicle_varian_desc": null
+}
+]
+}
+13
+--- PAGE 14 ---
+2.6API MASTERTIPE VARIAN
+Fungsi inibertujuan untuk mendapatkan data mastertipevarian kendaraan.
+2.6.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.6.2 Parameter Request
+Wajib Tipe
+Nama Parameter Deskripsi
+Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda data manayang
+ingin diambil.
+Jikaingin mengambil data Master
+TipeVarian, harus diisidengan
+“variantype”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karenahanya berfungsi sebagai filter
+data. Jika variabel initidak ada, maka
+APIakan mengirimkan semuadata.
+Jikavariabel iniada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+vehicle_brand_id Tidak integer Id merek yang ingin dicari. Parameter
+ini tidak wajib ada, dan boleh diisi
+null
+search_by Ya string Tipedata yang ingin dicari
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+wajib dikirimapabila parameter
+“search_by”ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+dengan “name”,makaisian dari
+parameterkeyword bertipe string,
+14
+--- PAGE 15 ---
+dan berisi nama datayang ingin
+dicari
+search_by code string Jikaparametersearch_by diisi
+dengan “code”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi kode datayang ingin
+dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "variantype",
+"param" : {
+"vehicle_brand_id" : null,
+"search_by" : "code",
+"keyword" : "tk123"
+}
+}'
+2.6.3 Response
+Nama Parameter Deskripsi
+vehicle_varian_type_id Id tipevarian
+vehicle_brand_id Nama merek kendaraan
+vehicle_varian_type_code Kodetipevarian kendaraan
+vehicle_varian_type_name Nama tipevarian kendaraan
+vehicle_varian_type_desc Deskripsi tipevarian kendaraan
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"vehicle_varian_type_id": 26,
+"vehicle_brand_id": 87,
+"vehicle_varian_type_code": "tk123",
+"vehicle_varian_type_name": "Penumpang",
+"vehicle_varian_type_desc": "Data Telah Diedit Menjadi
+Mobil Penumpang Dari Sedan"
+}
+]
+}
+15
+--- PAGE 16 ---
+2.7API MASTERSUB-JENISKENDARAAN
+Fungsi inibertujuan untuk mendapatkan data mastersub-jenis kendaraan.
+2.7.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.7.2 Parameter Request
+Wajib Tipe
+Nama Parameter Deskripsi
+Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda data manayang
+ingin diambil.
+Jikaingin mengambil data Master
+Sub-Jenis Kendaraan, harus diisi
+dengan “subvehicletype”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karenahanya berfungsi sebagai filter
+data. Jika variabel initidak ada, maka
+APIakan mengirimkan semuadata.
+Jikavariabel iniada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+vehicle_type_id Tidak integer Id jenis kendaraan yang ingin dicari.
+Parameterini tidak wajib ada, dan
+boleh diisinull
+search_by Tidak string Tipedata yang ingin dicari. Parameter
+ini tidak wajib ada, dan boleh diisi
+null
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+wajib dikirimapabila parameter
+“search_by”ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+16
+--- PAGE 17 ---
+dengan “name”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi nama datayang ingin
+dicari
+search_by code string Jikaparametersearch_by diisi
+dengan “code”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi kode datayang ingin
+dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "subvehicletype",
+"param" : {
+"vehicle_type_id" : null,
+"search_by" : "id",
+"keyword" : 1
+}
+}'
+2.6.4 Response
+Nama Parameter Deskripsi
+vehicle_sub_id Id sub-jenis kendaraan
+vehicle_type_id Id tipekendaraan
+vehicle_sub_code Kodeub-jenis kendaraan
+vehicle_sub_name Namaub-jenis kendaraan
+vehicle_sub_desc Deskripsi ub-jenis kendaraan
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"vehicle_sub_id": 1,
+"vehicle_type_id": 5,
+"vehicle_sub_code": "SJK004",
+"vehicle_sub_name": "-",
+"vehicle_sub_desc": "-"
+}
+]
+}
+17
+--- PAGE 18 ---
+2.8API MASTERJENISKENDARAAN
+Fungsi inibertujuan untuk mendapatkan data masterjenis kendaraan.
+2.8.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.8.2 Parameter Request
+Wajib Tipe
+Nama Parameter Deskripsi
+Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda data manayang
+ingin diambil.
+Jikaingin mengambil data Master
+Jenis Kendaraan, harus diisidengan
+“vehicletype”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karenahanya berfungsi sebagai filter
+data. Jika variabel initidak ada, maka
+APIakan mengirimkan semuadata.
+Jikavariabel iniada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+search_by Tidak string Tipedata yang ingin dicari. Parameter
+ini tidak wajib ada, dan boleh diisi
+null
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+wajib dikirimapabila Parameter
+“search_by”ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+dengan “name”,makaisian dari
+parameterkeyword bertipe string,
+18
+--- PAGE 19 ---
+dan berisi nama datayang ingin
+dicari
+search_by code string Jikaparametersearch_by diisi
+dengan “code”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi kode datayang ingin
+dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "vehicletype",
+"param" : {
+"search_by" : "code",
+"keyword" : "JK003"
+}
+}'
+2.6.5 Response
+Nama Parameter Deskripsi
+vehicle_type_id Id jenis kendaraan
+vehicle_type_code Kodejenis kendaraan
+vehicle_type_name Namajenis kendaraan
+vehicle_type_desc Deskripsi jenis kendaraan
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"vehicle_type_id": 3,
+"vehicle_type_code": "JK003",
+"vehicle_type_name": "Mobil Bus",
+"vehicle_type_desc": "Mobil Bus"
+}
+]
+}
+2.9API MASTERPEGAWAI
+Fungsi inibertujuan untuk mendapatkan data masterpegawai wilayah.
+19
+--- PAGE 20 ---
+2.9.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.9.2 Parameter Request
+Wajib Tipe
+Nama Parameter Deskripsi
+Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda data manayang
+ingin diambil.
+Jikaingin mengambil data Master
+Pegawai, harus diisi dengan
+“pegawai”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karenahanya berfungsi sebagai filter
+data. Jika variabel initidak ada, maka
+APIakan mengirimkan semuadata.
+Jikavariabel iniada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+job_name Tidak string Jabatan yang ingin dicari. Parameter
+ini tidak wajib ada, dan boleh diisi
+null
+search_by Tidak string Tipedata yang ingin dicari. Parameter
+ini tidak wajib ada, dan boleh diisi
+null
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+wajib dikirimapabila Parameter
+“search_by”ada
+Isi parameter job_nameyang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Parameter
+job_name direktur string Ambil datapegawai yang
+memilikijabatan direktur
+job_name kepala dinas string Ambil datapegawai yang
+memilikijabatan kepala dinas
+job_name penguji string Ambil datapegawai yang
+memilikijabatan penguji
+job_name operator string Ambil datapegawai yang
+memilikijabatan operator
+20
+--- PAGE 21 ---
+Isi parameter search_by yang diperbolehkan
+Nama TipeData
+IsiParameter Deskripsi
+Parameter Keyword
+search_by identity_number string Jikaparameter search_by diisi
+dengan “identity_number”,
+maka isian dari parameter
+keyword bertipe string, dan
+berisi nomoridentitas pegawai
+yang ingin dicari
+search_by name string Jikaparameter search_by diisi
+dengan “name”,maka isian dari
+parameter keyword bertipe
+string, dan berisi namadata
+yang ingin dicari
+search_by email string Jikaparameter search_by diisi
+dengan “email”,makaisian dari
+parameter keyword bertipe
+string, dan berisi email pegawai
+yang ingin dicari
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "pegawai",
+"param" : {
+"job_name" : "operator",
+"search_by" : "name",
+"keyword" : "haru"
+}
+}'
+2.6.6 Response
+Nama Parameter Deskripsi
+job_type_id Id tipejabatan
+job_type_code Kodetipejabatan
+job_type_name Namatipejabatan
+job_id Id jabatan
+job_code Kodejabatan
+job_name Namajabatan
+user_id Id pengguna
+21
+--- PAGE 22 ---
+identity_number Nomoridentitas pengguna
+full_name Namalengkap pengguna
+pangkat Pangkat pengguna
+email Emailpengguna
+phone_number Nomorhandphonepengguna
+address Alamat pengguna
+sign_active Tandatangan aktivepengguna
+sign1 Gambartanda tangan 1pengguna
+sign2 Gambartanda tangan 2pengguna
+sign3 Gambartanda tangan 3pengguna
+job_active Apakah jabatan aktif/tidak
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+[],
+{
+"job_type_id": 2,
+"job_type_code": "JT002",
+"job_type_name": "FUNGSIONAL",
+"job_id": 34,
+"job_code": "DISHUB3",
+"job_name": "Operator",
+"user_id": 387,
+"identity_number": "463454353453434353",
+"full_name": "Harukaze",
+"pangkat": null,
+"email": "jojobarairuma@gmail.com",
+"phone_number": "0818373838993",
+"address": "Ujicoba",
+"sign_active": 1,
+"sign1": "***",
+"sign2": "***",
+"sign3": "***",
+"job_active": true
+}
+]
+}
+2.10 API MASTERAREA
+Fungsi inibertujuan untuk mendapatkan data mastersemuawilayah.
+2.10.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+22
+--- PAGE 23 ---
+2.10.2 Parameter Request
+Wajib Tipe
+Nama Parameter Deskripsi
+Ada Data
+token Ya string Token daerah (didapatkan apabila
+daerah sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda data manayang
+ingin diambil.
+Jikaingin mengambil data Master
+Area, harus diisidengan “area”
+param Tidak object Variabel penampung search_by dan
+keyword. Variabel ini tidak wajib ada
+karenahanya berfungsi sebagai filter
+data. Jika variabel initidak ada, maka
+APIakan mengirimkan semuadata.
+Jikavariabel iniada, maka APIakan
+mengirimkan data sesuai hasil filter
+yang dikirimkan
+search_by Tidak string Tipedata yang ingin dicari. Parameter
+ini tidak wajib ada, dan boleh diisi
+null
+keyword Ya dynamic Nilai yang ingin dicari. Parameter ini
+wajib dikirimapabila Parameter
+“search_by”ada
+Isi parameter search_by yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Keyword
+search_by id integer Jikaparametersearch_by diisi
+dengan “id”,maka isiandari
+parameterkeyword bertipe integer,
+dan berisi id data yang ingin dicari
+search_by name string Jikaparametersearch_by diisi
+dengan “name”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi nama datayang ingin
+dicari
+search_by code string Jikaparametersearch_by diisi
+dengan “code”,makaisian dari
+parameterkeyword bertipe string,
+dan berisi kode datayang ingin
+dicari
+23
+--- PAGE 24 ---
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "area",
+"param" : {
+"search_by" : "name",
+"keyword" : "bengkulu"
+}
+}'
+2.6.7 Response
+Nama Parameter Deskripsi
+area_id Id daerah
+area_code Kodedaerah
+area_name Namadaerah
+area_address Alamat daerah
+area_email Emaildaerah
+area_pic PIC daerah
+area_telp Telepon daerah
+area_active Apakah daerah aktif/tidak
+area_logo_active Logo daerah yang aktif
+logo Gambarlogo daerah berwarna
+logo_gray Gambarlogo daerah hitam-putih
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": [
+{
+"area_id": 106,
+"area_code": "BNKLU",
+"area_name": "DISHUB KOTA BENGKULU",
+"area_address": null,
+"area_email": null,
+"area_pic": null,
+"area_telp": null,
+"area_active": true,
+"area_logo_active": null,
+"logo": null,
+"logo_gray": null
+},
+{
+"area_id": 402,
+24
+--- PAGE 25 ---
+"area_code": "BENKU",
+"area_name": "DISHUB KABUPATEN BENGKULU UTARA",
+"area_address": null,
+"area_email": null,
+"area_pic": null,
+"area_telp": null,
+"area_active": true,
+"area_logo_active": "grayscale",
+"logo": null,
+"logo_gray": null
+},
+{
+"area_id": 434,
+"area_code": "BNGKS",
+"area_name": "DISHUB KABUPATEN BENGKULU SELATAN",
+"area_address": null,
+"area_email": null,
+"area_pic": null,
+"area_telp": null,
+"area_active": true,
+"area_logo_active": null,
+"logo": null,
+"logo_gray": null
+}
+]
+}
+2.11 API CEKVTA
+Fungsi inibertujuan untuk mendapatkan data dari VTA.
+2.11.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.11.2 Parameter Request
+Nama Wajib Tipe
+Deskripsi
+Parameter Ada Data
+token Ya string Token daerah (didapatkan apabila daerah sudah
+melakukan pengajuan)
+prefix Ya string Parameterpenanda datamana yang ingin
+diambil.
+Jikaingin melakukan pengecekan VTA, harus
+diisidengan “vta”
+param Ya object Variabel penampung nomor_srut
+nomor_srut Ya string NomorSRUT kendaraan
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+25
+--- PAGE 26 ---
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "vta",
+"param" : {
+"nomor_srut" : "SRUT/AJ.402/DJPD/SIM-00051378/2023"
+}
+}'
+2.6.8 Response
+Nama Parameter Deskripsi
+srut NomorSRUT
+tgl_srut Tanggal terbit SRUT
+sut NomorSUT
+apm APM
+merk Merek kendaraan
+tipe_kendaraan Tipekendaraan
+rangka Nomorrangka kendaraan
+mesin Nomormesin kendaraan
+jenis_kendaraan Jenis kendaraan
+tahun_pembuatan Tahun pembuatan kendaraan
+isi_cylinder Isi silinder
+bbm Tipebahanbakar
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": {
+"srut": "SRUT/AJ.402/DJPD/SIM-00051378/2023",
+"tgl_srut": "26-07-2023",
+"sut": "SK.4521/AJ.402/DRJD/2018",
+"apm": "PT SUZUKI INDOMOBIL MOTOR",
+"merk": "SUZUKI",
+"tipe_kendaraan": "AEV415W CX (4X2) M/T",
+"rangka": "MHYHDC61TPJ238099",
+"mesin": "K15BT1553404",
+"jenis_kendaraan": "Mobil Barang",
+"tahun_pembuatan": null,
+"isi_cylinder": "1.462",
+"bbm": "Bensin"
+}
+}
+26
+--- PAGE 27 ---
+2.12 API CEKPENERBITANNUMPANG UJI KELUAR / MUTASI KELUAR
+Fungsi inibertujuan untuk melakukan pengecekan data di pusat dengan status
+numpang ujikeluar / mutasikeluar.
+2.12.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.12.2 Parameter Request
+Nama Wajib Tipe
+Deskripsi
+Parameter Ada Data
+token Ya string Token daerah (didapatkan apabila daerah
+sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda datamanayang ingin
+diambil.
+Jikaingin melakukan pengecekan VTA,
+harus diisi dengan “vta”
+param Ya object Variabel penampung noujidan
+statuspenerbitan
+nouji Ya string Nomoruji kendaraan
+statuspenerbitan Ya integer Statuspenerbitan nomor ujikendaraan
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "checkpengujiankeluar",
+"param" : {
+"nouji" : "BF-15-JK004-23-000002",
+"statuspenerbitan" : 5
+}
+}'
+Isi parameter statuspenerbitan yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Parameter
+statuspener 1 integer Cek data ujidengan status
+bitan penerbitan daftar baru
+statuspener 2 integer Cek data ujidengan status
+bitan penerbitan perpanjangan
+statuspener 3 integer Cek data ujidengan status
+bitan penerbitan rusak
+statuspener 4 integer Cek data ujidengan status
+27
+--- PAGE 28 ---
+bitan penerbitan hilang
+statuspener 5 integer Cek data ujidengan status
+bitan penerbitan numpang ujikeluar
+statuspener 6 integer Cek data ujidengan status
+bitan penerbitan mutasi keluar
+statuspener 7 integer Cek data ujidengan status
+bitan penerbitan numpang ujimasuk
+statuspener 8 integer Cek data ujidengan status
+bitan penerbitan mutasi masuk
+statuspener 9 integer Cek data ujidengan status
+bitan penerbitan ubah bentuk
+2.6.9 Response
+Nama Parameter Deskripsi
+exam_id Id unik data
+exam_code Kodedata uji
+area_id Id wilayah
+area_from_id Id wilayah
+asal
+issuance_id Id penerbitan
+owner_name Nama
+pemilik
+owner_address Alamat
+pemilik
+owner_nik NIK pemilik
+certificate_number Nomor
+sertifikat
+certificate_date Tanggal
+sertifikat
+nonrkb Nomor
+NRKB
+norangka Nomor
+rangka
+nomesin Nomormesin
+vehicle_type_id Id tipe
+kendaraan
+vehicle_sub_id Id subjenis
+kendaraan
+vehicle_varian_type_id Id tipevarian
+kendaraan
+vehicle_varian_id Id varian
+kendaraan
+28
+--- PAGE 29 ---
+vehicle_brand_id Id merk
+kendaraan
+fuel_id Id bahan
+bakar
+thpembuatan Tahun
+pembuatan
+isisilinder Isi silinder
+dayamotorpenggerak Daya motor
+penggerak
+jbb JBB
+jbkb JBKB
+jbi JBI
+jbki JBKI
+mst MST
+beratkosong Berat kosong
+konfigurasisumburoda Konfigurasi
+sumburoda
+ukuranban Ukuran ban
+panjangkendaraan Panjang
+kendaraan
+lebarkendaraan Lebar
+kendaraan
+tinggikendaraan Tinggi
+kendaraan
+panjangbakatautangki Panjang
+bak/tangki
+lebarbakatautangki Lebar
+bak/tangki
+tinggibakatautangki Tinggi
+bak/tangki
+julurdepan Julurdepan
+julurbelakang Julur
+belakang
+jaraksumbu1_2 Jarak sumbu
+1-2
+jaraksumbu2_3 Jarak sumbu
+2-3
+jaraksumbu3_4 Jarak sumbu
+3-4
+dayaangkutorang Daya angkut
+orang
+dayaangkutbarang Daya angkut
+baran
+29
+--- PAGE 30 ---
+kelasjalan_id Id kelas jalan
+fotodepansmall Foto depan
+fotobelakangsmall Foto
+belakang
+fotokanansmall Foto kanan
+fotokirismall Foto kiri
+idpetugasuji Id petugas uji
+idkepaladinas Id kepala
+dinas
+iddirektur Id direktur
+huv_nomordankondisirangka
+huv_nomordantipemotorpenggerak
+huv_kondisitangkicorongdanpipabahanbakar
+huv_kondisiconverterkit
+huv_kondisidanposisipipapembuangan
+huv_ukurandankondisiban
+huv_kondisisistemsuspensi
+huv_kondisisistemremutama
+huv_kondisipenutuplampudanalatpantulcahaya
+huv_kondisipanelinstrumentdashboard
+huv_kondisikacaspion
+huv_kondisispakbor
+huv_bentukbumper
+huv_keberadaandankondisiperlengkapan
+huv_rancanganteknis
+huv_keberadaandankondisifasilitastanggapdaruratuntukmobilbus
+huv_kondisibadankacaengseltempatdudukmbarangbakmuatantert
+utup
+hum_kondisipenerusdaya
+hum_sudutbebaskemudi
+hum_kondisiremparkir
+hum_fungsilampudanalatpantulcahaya
+hum_fungsipenghapuskaca
+hum_tingkatkegelapankaca
+hum_fungsiklakson
+hum_kondisidanfungsisabukkeselamatan
+hum_ukurankendaraan
+hum_ukurantempatdudukdanbagiandalamkendaraanuntukmobilb
+us
+alatuji_emisiasapbahanbakarsolar
+alatuji_emisicobahanbakarbensin
+alatuji_emisihcbahanbakarbensin
+30
+--- PAGE 31 ---
+alatuji_remutamatotalgayapengereman
+alatuji_remutamaselisihgayapengeremanrodakirikanan1
+alatuji_remutamaselisihgayapengeremanrodakirikanan2
+alatuji_remutamaselisihgayapengeremanrodakirikanan3
+alatuji_remutamaselisihgayapengeremanrodakirikanan4
+alatuji_remparkirtangan
+alatuji_remparkirkaki
+alatuji_kincuprodadepan
+alatuji_tingkatkebisingan
+alatuji_lampuutamakekuatanpancarlampukanan
+alatuji_lampuutamakekuatanpancarlampukiri
+alatuji_lampuutamapenyimpanganlampukanan
+alatuji_lampuutamapenyimpanganlampukiri
+alatuji_penunjukkecepatan
+alatuji_kedalamanalurban
+qrcodeurl url qrcode
+qrnoujipm133 Qrcode
+nomoruji
+masaberlakuuji Masaberlaku
+uji
+tgluji Tanggal uji
+exam_status_id Id status uji
+uid Uid kartu
+nokendalikartu Nomor
+kendali kartu
+datetimepersochip Kapan kartu
+di-perso
+datetimepersovisual Kapan kartu
+dicetak
+datetimecetaksertifikat Kapan
+sertifikat
+dicetak
+datetimeupload Kapan data
+di-upload
+vcode
+created_at Tanggal data
+dibuat
+created_by Id pengguna
+yang
+membuat data
+updated_at Tanggal data
+diubah
+31
+--- PAGE 32 ---
+updated_by Id pengguna
+yang
+mengubah
+data
+deleted_at Tanggal data
+dihapus
+deleted_by Id pengguna
+yang
+menghapus
+data
+uid_rfid Uid RFID
+uid_sam UID Kartu
+Sam
+tglterbitstnk Tanggal terbit
+STNK
+nostnk Nomor
+STNK
+nosuratkehilangan Nomorsurat
+kehilangan
+kepolisian
+old_exam Id uji lama
+alatuji_alatpemantulcahayatambahan_kuningsudut5 Sudut5
+pemantul
+cahaya
+kuning
+alatuji_alatpemantulcahayatambahan_kuningsudut30 Sudut30
+pemantul
+cahaya
+kuning
+alatuji_alatpemantulcahayatambahan_kuningsudut40 Sudut40
+pemantul
+cahaya
+kuning
+alatuji_alatpemantulcahayatambahan_kuningsudut60 Sudut60
+pemantul
+cahaya
+kuning
+alatuji_alatpemantulcahayatambahan_putihsudut5 Sudut5
+pemantul
+cahaya putih
+alatuji_alatpemantulcahayatambahan_putihsudut30 Sudut30
+pemantul
+cahaya putih
+32
+--- PAGE 33 ---
+alatuji_alatpemantulcahayatambahan_putihsudut40 Sudut40
+pemantul
+cahaya putih
+alatuji_alatpemantulcahayatambahan_putihsudut60 Sudut60
+pemantul
+cahaya putih
+alatuji_alatpemantulcahayatambahan_merahsudut5 Sudut5
+pemantul
+cahaya merah
+alatuji_alatpemantulcahayatambahan_merahsudut20 Sudut20
+pemantul
+cahaya merah
+alatuji_alatpemantulcahayatambahan_merahsudut30 Sudut30
+pemantul
+cahaya merah
+alatuji_alatpemantulcahayatambahan_merahsudut40 Sudut40
+pemantul
+cahaya merah
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": {
+"exam_id": 851,
+"exam_code": "BF-15-JK004-23-000002",
+"area_id": 215,
+"area_from_id": 104,
+"issuance_id": 5,
+"owner_name": "AIDEN ABRAHAM",
+"owner_address": "ALAMAT AIDEN",
+"owner_nik": "6454984234123140",
+"certificate_number": "SRUT/AJ.402/DJPD/SIM-00012345/2023",
+"certificate_date": "2023-03-02",
+"nonrkb": "AI7865DEN",
+"norangka": "MHYHDC61TPJ217853",
+"nomesin": "K15BT1509191",
+"vehicle_type_id": 4,
+"vehicle_sub_id": 36,
+"vehicle_varian_type_id": 26,
+"vehicle_varian_id": 16,
+"vehicle_brand_id": 38,
+"fuel_id": 2,
+"thpembuatan": 2023,
+"isisilinder": 1462,
+"dayamotorpenggerak": 91,
+"jbb": 5100,
+"jbkb": 5100,
+"jbi": 3080,
+"jbki": 3080,
+33
+--- PAGE 34 ---
+"mst": 2900,
+"beratkosong": 1500,
+"konfigurasisumburoda": "1.2",
+"ukuranban": "15R/CW",
+"panjangkendaraan": 5000,
+"lebarkendaraan": 2400,
+"tinggikendaraan": 3000,
+"panjangbakatautangki": 0,
+"lebarbakatautangki": 0,
+"tinggibakatautangki": 0,
+"julurdepan": 0,
+"julurbelakang": 0,
+"jaraksumbu1_2": 2500,
+"jaraksumbu2_3": 0,
+"jaraksumbu3_4": 0,
+"dayaangkutorang": 2,
+"dayaangkutbarang": 2900,
+"kelasjalan_id": 1,
+"fotodepansmall": "",
+"fotobelakangsmall": "",
+"fotokanansmall": "",
+"fotokirismall": "",
+"idpetugasuji": 383,
+"idkepaladinas": 401,
+"iddirektur": 1,
+"huv_nomordankondisirangka": 0,
+"huv_nomordantipemotorpenggerak": 0,
+"huv_kondisitangkicorongdanpipabahanbakar": 0,
+"huv_kondisiconverterkit": 0,
+"huv_kondisidanposisipipapembuangan": 0,
+"huv_ukurandankondisiban": 0,
+"huv_kondisisistemsuspensi": 0,
+"huv_kondisisistemremutama": 0,
+"huv_kondisipenutuplampudanalatpantulcahaya": 0,
+"huv_kondisipanelinstrumentdashboard": 0,
+"huv_kondisikacaspion": 0,
+"huv_kondisispakbor": 0,
+"huv_bentukbumper": 0,
+"huv_keberadaandankondisiperlengkapan": 0,
+"huv_rancanganteknis": 0,
+"huv_keberadaandankondisifasilitastanggapdaruratuntukmobilbus": 0,
+"huv_kondisibadankacaengseltempatdudukmbarangbakmuatantertutup": 0,
+"hum_kondisipenerusdaya": 0,
+"hum_sudutbebaskemudi": 0,
+"hum_kondisiremparkir": 0,
+"hum_fungsilampudanalatpantulcahaya": 0,
+"hum_fungsipenghapuskaca": 0,
+"hum_tingkatkegelapankaca": 0,
+"hum_fungsiklakson": 0,
+"hum_kondisidanfungsisabukkeselamatan": 0,
+"hum_ukurankendaraan": 0,
+"hum_ukurantempatdudukdanbagiandalamkendaraanuntukmobilbus":
+0,
+"alatuji_emisiasapbahanbakarsolar": "0",
+"alatuji_emisicobahanbakarbensin": "0",
+"alatuji_emisihcbahanbakarbensin": "0",
+"alatuji_remutamatotalgayapengereman": "0",
+34
+--- PAGE 35 ---
+"alatuji_remutamaselisihgayapengeremanrodakirikanan1": "0",
+"alatuji_remutamaselisihgayapengeremanrodakirikanan2": "0",
+"alatuji_remutamaselisihgayapengeremanrodakirikanan3": "0",
+"alatuji_remutamaselisihgayapengeremanrodakirikanan4": "0",
+"alatuji_remparkirtangan": "0",
+"alatuji_remparkirkaki": "0",
+"alatuji_kincuprodadepan": "0",
+"alatuji_tingkatkebisingan": "0",
+"alatuji_lampuutamakekuatanpancarlampukanan": "0",
+"alatuji_lampuutamakekuatanpancarlampukiri": "0",
+"alatuji_lampuutamapenyimpanganlampukanan": "0",
+"alatuji_lampuutamapenyimpanganlampukiri": "0",
+"alatuji_penunjukkecepatan": "0",
+"alatuji_kedalamanalurban": "0",
+"qrcodeurl": null,
+"qrnoujipm133": null,
+"masaberlakuuji": null,
+"tgluji": null,
+"exam_status_id": null,
+"uid": null,
+"nokendalikartu": null,
+"datetimepersochip": null,
+"datetimepersovisual": null,
+"datetimecetaksertifikat": null,
+"datetimeupload": null,
+"vcode": null,
+"created_at": "2023-10-23T03:16:48.829576Z",
+"created_by": 0,
+"updated_at": null,
+"updated_by": null,
+"deleted_at": null,
+"deleted_by": null,
+"uid_rfid": null,
+"uid_sam": null,
+"tglterbitstnk": null,
+"nostnk": null,
+"nosuratkehilangan": null,
+"old_exam": false,
+"alatuji_alatpemantulcahayatambahan_kuningsudut5": null,
+"alatuji_alatpemantulcahayatambahan_kuningsudut30": null,
+"alatuji_alatpemantulcahayatambahan_kuningsudut40": null,
+"alatuji_alatpemantulcahayatambahan_kuningsudut60": null,
+"alatuji_alatpemantulcahayatambahan_putihsudut5": null,
+"alatuji_alatpemantulcahayatambahan_putihsudut30": null,
+"alatuji_alatpemantulcahayatambahan_putihsudut40": null,
+"alatuji_alatpemantulcahayatambahan_putihsudut60": null,
+"alatuji_alatpemantulcahayatambahan_merahsudut5": null,
+"alatuji_alatpemantulcahayatambahan_merahsudut20": null,
+"alatuji_alatpemantulcahayatambahan_merahsudut30": null,
+"alatuji_alatpemantulcahayatambahan_merahsudut40": null
+}
+}
+2.13 API CEKDATA PENERBITAN TERAKHIR
+2.13.1 HTTPRequest
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+35
+--- PAGE 36 ---
+2.13.2 Parameter Request
+Nama Wajib Tipe
+Deskripsi
+Parameter Ada Data
+token Ya string Token daerah (didapatkan apabila daerah
+sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda datamanayang ingin
+diambil.
+Jikaingin melakukan pengecekan VTA,
+harus diisi dengan “vta”
+param Ya object Variabel penampung nouji
+nouji Ya string Nomoruji kendaraan
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "lastexam",
+"param" : {
+"nouji" : "BF-15-JK004-23-000002"
+}
+}'
+2.6.10 Response
+Nama Parameter Deskripsi
+exam_id Id unik data
+exam_code Kodedata uji
+area_id Id wilayah
+area_from_id Id wilayah
+asal
+issuance_id Id penerbitan
+owner_name Nama
+pemilik
+owner_address Alamat
+pemilik
+owner_nik NIK pemilik
+certificate_number Nomor
+sertifikat
+certificate_date Tanggal
+36
+--- PAGE 37 ---
+sertifikat
+nonrkb Nomor
+NRKB
+norangka Nomor
+rangka
+nomesin Nomormesin
+vehicle_type_id Id tipe
+kendaraan
+vehicle_sub_id Id subjenis
+kendaraan
+vehicle_varian_type_id Id tipevarian
+kendaraan
+vehicle_varian_id Id varian
+kendaraan
+vehicle_brand_id Id merk
+kendaraan
+fuel_id Id bahan
+bakar
+thpembuatan Tahun
+pembuatan
+isisilinder Isi silinder
+dayamotorpenggerak Daya motor
+penggerak
+jbb JBB
+jbkb JBKB
+jbi JBI
+jbki JBKI
+mst MST
+beratkosong Berat kosong
+konfigurasisumburoda Konfigurasi
+sumburoda
+ukuranban Ukuran ban
+panjangkendaraan Panjang
+kendaraan
+lebarkendaraan Lebar
+kendaraan
+tinggikendaraan Tinggi
+kendaraan
+panjangbakatautangki Panjang
+bak/tangki
+lebarbakatautangki Lebar
+bak/tangki
+tinggibakatautangki Tinggi
+37
+--- PAGE 38 ---
+bak/tangki
+julurdepan Julurdepan
+julurbelakang Julur
+belakang
+jaraksumbu1_2 Jarak sumbu
+1-2
+jaraksumbu2_3 Jarak sumbu
+2-3
+jaraksumbu3_4 Jarak sumbu
+3-4
+dayaangkutorang Daya angkut
+orang
+dayaangkutbarang Daya angkut
+baran
+kelasjalan_id Id kelas jalan
+fotodepansmall Foto depan
+fotobelakangsmall Foto
+belakang
+fotokanansmall Foto kanan
+fotokirismall Foto kiri
+idpetugasuji Id petugas uji
+idkepaladinas Id kepala
+dinas
+iddirektur Id direktur
+huv_nomordankondisirangka
+huv_nomordantipemotorpenggerak
+huv_kondisitangkicorongdanpipabahanbakar
+huv_kondisiconverterkit
+huv_kondisidanposisipipapembuangan
+huv_ukurandankondisiban
+huv_kondisisistemsuspensi
+huv_kondisisistemremutama
+huv_kondisipenutuplampudanalatpantulcahaya
+huv_kondisipanelinstrumentdashboard
+huv_kondisikacaspion
+huv_kondisispakbor
+huv_bentukbumper
+huv_keberadaandankondisiperlengkapan
+huv_rancanganteknis
+huv_keberadaandankondisifasilitastanggapdaruratuntukmobilbus
+huv_kondisibadankacaengseltempatdudukmbarangbakmuatantert
+utup
+38
+--- PAGE 39 ---
+hum_kondisipenerusdaya
+hum_sudutbebaskemudi
+hum_kondisiremparkir
+hum_fungsilampudanalatpantulcahaya
+hum_fungsipenghapuskaca
+hum_tingkatkegelapankaca
+hum_fungsiklakson
+hum_kondisidanfungsisabukkeselamatan
+hum_ukurankendaraan
+hum_ukurantempatdudukdanbagiandalamkendaraanuntukmobilb
+us
+alatuji_emisiasapbahanbakarsolar
+alatuji_emisicobahanbakarbensin
+alatuji_emisihcbahanbakarbensin
+alatuji_remutamatotalgayapengereman
+alatuji_remutamaselisihgayapengeremanrodakirikanan1
+alatuji_remutamaselisihgayapengeremanrodakirikanan2
+alatuji_remutamaselisihgayapengeremanrodakirikanan3
+alatuji_remutamaselisihgayapengeremanrodakirikanan4
+alatuji_remparkirtangan
+alatuji_remparkirkaki
+alatuji_kincuprodadepan
+alatuji_tingkatkebisingan
+alatuji_lampuutamakekuatanpancarlampukanan
+alatuji_lampuutamakekuatanpancarlampukiri
+alatuji_lampuutamapenyimpanganlampukanan
+alatuji_lampuutamapenyimpanganlampukiri
+alatuji_penunjukkecepatan
+alatuji_kedalamanalurban
+qrcodeurl url qrcode
+qrnoujipm133 Qrcode
+nomoruji
+masaberlakuuji Masaberlaku
+uji
+tgluji Tanggal uji
+exam_status_id Id status uji
+uid Uid kartu
+nokendalikartu Nomor
+kendali kartu
+datetimepersochip Kapan kartu
+di-perso
+datetimepersovisual Kapan kartu
+39
+--- PAGE 40 ---
+dicetak
+datetimecetaksertifikat Kapan
+sertifikat
+dicetak
+datetimeupload Kapan data
+di-upload
+vcode
+created_at Tanggal data
+dibuat
+created_by Id pengguna
+yang
+membuat data
+updated_at Tanggal data
+diubah
+updated_by Id pengguna
+yang
+mengubah
+data
+deleted_at Tanggal data
+dihapus
+deleted_by Id pengguna
+yang
+menghapus
+data
+uid_rfid Uid RFID
+uid_sam UID Kartu
+Sam
+tglterbitstnk Tanggal terbit
+STNK
+nostnk Nomor
+STNK
+nosuratkehilangan Nomorsurat
+kehilangan
+kepolisian
+old_exam Id uji lama
+alatuji_alatpemantulcahayatambahan_kuningsudut5 Sudut5
+pemantul
+cahaya
+kuning
+alatuji_alatpemantulcahayatambahan_kuningsudut30 Sudut30
+pemantul
+cahaya
+kuning
+40
+--- PAGE 41 ---
+alatuji_alatpemantulcahayatambahan_kuningsudut40 Sudut40
+pemantul
+cahaya
+kuning
+alatuji_alatpemantulcahayatambahan_kuningsudut60 Sudut60
+pemantul
+cahaya
+kuning
+alatuji_alatpemantulcahayatambahan_putihsudut5 Sudut5
+pemantul
+cahaya putih
+alatuji_alatpemantulcahayatambahan_putihsudut30 Sudut30
+pemantul
+cahaya putih
+alatuji_alatpemantulcahayatambahan_putihsudut40 Sudut40
+pemantul
+cahaya putih
+alatuji_alatpemantulcahayatambahan_putihsudut60 Sudut60
+pemantul
+cahaya putih
+alatuji_alatpemantulcahayatambahan_merahsudut5 Sudut5
+pemantul
+cahaya merah
+alatuji_alatpemantulcahayatambahan_merahsudut20 Sudut20
+pemantul
+cahaya merah
+alatuji_alatpemantulcahayatambahan_merahsudut30 Sudut30
+pemantul
+cahaya merah
+alatuji_alatpemantulcahayatambahan_merahsudut40 Sudut40
+pemantul
+cahaya merah
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": {
+"exam_id": 851,
+"exam_code": "BF-15-JK004-23-000002",
+"area_id": 215,
+"area_from_id": 104,
+"issuance_id": 5,
+"owner_name": "AIDEN ABRAHAM",
+"owner_address": "ALAMAT AIDEN",
+41
+--- PAGE 42 ---
+"owner_nik": "6454984234123140",
+"certificate_number": "SRUT/AJ.402/DJPD/SIM-00012345/2023",
+"certificate_date": "2023-03-02",
+"nonrkb": "AI7865DEN",
+"norangka": "MHYHDC61TPJ217853",
+"nomesin": "K15BT1509191",
+"vehicle_type_id": 4,
+"vehicle_sub_id": 36,
+"vehicle_varian_type_id": 26,
+"vehicle_varian_id": 16,
+"vehicle_brand_id": 38,
+"fuel_id": 2,
+"thpembuatan": 2023,
+"isisilinder": 1462,
+"dayamotorpenggerak": 91,
+"jbb": 5100,
+"jbkb": 5100,
+"jbi": 3080,
+"jbki": 3080,
+"mst": 2900,
+"beratkosong": 1500,
+"konfigurasisumburoda": "1.2",
+"ukuranban": "15R/CW",
+"panjangkendaraan": 5000,
+"lebarkendaraan": 2400,
+"tinggikendaraan": 3000,
+"panjangbakatautangki": 0,
+"lebarbakatautangki": 0,
+"tinggibakatautangki": 0,
+"julurdepan": 0,
+"julurbelakang": 0,
+"jaraksumbu1_2": 2500,
+"jaraksumbu2_3": 0,
+"jaraksumbu3_4": 0,
+"dayaangkutorang": 2,
+"dayaangkutbarang": 2900,
+"kelasjalan_id": 1,
+"fotodepansmall": "",
+"fotobelakangsmall": "",
+"fotokanansmall": "",
+"fotokirismall": "",
+"idpetugasuji": 383,
+"idkepaladinas": 401,
+"iddirektur": 1,
+"huv_nomordankondisirangka": 0,
+"huv_nomordantipemotorpenggerak": 0,
+"huv_kondisitangkicorongdanpipabahanbakar": 0,
+"huv_kondisiconverterkit": 0,
+"huv_kondisidanposisipipapembuangan": 0,
+"huv_ukurandankondisiban": 0,
+"huv_kondisisistemsuspensi": 0,
+"huv_kondisisistemremutama": 0,
+"huv_kondisipenutuplampudanalatpantulcahaya": 0,
+"huv_kondisipanelinstrumentdashboard": 0,
+"huv_kondisikacaspion": 0,
+"huv_kondisispakbor": 0,
+"huv_bentukbumper": 0,
+"huv_keberadaandankondisiperlengkapan": 0,
+"huv_rancanganteknis": 0,
+42
+--- PAGE 43 ---
+"huv_keberadaandankondisifasilitastanggapdaruratuntukmobilbus": 0,
+"huv_kondisibadankacaengseltempatdudukmbarangbakmuatantertutup": 0,
+"hum_kondisipenerusdaya": 0,
+"hum_sudutbebaskemudi": 0,
+"hum_kondisiremparkir": 0,
+"hum_fungsilampudanalatpantulcahaya": 0,
+"hum_fungsipenghapuskaca": 0,
+"hum_tingkatkegelapankaca": 0,
+"hum_fungsiklakson": 0,
+"hum_kondisidanfungsisabukkeselamatan": 0,
+"hum_ukurankendaraan": 0,
+"hum_ukurantempatdudukdanbagiandalamkendaraanuntukmobilbus":
+0,
+"alatuji_emisiasapbahanbakarsolar": "0",
+"alatuji_emisicobahanbakarbensin": "0",
+"alatuji_emisihcbahanbakarbensin": "0",
+"alatuji_remutamatotalgayapengereman": "0",
+"alatuji_remutamaselisihgayapengeremanrodakirikanan1": "0",
+"alatuji_remutamaselisihgayapengeremanrodakirikanan2": "0",
+"alatuji_remutamaselisihgayapengeremanrodakirikanan3": "0",
+"alatuji_remutamaselisihgayapengeremanrodakirikanan4": "0",
+"alatuji_remparkirtangan": "0",
+"alatuji_remparkirkaki": "0",
+"alatuji_kincuprodadepan": "0",
+"alatuji_tingkatkebisingan": "0",
+"alatuji_lampuutamakekuatanpancarlampukanan": "0",
+"alatuji_lampuutamakekuatanpancarlampukiri": "0",
+"alatuji_lampuutamapenyimpanganlampukanan": "0",
+"alatuji_lampuutamapenyimpanganlampukiri": "0",
+"alatuji_penunjukkecepatan": "0",
+"alatuji_kedalamanalurban": "0",
+"qrcodeurl": null,
+"qrnoujipm133": null,
+"masaberlakuuji": null,
+"tgluji": null,
+"exam_status_id": null,
+"uid": null,
+"nokendalikartu": null,
+"datetimepersochip": null,
+"datetimepersovisual": null,
+"datetimecetaksertifikat": null,
+"datetimeupload": null,
+"vcode": null,
+"created_at": "2023-10-23T03:16:48.829576Z",
+"created_by": 0,
+"updated_at": null,
+"updated_by": null,
+"deleted_at": null,
+"deleted_by": null,
+"uid_rfid": null,
+"uid_sam": null,
+"tglterbitstnk": null,
+"nostnk": null,
+"nosuratkehilangan": null,
+"old_exam": false,
+"alatuji_alatpemantulcahayatambahan_kuningsudut5": null,
+"alatuji_alatpemantulcahayatambahan_kuningsudut30": null,
+43
+--- PAGE 44 ---
+"alatuji_alatpemantulcahayatambahan_kuningsudut40": null,
+"alatuji_alatpemantulcahayatambahan_kuningsudut60": null,
+"alatuji_alatpemantulcahayatambahan_putihsudut5": null,
+"alatuji_alatpemantulcahayatambahan_putihsudut30": null,
+"alatuji_alatpemantulcahayatambahan_putihsudut40": null,
+"alatuji_alatpemantulcahayatambahan_putihsudut60": null,
+"alatuji_alatpemantulcahayatambahan_merahsudut5": null,
+"alatuji_alatpemantulcahayatambahan_merahsudut20": null,
+"alatuji_alatpemantulcahayatambahan_merahsudut30": null,
+"alatuji_alatpemantulcahayatambahan_merahsudut40": null
+}
+}
+2.14 API SENDDATA NUMPANG UJI KELUAR / MUTASI KELUAR
+Fungsi inibertujuan untuk mengirimkan data kepusat dengan status numpang uji
+keluar/ mutasi keluar.
+2.14.1 HTTP Request
+Alamat URL : https://ujiberkala-middle.kemenhub.go.id/api/v1/global
+2.14.2 Parameter Request
+Nama Wajib Tipe
+Deskripsi
+Parameter Ada Data
+token Ya string Token daerah (didapatkan apabila daerah
+sudah melakukan pengajuan)
+prefix Ya string Parameterpenanda dataapa yang ingin
+dikirim.
+Jikaingin melakukan pengiriman data
+mutasikeluar / numpang uji keluar, harus
+diisidengan “insertexam”
+param Ya object Variabel penampung nouji,
+statuspenerbitan, dan area_code_tujuan
+nouji Ya string Nomoruji kendaraan
+statuspenerbitan Ya integer Statuspenerbitan nomor ujikendaraan
+area_code_tujuan Ya string Kodearea tujuan
+Contohrequest:
+curl --location 'https://ujiberkala-
+middle.kemenhub.go.id/api/v1/global' \
+--header 'Content-Type: application/json' \
+--data '{
+"token" : "***",
+"prefix" : "insertexam",
+"param" : {
+"nouji" : "MC0106C222118",
+44
+--- PAGE 45 ---
+"status_penerbitan" : 5,
+"area_code_tujuan" : "MLNGT"
+}
+}'
+Isi parameter statuspenerbitan yang diperbolehkan
+Nama Isi TipeData
+Deskripsi
+Parameter Parameter Parameter
+statuspener 5 integer Cek data ujidengan status
+bitan penerbitan numpang ujikeluar
+statuspener 6 integer Cek data ujidengan status
+bitan penerbitan mutasi keluar
+2.14.1 Response
+Nama Parameter Deskripsi
+status Jikabernilai “true”,makadata berhasil terkirim
+code Jikabernilai “00”,makadata berhasilterkirim dan
+tidakada error. Jikatidak, maka parameter ini akan
+berisi kodeerror.
+message Jikabernilai “success”,makadata berhasil terkirim
+dengan sukses. Jika tidak, makaisidari parameter ini
+akan berisi deskripsierror.
+data Dataakan selalu berisi nullkarenafungsi ini bukan
+untukmengambil data
+Contohhasil kembalian (response):
+{
+"status": true,
+"code": "00",
+"message": "success",
+"data": null
+}
+45

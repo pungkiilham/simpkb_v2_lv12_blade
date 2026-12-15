@@ -13,3 +13,9 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+.github/
+.DS_Store
+Thumbs.db
+.claude/
+simpkb20260607.sql
+public/build/

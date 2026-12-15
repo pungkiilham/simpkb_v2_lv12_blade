@@ -1,0 +1,163 @@
+== LOGIN ==
+logged in: http://103.157.96.199/dashboard
+
+===== TYPE 1: Baru =====
+  kendaraan POST: HTTP 200
+  kendaraan id 948bde62
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd cfe21622 | pg 55e27e8a | queue AA001
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/55e27e8a-cb
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=980
+  BAP: saved bap_T1_Baru.pdf
+
+===== TYPE 2: Berkala =====
+  kendaraan POST: HTTP 200
+  kendaraan id 0d1e37d9
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd 916dd872 | pg cd14dd3b | queue AA002
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/cd14dd3b-09
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=981
+  BAP: saved bap_T2_Berkala.pdf
+
+===== TYPE 3: Cetak Rusak =====
+  kendaraan POST: HTTP 200
+  kendaraan id 25167e9f
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd 04475718 | pg 2c96c6e9 | queue AA003
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/2c96c6e9-fc
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=982
+  BAP: saved bap_T3_Cetak_Rusak.pdf
+
+===== TYPE 4: Cetak Hilang =====
+  kendaraan POST: HTTP 200
+  kendaraan id 2fcb47e2
+  pendaftaran form submitted -> http://103.157.96.199/newpendaftaran
+  !! pendaftaran not found
+  !! TYPE 4 ERROR: Error: pendaftaran missing
+
+===== TYPE 5: Numpang Keluar =====
+  kendaraan POST: HTTP 200
+  kendaraan id cbe1ce31
+  pendaftaran form submitted -> http://103.157.96.199/newpendaftaran
+  !! pendaftaran not found
+  !! TYPE 5 ERROR: Error: pendaftaran missing
+
+===== TYPE 6: Mutasi Keluar =====
+  kendaraan POST: HTTP 200
+  kendaraan id ff713b0a
+  pendaftaran form submitted -> http://103.157.96.199/newpendaftaran
+  !! pendaftaran not found
+  !! TYPE 6 ERROR: Error: pendaftaran missing
+
+===== TYPE 7: Numpang Masuk =====
+  kendaraan POST: HTTP 200
+  kendaraan id 7bf25f0b
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd 98ef926e | pg 631e3327 | queue BB001
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/631e3327-14
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=983
+  BAP: saved bap_T7_Numpang_Masuk.pdf
+
+===== TYPE 8: Mutasi Masuk =====
+  kendaraan POST: HTTP 200
+  kendaraan id 12e7297e
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd b0dc13ea | pg 4af023e3 | queue BB002
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/4af023e3-e2
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=984
+  BAP: saved bap_T8_Mutasi_Masuk.pdf
+
+===== TYPE 9: Ubah Bentuk =====
+  kendaraan POST: HTTP 200
+  kendaraan id fd64e907
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd 9c35fdaf | pg b6c098df | queue BB003
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/b6c098df-f4
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=985
+  BAP: saved bap_T9_Ubah_Bentuk.pdf
+
+===== TYPE 10: Ubah Sifat =====
+  kendaraan POST: HTTP 200
+  kendaraan id ac3088b0
+  pendaftaran form submitted -> http://103.157.96.199/pendaftaran
+  pfd 83947700 | pg 388c7cd9 | queue BB004
+  foto: HTTP 200 | previews {"foto_depan":true,"foto_belakang":true,"foto_kiri":true,"foto_kanan":true} | {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/388c7cd9-4f
+  prauji: HTTP 200 (value=2)
+  emisi: HTTP 200 (value=2)
+  pitlift: HTTP 200 (value=2)
+  lampu: HTTP 200 (value=2)
+  rem: HTTP 200 (value=2)
+  kincup: HTTP 200 (value=2)
+  speedo: HTTP 200 (value=2)
+  approval: no UI button -> fetch fallback (init 400, upd 200)
+  verifikasi: HTTP 200
+  DB: hasil_final=2 (2=LULUS) vpic=27 dp_idx=986
+  BAP: saved bap_T10_Ubah_Sifat.pdf
+
+===== SUMMARY =====
+T 1 Baru            ok=PASS foto=true final=2 dp=980 bap=true queue=AA001
+T 2 Berkala         ok=PASS foto=true final=2 dp=981 bap=true queue=AA002
+T 3 Cetak Rusak     ok=PASS foto=true final=2 dp=982 bap=true queue=AA003
+T 4 Cetak Hilang    ok=FAIL foto=undefined final=undefined dp=undefined bap=undefined queue=undefined
+T 5 Numpang Keluar  ok=FAIL foto=undefined final=undefined dp=undefined bap=undefined queue=undefined
+T 6 Mutasi Keluar   ok=FAIL foto=undefined final=undefined dp=undefined bap=undefined queue=undefined
+T 7 Numpang Masuk   ok=PASS foto=true final=2 dp=983 bap=true queue=BB001
+T 8 Mutasi Masuk    ok=PASS foto=true final=2 dp=984 bap=true queue=BB002
+T 9 Ubah Bentuk     ok=PASS foto=true final=2 dp=985 bap=true queue=BB003
+T10 Ubah Sifat      ok=PASS foto=true final=2 dp=986 bap=true queue=BB004
+
+TOTAL: 7/10 PASS — DATA KEPT ON SERVER (no cleanup)

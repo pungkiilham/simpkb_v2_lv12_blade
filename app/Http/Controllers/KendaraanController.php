@@ -2,34 +2,123 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\UraianSumbuKendaraan;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use App\Models\Kendaraan;
+use App\Models\DataKelasJalan;
+use App\Models\DataFuel;
+use App\Models\DataBrand;
+use App\Models\DataVehicleType;
+use App\Models\DataVarianType;
+use App\Models\VarianData;
+use App\Models\DataSubVehicle;
+use App\Models\DataUser;
+use App\Models\DataArea;
+use App\Models\JenisKendaraan;
 use Symfony\Component\HttpFoundation\StreamedResponse; // Digunakan untuk mengekspor data ke CSV
 use Barryvdh\DomPDF\Facade\Pdf; // Tambahkan ini untuk Dompdf
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 
 
 class KendaraanController extends Controller
 {
+    /**
+     * Ambil nama role user yang sedang login (lowercase), atau null jika tidak ada.
+     */
+    private function currentUserRoleName(): ?string
+    {
+        $user = auth()->user();
+        if (!$user) {
+            return null;
+        }
+        $roleName = optional($user->role)->name;
+        return $roleName ? strtolower($roleName) : null;
+    }
+
+    private function isVerifikator(): bool
+    {
+        return $this->currentUserRoleName() === 'verifikator';
+    }
+
+    /**
+     * Batasi akses export (PDF/Excel/CSV) sesuai privilege "export" pada menu
+     * Semua Kendaraan (id 8), bukan lagi hardcode role verifikator.
+     */
+    private function authorizeExport(): void
+    {
+        $user = auth()->user();
+        if (!$user || !$user->hasMenuPrivilege(8, 'export')) {
+            abort(403, 'Anda tidak memiliki hak akses export untuk menu ini.');
+        }
+    }
+
+    /**
+     * Get Varian Types berdasarkan Brand ID (AJAX)
+     */
+    public function getVarianTypesByBrand($brandId)
+    {
+        $varianTypes = DataVarianType::where('vehicle_brand_id', $brandId)
+            ->orderBy('vehicle_varian_type_code')
+            ->get(['vehicle_varian_type_id', 'vehicle_varian_type_code', 'vehicle_varian_type_name']);
+
+        return response()->json($varianTypes);
+    }
+
+    /**
+     * Get Varians berdasarkan Varian Type ID (AJAX)
+     */
+    public function getVariansByType($typeId)
+    {
+        $varians = VarianData::where('vehicle_varian_type_id', $typeId)
+            ->orderBy('vehicle_varian_code')
+            ->get(['vehicle_varian_id', 'vehicle_varian_code', 'vehicle_varian_name']);
+
+        return response()->json($varians);
+    }
+
+    /**
+     * Get Sub Vehicles berdasarkan Vehicle Type ID (AJAX)
+     */
+    public function getSubVehiclesByType($typeId)
+    {
+        $subVehicles = DataSubVehicle::where('vehicle_type_id', $typeId)
+            ->orderBy('vehicle_sub_code')
+            ->get(['vehicle_sub_id', 'vehicle_sub_code', 'vehicle_sub_name']);
+
+        return response()->json($subVehicles);
+    }
+
     public function showCombinedKendaraanData(Request $request)
     {
         $perPage = $request->input('per_page', 10);
         $asalFilter = $request->input('asal_filter');
         $statusFilter = $request->input('status_filter');
         $searchTerm = $request->input('search'); // Ambil nilai pencarian
+        $filterNama = $request->input('filter_nama');
+        $filterNoUji = $request->input('filter_no_uji');
+        $filterNopol = $request->input('filter_nopol');
+        $filterJenis = $request->input('filter_jenis');
 
         $query = DB::table('kendaraans')
             ->leftJoin('sertifikasi_kendaraans', 'kendaraans.id', '=', 'sertifikasi_kendaraans.kendaraan_id')
             ->leftJoin('spesifikasi_kendaraans', 'kendaraans.id', '=', 'spesifikasi_kendaraans.kendaraan_id')
             ->leftJoin('uraian_sumbu_kendaraans', 'kendaraans.id', '=', 'uraian_sumbu_kendaraans.kendaraan_id')
             ->select(
-                'kendaraans.id as kendaraan_id', 'kendaraans.nomor_uji', 'kendaraans.nomor_kendaraan',
-                'kendaraans.nama_pemilik', 'kendaraans.merk', 'kendaraans.tipe',
-                'kendaraans.keterangan_jenis_kendaraan', 'kendaraans.tanggal_mati_uji',
-                'kendaraans.kabupaten', 'kendaraans.status'
+                'kendaraans.id as kendaraan_id',
+                'kendaraans.nomor_uji',
+                'kendaraans.nomor_kendaraan',
+                'kendaraans.nama_pemilik',
+                'kendaraans.merk',
+                'kendaraans.tipe',
+                'kendaraans.keterangan_jenis_kendaraan',
+                'kendaraans.tanggal_mati_uji',
+                'kendaraans.kabupaten',
+                'kendaraans.status'
             );
 
         // Terapkan filter 'Asal' (kabupaten)
@@ -52,21 +141,97 @@ class KendaraanController extends Controller
         if ($searchTerm) {
             $query->where(function ($q) use ($searchTerm) {
                 $q->where('kendaraans.nomor_uji', 'like', '%' . $searchTerm . '%')
-                  ->orWhere('kendaraans.nomor_kendaraan', 'like', '%' . $searchTerm . '%')
-                  ->orWhere('kendaraans.nama_pemilik', 'like', '%' . $searchTerm . '%');
+                    ->orWhere('kendaraans.nomor_kendaraan', 'like', '%' . $searchTerm . '%')
+                    ->orWhere('kendaraans.nama_pemilik', 'like', '%' . $searchTerm . '%');
                 //   ->orWhere('kendaraans.merk', 'like', '%' . $searchTerm . '%')
                 //   ->orWhere('kendaraans.tipe', 'like', '%' . $searchTerm . '%');
             });
         }
 
+        // Terapkan filter tambahan per kolom
+        if ($filterNama) {
+            $query->where('kendaraans.nama_pemilik', 'like', '%' . $filterNama . '%');
+        }
+        if ($filterNoUji) {
+            $query->where('kendaraans.nomor_uji', 'like', '%' . $filterNoUji . '%');
+        }
+        if ($filterNopol) {
+            $query->where('kendaraans.nomor_kendaraan', 'like', '%' . $filterNopol . '%');
+        }
+        if ($filterJenis) {
+            $query->where('kendaraans.keterangan_jenis_kendaraan', 'like', '%' . $filterJenis . '%');
+        }
 
-        $dataKendaraan = $query->paginate($perPage)->withQueryString(); // Tambahkan withQueryString()
+
+        // Build an optimized total count using the base 'kendaraans' table (no joins).
+        // This avoids running COUNT(*) on the large joined query which can be slow.
+        $countQuery = DB::table('kendaraans');
+
+        if ($asalFilter && $asalFilter !== 'all') {
+            $countQuery->where('kabupaten', $asalFilter);
+        }
+
+        if ($statusFilter && $statusFilter !== 'all') {
+            if ($statusFilter === 'Habis Uji') {
+                $countQuery->where('tanggal_mati_uji', '<', Carbon::now());
+            } else if ($statusFilter === 'Aktif') {
+                $countQuery->where('tanggal_mati_uji', '>=', Carbon::now());
+            } else if ($statusFilter === 'Non-aktif') {
+                $countQuery->where('status', 'Non-aktif');
+            }
+        }
+
+        if ($searchTerm) {
+            $countQuery->where(function ($q) use ($searchTerm) {
+                $q->where('nomor_uji', 'like', '%' . $searchTerm . '%')
+                    ->orWhere('nomor_kendaraan', 'like', '%' . $searchTerm . '%')
+                    ->orWhere('nama_pemilik', 'like', '%' . $searchTerm . '%');
+            });
+        }
+
+        if ($filterNama) {
+            $countQuery->where('nama_pemilik', 'like', '%' . $filterNama . '%');
+        }
+        if ($filterNoUji) {
+            $countQuery->where('nomor_uji', 'like', '%' . $filterNoUji . '%');
+        }
+        if ($filterNopol) {
+            $countQuery->where('nomor_kendaraan', 'like', '%' . $filterNopol . '%');
+        }
+        if ($filterJenis) {
+            $countQuery->where('keterangan_jenis_kendaraan', 'like', '%' . $filterJenis . '%');
+        }
+
+        $total = $countQuery->count();
+
+        // Determine current page and get the items for that page from the joined query
+        $page = Paginator::resolveCurrentPage() ?: 1;
+        $offset = ($page - 1) * $perPage;
+
+        $items = $query->offset($offset)->limit($perPage)->get();
+
+        // Create a LengthAwarePaginator so view can use ->total() and numbered links
+        $dataKendaraan = new LengthAwarePaginator(
+            $items,
+            $total,
+            $perPage,
+            $page,
+            [
+                'path' => Paginator::resolveCurrentPath(),
+                'query' => request()->query(),
+            ]
+        );
 
         return view('pages.masterKendaraan.semua', [
             'kendaraanData' => $dataKendaraan,
             'asalFilter' => $asalFilter,
             'statusFilter' => $statusFilter,
-            'searchTerm' => $searchTerm, // Kirim kembali nilai pencarian ke view
+            'searchTerm' => $searchTerm,
+            'filterNama' => $filterNama,
+            'filterNoUji' => $filterNoUji,
+            'filterNopol' => $filterNopol,
+            'filterJenis' => $filterJenis,
+            'isVerifikator' => $this->isVerifikator(),
         ]);
     }
 
@@ -75,88 +240,22 @@ class KendaraanController extends Controller
      * Data diambil berdasarkan 'kendaraanId' yang diberikan.
      *
      * @param  string  $kendaraanId ID dari kendaraan yang ingin dicari.
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Illuminate\Http\Response
      */
     public function showSpecificKendaraanData(string $kendaraanId)
     {
-        // Query untuk mencari kendaraan spesifik dan menggabungkannya
-        // dengan tabel terkait. Menggunakan kendaraans.* untuk memastikan semua kolom dari
-        // tabel kendaraans diambil.
-        $kendaraan = DB::table('kendaraans')
-            ->leftJoin('sertifikasi_kendaraans', 'kendaraans.id', '=', 'sertifikasi_kendaraans.kendaraan_id')
-            ->leftJoin('spesifikasi_kendaraans', 'kendaraans.id', '=', 'spesifikasi_kendaraans.kendaraan_id')
-            ->leftJoin('uraian_sumbu_kendaraans', 'kendaraans.id', '=', 'uraian_sumbu_kendaraans.kendaraan_id')
-            ->select(
-                'kendaraans.*', // Mengambil semua kolom dari tabel 'kendaraans'
-                'kendaraans.id as kendaraan_id', // Alias ID kendaraan utama
-                // Ambil semua kolom yang diperlukan dari tabel sertifikasi_kendaraans
-                'sertifikasi_kendaraans.sertifikat_registrasi_nomor',
-                'sertifikasi_kendaraans.sertifikat_registrasi_penerbit',
-                'sertifikasi_kendaraans.sertifikat_registrasi_tanggal',
-                'sertifikasi_kendaraans.sertifikat_uji_nomor',
-                'sertifikasi_kendaraans.sertifikat_uji_penerbit',
-                'sertifikasi_kendaraans.sertifikat_uji_tanggal',
-                'sertifikasi_kendaraans.sertifikat_rancang_nomor',
-                'sertifikasi_kendaraans.sertifikat_rancang_penerbit',
-                'sertifikasi_kendaraans.sertifikat_rancang_tanggal',
-                // Ambil semua kolom yang diperlukan dari tabel spesifikasi_kendaraans
-                'spesifikasi_kendaraans.kubikasi_mesin',
-                'spesifikasi_kendaraans.daya_mesin',
-                'spesifikasi_kendaraans.jenis_bahan_bakar_id',
-                'spesifikasi_kendaraans.dimensi_panjang',
-                'spesifikasi_kendaraans.dimensi_lebar',
-                'spesifikasi_kendaraans.dimensi_tinggi',
-                'spesifikasi_kendaraans.bak_panjang',
-                'spesifikasi_kendaraans.bak_lebar',
-                'spesifikasi_kendaraans.bak_tinggi',
-                'spesifikasi_kendaraans.nama_karoseri',
-                'spesifikasi_kendaraans.warna_kabin',
-                'spesifikasi_kendaraans.warna_bak',
-                'spesifikasi_kendaraans.roh',
-                'spesifikasi_kendaraans.foh',
-                'spesifikasi_kendaraans.jarak_terendah',
-                'spesifikasi_kendaraans.jenis_karoseri',
-                'spesifikasi_kendaraans.bahan_utama',
-                'spesifikasi_kendaraans.tempat_duduk',
-                'spesifikasi_kendaraans.kapasitas_berdiri',
-                'spesifikasi_kendaraans.berat_kosong', // DITAMBAHKAN
-                'spesifikasi_kendaraans.jumlah_berat_diizinkan', // DITAMBAHKAN
-                'spesifikasi_kendaraans.muatan_sumbu_terberat', // DITAMBAHKAN
-                'spesifikasi_kendaraans.jumlah_berat_kombinasi_diizinkan', // DITAMBAHKAN
-                'spesifikasi_kendaraans.daya_angkut_barang', // DITAMBAHKAN
-                'spesifikasi_kendaraans.kelas_jalan', // DITAMBAHKAN
-                'spesifikasi_kendaraans.mst', // DITAMBAHKAN
-                'spesifikasi_kendaraans.ukuran_qr', // DITAMBAHKAN
-                'spesifikasi_kendaraans.ukuran_p1', // DITAMBAHKAN
-                'spesifikasi_kendaraans.ukuran_p2', // DITAMBAHKAN
-                // Ambil semua kolom yang diperlukan dari tabel uraian_sumbu_kendaraans
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_1',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_2',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_3',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_4',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_5',
-                'uraian_sumbu_kendaraans.berat_sumbu_1',
-                'uraian_sumbu_kendaraans.berat_sumbu_2',
-                'uraian_sumbu_kendaraans.berat_sumbu_3',
-                'uraian_sumbu_kendaraans.berat_sumbu_4',
-                'uraian_sumbu_kendaraans.berat_sumbu_5',
-                'uraian_sumbu_kendaraans.berat_sumbu_6',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_1',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_2',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_3',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_4',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_5',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_6',
-                'daya_sumbu_1',
-                'daya_sumbu_2',
-                'daya_sumbu_3',
-                'daya_sumbu_4',
-                'daya_sumbu_5',
-                'daya_sumbu_6'
-            )
-            ->where('kendaraans.id', $kendaraanId)
-            ->first();
+        // Menggunakan Eloquent untuk memuat kendaraan beserta relasinya
+        $kendaraan = Kendaraan::with([
+            'sertifikasiKendaraan',
+            'spesifikasiKendaraan',
+            'uraianSumbuKendaraan',
+            'vehicleType',
+            'vehicleSub',
+            'vehicleBrand',
+            'vehicleVarian',
+            'vehicleVarianType',
+            'area'
+        ])->find($kendaraanId);
 
         // Jika kendaraan tidak ditemukan, kembalikan respons 404
         if (!$kendaraan) {
@@ -164,16 +263,43 @@ class KendaraanController extends Controller
         }
 
         // Mengembalikan data kendaraan spesifik ke view 'pages.masterKendaraan.lihat'
-        return view('pages.masterKendaraan.lihat', ['kendaraan' => $kendaraan]);
+        return view('pages.masterKendaraan.lihat', [
+            'kendaraan' => $kendaraan,
+            'isVerifikator' => $this->isVerifikator(),
+        ]);
     }
 
     /**
      * Show the form for creating a new resource.
+     *
+     * @return \Illuminate\Contracts\View\View|\Illuminate\Http\Response
      */
     public function create()
     {
-        // Logika untuk menampilkan formulir pembuatan kendaraan baru
-        return view('pages.masterKendaraan.tambah'); // Contoh view
+        // Load data untuk dropdown
+        $kelasJalans = DataKelasJalan::orderBy('kelasjalan_code')->get();
+        $fuels = DataFuel::orderBy('fuel_name')->get();
+        $brands = DataBrand::orderBy('vehicle_brand_code')->get();
+        $vehicleTypes = DataVehicleType::orderBy('vehicle_type_code')->get();
+        $varianTypes = DataVarianType::orderBy('vehicle_varian_type_code')->get();
+        $varianDatas = VarianData::orderBy('vehicle_varian_code')->get();
+        $subVehicles = DataSubVehicle::orderBy('vehicle_sub_code')->get();
+        $users = DataUser::orderBy('full_name')->get();
+        $areas = DataArea::where('area_active', true)->orderBy('area_code')->get();
+        $jenisKendaraans = JenisKendaraan::all();
+
+        return view('pages.masterKendaraan.tambah', compact(
+            'kelasJalans',
+            'fuels',
+            'brands',
+            'vehicleTypes',
+            'varianTypes',
+            'varianDatas',
+            'subVehicles',
+            'users',
+            'areas',
+            'jenisKendaraans'
+        ));
     }
 
     /**
@@ -181,7 +307,7 @@ class KendaraanController extends Controller
      * Melakukan validasi input dan menggunakan transaksi database.
      *
      * @param  \Illuminate\Http\Request  $request Data input dari form/API.
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\Response
      */
     public function store(Request $request)
     {
@@ -190,10 +316,25 @@ class KendaraanController extends Controller
             'nomor_uji' => 'required|string|max:50',
             'nomor_kendaraan' => 'required|string|max:50',
             'nama_pemilik' => 'required|string|max:50',
-            "nomor_identitas" => 'required|string|max:50',
+            // nomor_identitas disimpan sebagai optional/nullable (hindari duplikat key)
             'nomor_rangka' => 'required|string|unique:kendaraans,nomor_rangka|max:50',
-            'jenis_kendaraan_id' => 'required|integer',
+            'nomor_mesin' => 'required|string|max:50',
+            // 'jenis_kendaraan_id' => 'integer',
             'tanggal_mati_uji' => 'required|date',
+            'tanggal_stnk' => 'required|date',
+
+            // Validasi untuk foreign keys baru - REQUIRED
+            'kelasjalan_id' => 'required|integer|exists:DataKlsJln,kelasjalan_id',
+            'fuel_id' => 'required|integer|exists:DataFuel,fuel_id',
+            'vehicle_brand_id' => 'required|integer|exists:DataBrand,vehicle_brand_id',
+            'vehicle_type_id' => 'required|integer|exists:DataVehicleType,vehicle_type_id',
+            'vehicle_varian_type_id' => 'required|integer|exists:DataVarianType,vehicle_varian_type_id',
+            'vehicle_varian_id' => 'required|integer|exists:VarianData,vehicle_varian_id',
+            'vehicle_sub_id' => 'required|integer|exists:DataSubVehicle,vehicle_sub_id',
+            'user_id' => 'nullable|integer|exists:DataUser,user_id',
+            'area_id' => 'nullable|integer|exists:DataArea,area_id',
+            'kabupaten' => 'required|string|max:50',
+
             // --- Aturan validasi tambahan untuk field nullable ---
             'jenis_pemilik_id' => 'nullable|integer',
             'jenis_identitas' => 'nullable|string|max:50',
@@ -206,11 +347,9 @@ class KendaraanController extends Controller
             'rw' => 'nullable|string|max:5',
             'kelurahan' => 'nullable|string|max:50',
             'kecamatan' => 'nullable|string|max:50',
-            'kabupaten' => 'nullable|string|max:50',
             'provinsi' => 'nullable|string|max:50',
             'awal_pakai' => 'nullable|string|max:50',
             'tahun' => 'nullable|string|max:5',
-            'nomor_mesin' => 'nullable|string|max:50',
             'nomor_wa' => 'nullable|string|max:50',
             'keterangan_jenis_kendaraan' => 'nullable|string|max:50',
             'status' => 'nullable|string|max:50',
@@ -229,68 +368,92 @@ class KendaraanController extends Controller
             'sertifikat_rancang_nomor' => 'nullable|string|max:50',
             'sertifikat_rancang_penerbit' => 'nullable|string|max:50',
             'sertifikat_rancang_tanggal' => 'nullable|date',
-            // Validasi untuk kemampuan kendaraan (dari tambah2) - asumsi nama kolom
+            // Validasi untuk kemampuan kendaraan (dari tambah2) - REQUIRED
+            'jbb' => 'required|integer|min:0',
             'berat_kosong' => 'nullable|numeric',
             'jumlah_berat_diizinkan' => 'nullable|numeric',
-            'muatan_sumbu_terberat' => 'nullable|numeric',
+            'muatan_sumbu_terberat' => 'required|integer|min:0',
             'jumlah_berat_kombinasi_diizinkan' => 'nullable|numeric',
             'daya_angkut_orang_spesifikasi' => 'nullable|integer',
-            'daya_angkut_barang' => 'nullable|numeric',
+            'tempat_duduk' => 'required|integer|min:0',
+            'daya_angkut_barang' => 'required|integer|min:0',
             'kelas_jalan' => 'nullable|string|max:50',
-            'mst' => 'nullable|string|max:50',
+            'mst' => 'required|integer|min:0',
             'ukuran_qr' => 'nullable|string|max:50',
             'ukuran_p1' => 'nullable|string|max:50',
             'ukuran_p2' => 'nullable|string|max:50',
 
-            // Validasi untuk spesifikasi (dari tambah3)
-            'kubikasi_mesin' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'daya_mesin' => 'nullable|string|max:50',
+            // Validasi untuk spesifikasi (dari tambah3) - REQUIRED
+            'kubikasi_mesin' => 'nullable|string|max:50',
+            'daya_mesin' => 'required|integer|min:0',
             'jenis_bahan_bakar_id' => 'nullable|integer',
-            'dimensi_panjang' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'dimensi_lebar' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'dimensi_tinggi' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'bak_panjang' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'bak_lebar' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'bak_tinggi' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
+            'dimensi_panjang' => 'required|integer|min:0',
+            'dimensi_lebar' => 'required|integer|min:0',
+            'dimensi_tinggi' => 'required|integer|min:0',
+            'bak_panjang' => 'required|integer|min:0',
+            'bak_lebar' => 'required|integer|min:0',
+            'bak_tinggi' => 'required|integer|min:0',
             'nama_karoseri' => 'nullable|string|max:50',
             'warna_kabin' => 'nullable|string|max:50',
             'warna_bak' => 'nullable|string|max:50',
-            'roh' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'foh' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'jarak_terendah' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
+            'roh' => 'required|integer|min:0',
+            'foh' => 'required|integer|min:0',
+            'jarak_terendah' => 'required|integer|min:0',
             'jenis_karoseri' => 'nullable|string|max:50',
             'bahan_utama' => 'nullable|string|max:50',
-            'tempat_duduk' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
-            'kapasitas_berdiri' => 'nullable|string|max:50', // Mengubah ke string sesuai skema baru
+            'kapasitas_berdiri' => 'nullable|string|max:50',
 
-            // Validasi untuk uraian sumbu (dari tambah4)
+            // Validasi untuk uraian sumbu (dari tambah4) - REQUIRED
+            'jumlah_sumbu' => 'required|integer|between:2,12',
             'konfigurasi_sumbu' => 'nullable|string|max:50',
-            'konfigurasi_sumbu_1' => 'nullable|numeric', // Asumsi ini jarak sumbu 1-2
-            'konfigurasi_sumbu_2' => 'nullable|numeric', // Asumsi ini jarak sumbu 2-3
-            'konfigurasi_sumbu_3' => 'nullable|numeric', // Asumsi ini jarak sumbu 3-4
-            'konfigurasi_sumbu_4' => 'nullable|numeric', // Asumsi ini jarak sumbu 4-5
-            'konfigurasi_sumbu_5' => 'nullable|numeric', // Asumsi ini jarak sumbu 5-6
-            'berat_sumbu_1' => 'nullable|numeric',
-            'berat_sumbu_2' => 'nullable|numeric',
-            'berat_sumbu_3' => 'nullable|numeric',
-            'berat_sumbu_4' => 'nullable|numeric',
-            'berat_sumbu_5' => 'nullable|numeric',
-            'berat_sumbu_6' => 'nullable|numeric',
-            'pemakaian_sumbu_1' => 'nullable|string|max:50',
+            'konfigurasi_sumbu_1' => 'required|integer|min:0',
+            'konfigurasi_sumbu_2' => 'nullable|integer|min:0',
+            'konfigurasi_sumbu_3' => 'nullable|integer|min:0',
+            'konfigurasi_sumbu_4' => 'nullable|integer|min:0',
+            'konfigurasi_sumbu_5' => 'nullable|integer|min:0',
+            'berat_sumbu_1' => 'required|integer|min:0',
+            'berat_sumbu_2' => 'nullable|integer|min:0',
+            'berat_sumbu_3' => 'nullable|integer|min:0',
+            'berat_sumbu_4' => 'nullable|integer|min:0',
+            'berat_sumbu_5' => 'nullable|integer|min:0',
+            'berat_sumbu_6' => 'nullable|integer|min:0',
+            'pemakaian_sumbu_1' => 'required|string|max:50',
             'pemakaian_sumbu_2' => 'nullable|string|max:50',
             'pemakaian_sumbu_3' => 'nullable|string|max:50',
             'pemakaian_sumbu_4' => 'nullable|string|max:50',
             'pemakaian_sumbu_5' => 'nullable|string|max:50',
             'pemakaian_sumbu_6' => 'nullable|string|max:50',
-            'daya_sumbu_1' => 'nullable|numeric',
-            'daya_sumbu_2' => 'nullable|numeric',
-            'daya_sumbu_3' => 'nullable|numeric',
-            'daya_sumbu_4' => 'nullable|numeric',
-            'daya_sumbu_5' => 'nullable|numeric',
-            'daya_sumbu_6' => 'nullable|numeric',
+            'daya_sumbu_1' => 'required|integer|min:0',
+            'daya_sumbu_2' => 'nullable|integer|min:0',
+            'daya_sumbu_3' => 'nullable|integer|min:0',
+            'daya_sumbu_4' => 'nullable|integer|min:0',
+            'daya_sumbu_5' => 'nullable|integer|min:0',
+            'daya_sumbu_6' => 'nullable|integer|min:0',
         ]);
 
         $kendaraanId = Str::uuid()->toString();
+
+        // Query vehicle_brand_name dari DataBrand
+        $vehicleBrandName = null;
+        if ($request->input('vehicle_brand_id')) {
+            $brand = DB::table('DataBrand')->where('vehicle_brand_id', $request->input('vehicle_brand_id'))->first();
+            $vehicleBrandName = $brand ? $brand->vehicle_brand_name : null;
+        }
+
+        // Query vehicle_varian_type_name dari DataVarianType untuk field tipe dan varian_kendaraan
+        $varianTypeName = null;
+        if ($request->input('vehicle_varian_type_id')) {
+            $varianType = DB::table('DataVarianType')
+                ->where('vehicle_varian_type_id', $request->input('vehicle_varian_type_id'))
+                ->first();
+            $varianTypeName = $varianType ? $varianType->vehicle_varian_type_name : null;
+        }
+
+        // Auto-fill jenis_kendaraan_id berdasarkan vehicle_type_id
+        $jenisKendaraanId = $this->resolveJenisKendaraanIdFromVehicleType(
+            $request->input('vehicle_type_id'),
+            $request->input('jenis_kendaraan_id')
+        );
 
         try {
             DB::beginTransaction();
@@ -318,14 +481,28 @@ class KendaraanController extends Controller
                 'nomor_mesin' => $request->nomor_mesin ?? '',
                 'nomor_rangka' => $request->nomor_rangka,
                 'nomor_wa' => $request->nomor_wa ?? '',
-                'jenis_kendaraan_id' => $request->jenis_kendaraan_id,
+                'jenis_kendaraan_id' => $jenisKendaraanId,
                 'keterangan_jenis_kendaraan' => $request->keterangan_jenis_kendaraan ?? '',
                 'status' => $request->status ?? '',
-                'merk' => $request->merk ?? '',
-                'tipe' => $request->tipe ?? '',
+                'merk' => $vehicleBrandName,
+                'tipe' => $varianTypeName ?? ($request->tipe ?? ''),
+                'varian_kendaraan' => $varianTypeName ?? null,
                 'nama_importir' => $request->nama_importir ?? '',
                 'tanggal_uji' => $request->tanggal_uji ?? null,
                 'tanggal_mati_uji' => $request->tanggal_mati_uji,
+                'tanggal_stnk' => $request->tanggal_stnk ?? null,
+
+                // Foreign keys baru
+                'kelasjalan_id' => $request->kelasjalan_id ?? null,
+                'fuel_id' => $request->fuel_id ?? null,
+                'vehicle_brand_id' => $request->vehicle_brand_id ?? null,
+                'vehicle_type_id' => $request->vehicle_type_id ?? null,
+                'vehicle_varian_type_id' => $request->vehicle_varian_type_id ?? null,
+                'vehicle_varian_id' => $request->vehicle_varian_id ?? null,
+                'vehicle_sub_id' => $request->vehicle_sub_id ?? null,
+                'user_id' => $request->user_id ?? null,
+                'area_id' => $request->area_id ?? null,
+
                 'active' => 1,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -352,7 +529,7 @@ class KendaraanController extends Controller
                 'id' => Str::uuid()->toString(),
                 'kendaraan_id' => $kendaraanId,
                 'kubikasi_mesin' => $request->kubikasi_mesin ?? null,
-                'daya_mesin' => $request->daya_mesin ?? '',
+                'daya_mesin' => $request->daya_mesin ? (int) str_replace(',', '', $request->daya_mesin) : null,
                 'jenis_bahan_bakar_id' => $request->jenis_bahan_bakar_id ?? null,
                 'dimensi_panjang' => $request->dimensi_panjang ?? null,
                 'dimensi_lebar' => $request->dimensi_lebar ?? null,
@@ -370,6 +547,7 @@ class KendaraanController extends Controller
                 'bahan_utama' => $request->bahan_utama ?? '',
                 'tempat_duduk' => $request->tempat_duduk ?? null,
                 'kapasitas_berdiri' => $request->kapasitas_berdiri ?? null,
+                'jbb' => $request->jbb ?? null,
                 'berat_kosong' => $request->berat_kosong ?? null,
                 'jumlah_berat_diizinkan' => $request->jumlah_berat_diizinkan ?? null,
                 'muatan_sumbu_terberat' => $request->muatan_sumbu_terberat ?? null,
@@ -388,6 +566,7 @@ class KendaraanController extends Controller
             DB::table('uraian_sumbu_kendaraans')->insert([
                 'id' => Str::uuid()->toString(),
                 'kendaraan_id' => $kendaraanId,
+                'jumlah_sumbu' => $request->jumlah_sumbu ?? '',
                 'konfigurasi_sumbu' => $request->konfigurasi_sumbu ?? '',
                 'konfigurasi_sumbu_1' => $request->konfigurasi_sumbu_1 ?? null,
                 'konfigurasi_sumbu_2' => $request->konfigurasi_sumbu_2 ?? null,
@@ -400,6 +579,8 @@ class KendaraanController extends Controller
                 'berat_sumbu_4' => $request->berat_sumbu_4 ?? null,
                 'berat_sumbu_5' => $request->berat_sumbu_5 ?? null,
                 'berat_sumbu_6' => $request->berat_sumbu_6 ?? null,
+                // 'jbb' => $request->jbb ?? null,
+                'berat_kosong' => $request->berat_kosong ?? null,
                 'pemakaian_sumbu_1' => $request->pemakaian_sumbu_1 ?? '',
                 'pemakaian_sumbu_2' => $request->pemakaian_sumbu_2 ?? '',
                 'pemakaian_sumbu_3' => $request->pemakaian_sumbu_3 ?? '',
@@ -430,7 +611,7 @@ class KendaraanController extends Controller
      * Mengambil data kendaraan berdasarkan ID dan memuat view 'pages.masterKendaraan.ubah'.
      *
      * @param  string  $kendaraanId ID dari kendaraan yang ingin diedit.
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Contracts\View\View|\Illuminate\Http\Response
      */
     public function edit(string $kendaraanId)
     {
@@ -474,6 +655,7 @@ class KendaraanController extends Controller
                 'spesifikasi_kendaraans.kapasitas_berdiri',
                 'spesifikasi_kendaraans.berat_kosong',
                 'spesifikasi_kendaraans.jumlah_berat_diizinkan',
+                'spesifikasi_kendaraans.jbb',
                 'spesifikasi_kendaraans.muatan_sumbu_terberat',
                 'spesifikasi_kendaraans.jumlah_berat_kombinasi_diizinkan',
                 'spesifikasi_kendaraans.daya_angkut_barang',
@@ -483,6 +665,7 @@ class KendaraanController extends Controller
                 'spesifikasi_kendaraans.ukuran_p1',
                 'spesifikasi_kendaraans.ukuran_p2',
                 // Uraian Sumbu
+                'uraian_sumbu_kendaraans.jumlah_sumbu',
                 'uraian_sumbu_kendaraans.konfigurasi_sumbu',
                 'uraian_sumbu_kendaraans.konfigurasi_sumbu_1',
                 'uraian_sumbu_kendaraans.konfigurasi_sumbu_2',
@@ -511,13 +694,36 @@ class KendaraanController extends Controller
             ->where('kendaraans.id', $kendaraanId)
             ->first();
 
+        // dd($kendaraan);
         // Jika kendaraan tidak ditemukan, kembalikan respons 404
         if (!$kendaraan) {
             abort(404, 'Data kendaraan tidak ditemukan.');
         }
 
+        // Load data untuk dropdown
+        $kelasJalans = DataKelasJalan::orderBy('kelasjalan_code')->get();
+        $fuels = DataFuel::orderBy('fuel_name')->get();
+        $brands = DataBrand::orderBy('vehicle_brand_code')->get();
+        $vehicleTypes = DataVehicleType::orderBy('vehicle_type_code')->get();
+        $varianTypes = DataVarianType::orderBy('vehicle_varian_type_code')->get();
+        $varianDatas = VarianData::orderBy('vehicle_varian_code')->get();
+        $subVehicles = DataSubVehicle::orderBy('vehicle_sub_code')->get();
+        $users = DataUser::orderBy('full_name')->get();
+        $areas = DataArea::where('area_active', true)->orderBy('area_code')->get();
+
         // Muat view 'pages.masterKendaraan.ubah' dan kirim data kendaraan
-        return view('pages.masterKendaraan.ubah', ['kendaraan' => $kendaraan]);
+        return view('pages.masterKendaraan.ubah', compact(
+            'kendaraan',
+            'kelasJalans',
+            'fuels',
+            'brands',
+            'vehicleTypes',
+            'varianTypes',
+            'varianDatas',
+            'subVehicles',
+            'users',
+            'areas'
+        ));
     }
 
     /**
@@ -526,19 +732,33 @@ class KendaraanController extends Controller
      *
      * @param  \Illuminate\Http\Request  $request Data input dari form/API untuk update.
      * @param  string  $kendaraanId ID dari kendaraan yang ingin diupdate.
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\Response
      */
     public function update(Request $request, string $kendaraanId)
     {
-        // Validasi input dari request. 'sometimes' digunakan agar kolom tidak wajib
-        // ada dalam request, tetapi jika ada, validasi diterapkan.
+        // Validasi input dari request. 'sometimes|required' digunakan agar jika field di-submit, harus terisi
         $request->validate([
-            'nomor_uji' => 'sometimes|string|max:50',
-            'nomor_kendaraan' => 'sometimes|string|max:50',
-            'nama_pemilik' => 'sometimes|string|max:50',
-            'nomor_rangka' => 'sometimes|string|unique:kendaraans,nomor_rangka,' . $kendaraanId . ',id|max:50', // Unique, tapi abaikan ID ini
-            'jenis_kendaraan_id' => 'sometimes|integer',
-            'tanggal_mati_uji' => 'sometimes|date', // Ini harus required
+            'nomor_uji' => 'sometimes|required|string|max:50',
+            'nomor_kendaraan' => 'sometimes|required|string|max:50',
+            'nama_pemilik' => 'sometimes|required|string|max:50',
+            'nomor_rangka' => 'sometimes|required|string|unique:kendaraans,nomor_rangka,' . $kendaraanId . ',id|max:50',
+            'nomor_mesin' => 'sometimes|required|string|max:50',
+            'jenis_kendaraan_id' => 'nullable|integer',
+            'tanggal_mati_uji' => 'sometimes|required|date',
+            'tanggal_stnk' => 'nullable|date',
+
+            // Validasi untuk foreign keys baru - REQUIRED jika di-submit
+            'kelasjalan_id' => 'sometimes|required|integer|exists:DataKlsJln,kelasjalan_id',
+            'fuel_id' => 'sometimes|required|integer|exists:DataFuel,fuel_id',
+            'vehicle_brand_id' => 'sometimes|required|integer|exists:DataBrand,vehicle_brand_id',
+            'vehicle_type_id' => 'sometimes|required|integer|exists:DataVehicleType,vehicle_type_id',
+            'vehicle_varian_type_id' => 'sometimes|required|integer|exists:DataVarianType,vehicle_varian_type_id',
+            'vehicle_varian_id' => 'sometimes|required|integer|exists:VarianData,vehicle_varian_id',
+            'vehicle_sub_id' => 'sometimes|required|integer|exists:DataSubVehicle,vehicle_sub_id',
+            'user_id' => 'nullable|integer|exists:DataUser,user_id',
+            'area_id' => 'nullable|integer|exists:DataArea,area_id',
+            'kabupaten' => 'sometimes|required|string|max:50',
+
             // --- Aturan validasi tambahan untuk field nullable ---
             'jenis_pemilik_id' => 'nullable|integer',
             'jenis_identitas' => 'nullable|string|max:50',
@@ -555,7 +775,6 @@ class KendaraanController extends Controller
             'provinsi' => 'nullable|string|max:50',
             'awal_pakai' => 'nullable|string|max:50',
             'tahun' => 'nullable|string|max:5',
-            'nomor_mesin' => 'nullable|string|max:50',
             'nomor_wa' => 'nullable|string|max:50',
             'keterangan_jenis_kendaraan' => 'nullable|string|max:50',
             'status' => 'nullable|string|max:50',
@@ -574,113 +793,149 @@ class KendaraanController extends Controller
             'sertifikat_rancang_nomor' => 'nullable|string|max:50',
             'sertifikat_rancang_penerbit' => 'nullable|string|max:50',
             'sertifikat_rancang_tanggal' => 'nullable|date',
-            // Validasi untuk kemampuan kendaraan (dari tambah2) - asumsi nama kolom
+            // Validasi untuk kemampuan kendaraan (dari tambah2)
+            'jbb' => 'sometimes|required|integer|min:0',
             'berat_kosong' => 'nullable|numeric',
-            'jumlah_berat_diizinkan' => 'nullable|numeric',
-            'muatan_sumbu_terberat' => 'nullable|numeric',
-            'jumlah_berat_kombinasi_diizinkan' => 'nullable|numeric',
-            'daya_angkut_orang_spesifikasi' => 'nullable|integer',
-            'daya_angkut_barang' => 'nullable|numeric',
+            'jumlah_berat_diizinkan' => 'nullable|integer|min:0',
+            'muatan_sumbu_terberat' => 'sometimes|required|integer|min:0',
+            'jumlah_berat_kombinasi_diizinkan' => 'nullable|integer|min:0',
+            'daya_angkut_orang_spesifikasi' => 'nullable|integer|min:0',
+            'tempat_duduk' => 'nullable|integer|min:0',
+            'daya_angkut_barang' => 'nullable|integer|min:0',
             'kelas_jalan' => 'nullable|string|max:50',
-            'mst' => 'nullable|string|max:50',
+            'mst' => 'sometimes|required|integer|min:0',
             'ukuran_qr' => 'nullable|string|max:50',
             'ukuran_p1' => 'nullable|string|max:50',
             'ukuran_p2' => 'nullable|string|max:50',
 
-            // Validasi untuk spesifikasi (dari tambah3)
-            'kubikasi_mesin' => 'nullable|numeric',
-            'daya_mesin' => 'nullable|string|max:50',
+            // Validasi untuk spesifikasi (dari tambah3) - REQUIRED jika di-submit
+            'kubikasi_mesin' => 'nullable|string|max:50',
+            'daya_mesin' => 'sometimes|required|integer|min:0',
             'jenis_bahan_bakar_id' => 'nullable|integer',
-            'dimensi_panjang' => 'nullable|numeric',
-            'dimensi_lebar' => 'nullable|numeric',
-            'dimensi_tinggi' => 'nullable|numeric',
-            'bak_panjang' => 'nullable|numeric',
-            'bak_lebar' => 'nullable|numeric',
-            'bak_tinggi' => 'nullable|numeric',
+            'dimensi_panjang' => 'sometimes|required|integer|min:0',
+            'dimensi_lebar' => 'sometimes|required|integer|min:0',
+            'dimensi_tinggi' => 'sometimes|required|integer|min:0',
+            'bak_panjang' => 'sometimes|required|integer|min:0',
+            'bak_lebar' => 'sometimes|required|integer|min:0',
+            'bak_tinggi' => 'sometimes|required|integer|min:0',
             'nama_karoseri' => 'nullable|string|max:50',
             'warna_kabin' => 'nullable|string|max:50',
             'warna_bak' => 'nullable|string|max:50',
-            'roh' => 'nullable|numeric',
-            'foh' => 'nullable|numeric',
-            'jarak_terendah' => 'nullable|numeric',
+            'roh' => 'sometimes|required|integer|min:0',
+            'foh' => 'sometimes|required|integer|min:0',
+            'jarak_terendah' => 'sometimes|required|integer|min:0',
             'jenis_karoseri' => 'nullable|string|max:50',
             'bahan_utama' => 'nullable|string|max:50',
-            'kapasitas_berdiri' => 'nullable|integer',
+            'kapasitas_berdiri' => 'nullable|string|max:50',
 
-            // Validasi untuk uraian sumbu (dari tambah4)
+            // Validasi untuk uraian sumbu (dari tambah4) - REQUIRED jika di-submit
+            'jumlah_sumbu' => 'sometimes|required|integer|between:2,12',
             'konfigurasi_sumbu' => 'nullable|string|max:50',
-            'konfigurasi_sumbu_1' => 'nullable|numeric',
-            'konfigurasi_sumbu_2' => 'nullable|numeric',
-            'konfigurasi_sumbu_3' => 'nullable|numeric',
-            'konfigurasi_sumbu_4' => 'nullable|numeric',
-            'konfigurasi_sumbu_5' => 'nullable|numeric',
-            'berat_sumbu_1' => 'nullable|numeric',
-            'berat_sumbu_2' => 'nullable|numeric',
-            'berat_sumbu_3' => 'nullable|numeric',
-            'berat_sumbu_4' => 'nullable|numeric',
-            'berat_sumbu_5' => 'nullable|numeric',
-            'berat_sumbu_6' => 'nullable|numeric',
-            'pemakaian_sumbu_1' => 'nullable|string|max:50',
+            'konfigurasi_sumbu_1' => 'sometimes|required|integer|min:0',
+            'konfigurasi_sumbu_2' => 'nullable|integer',
+            'konfigurasi_sumbu_3' => 'nullable|integer',
+            'konfigurasi_sumbu_4' => 'nullable|integer',
+            'konfigurasi_sumbu_5' => 'nullable|integer',
+            'berat_sumbu_1' => 'sometimes|required|integer|min:0',
+            'berat_sumbu_2' => 'nullable|integer',
+            'berat_sumbu_3' => 'nullable|integer',
+            'berat_sumbu_4' => 'nullable|integer',
+            'berat_sumbu_5' => 'nullable|integer',
+            'berat_sumbu_6' => 'nullable|integer',
+            'pemakaian_sumbu_1' => 'sometimes|required|string|max:50',
             'pemakaian_sumbu_2' => 'nullable|string|max:50',
             'pemakaian_sumbu_3' => 'nullable|string|max:50',
             'pemakaian_sumbu_4' => 'nullable|string|max:50',
             'pemakaian_sumbu_5' => 'nullable|string|max:50',
             'pemakaian_sumbu_6' => 'nullable|string|max:50',
-            'daya_sumbu_1' => 'nullable|numeric',
-            'daya_sumbu_2' => 'nullable|numeric',
-            'daya_sumbu_3' => 'nullable|numeric',
-            'daya_sumbu_4' => 'nullable|numeric',
-            'daya_sumbu_5' => 'nullable|numeric',
-            'daya_sumbu_6' => 'nullable|numeric',
+            'daya_sumbu_1' => 'sometimes|required|integer|min:0',
+            'daya_sumbu_2' => 'nullable|integer',
+            'daya_sumbu_3' => 'nullable|integer',
+            'daya_sumbu_4' => 'nullable|integer',
+            'daya_sumbu_5' => 'nullable|integer',
+            'daya_sumbu_6' => 'nullable|integer',
         ]);
+
+        // Query vehicle_brand_name dari DataBrand
+        $vehicleBrandName = null;
+        if ($request->input('vehicle_brand_id')) {
+            $brand = DB::table('DataBrand')->where('vehicle_brand_id', $request->input('vehicle_brand_id'))->first();
+            $vehicleBrandName = $brand ? $brand->vehicle_brand_name : null;
+        }
+
+        // Query vehicle_varian_type_name dari DataVarianType untuk field tipe dan varian_kendaraan
+        $varianTypeName = null;
+        if ($request->input('vehicle_varian_type_id')) {
+            $varianType = DB::table('DataVarianType')
+                ->where('vehicle_varian_type_id', $request->input('vehicle_varian_type_id'))
+                ->first();
+            $varianTypeName = $varianType ? $varianType->vehicle_varian_type_name : null;
+        }
+
+        // Nilai awal; akan dipastikan ulang setelah data kendaraan ditemukan.
+        $jenisKendaraanId = $request->input('jenis_kendaraan_id');
 
         try {
             DB::beginTransaction();
 
-            // Update data di tabel 'kendaraans'
-            $updatedKendaraan = DB::table('kendaraans')
-                ->where('id', $kendaraanId)
-                ->update([
-                    'nomor_uji' => $request->input('nomor_uji', DB::table('kendaraans')->where('id', $kendaraanId)->value('nomor_uji')),
-                    'nomor_kendaraan' => $request->input('nomor_kendaraan', DB::table('kendaraans')->where('id', $kendaraanId)->value('nomor_kendaraan')),
-                    'jenis_pemilik_id' => $request->input('jenis_pemilik_id', DB::table('kendaraans')->where('id', $kendaraanId)->value('jenis_pemilik_id')),
-                    'nama_pemilik' => $request->input('nama_pemilik', DB::table('kendaraans')->where('id', $kendaraanId)->value('nama_pemilik')),
-                    'jenis_identitas' => $request->input('jenis_identitas', DB::table('kendaraans')->where('id', $kendaraanId)->value('jenis_identitas')),
-                    'nomor_identitas' => $request->input('nomor_identitas', DB::table('kendaraans')->where('id', $kendaraanId)->value('nomor_identitas')),
-                    'tempat_lahir' => $request->input('tempat_lahir', DB::table('kendaraans')->where('id', $kendaraanId)->value('tempat_lahir')),
-                    'tanggal_lahir' => $request->input('tanggal_lahir', DB::table('kendaraans')->where('id', $kendaraanId)->value('tanggal_lahir')),
-                    'jenis_kelamin' => $request->input('jenis_kelamin', DB::table('kendaraans')->where('id', $kendaraanId)->value('jenis_kelamin')),
-                    'alamat_pemilik' => $request->input('alamat_pemilik', DB::table('kendaraans')->where('id', $kendaraanId)->value('alamat_pemilik')),
-                    'rt' => $request->input('rt', DB::table('kendaraans')->where('id', $kendaraanId)->value('rt')),
-                    'rw' => $request->input('rw', DB::table('kendaraans')->where('id', $kendaraanId)->value('rw')),
-                    'kelurahan' => $request->input('kelurahan', DB::table('kendaraans')->where('id', $kendaraanId)->value('kelurahan')),
-                    'kecamatan' => $request->input('kecamatan', DB::table('kendaraans')->where('id', $kendaraanId)->value('kecamatan')),
-                    'kabupaten' => $request->input('kabupaten', DB::table('kendaraans')->where('id', $kendaraanId)->value('kabupaten')),
-                    'provinsi' => $request->input('provinsi', DB::table('kendaraans')->where('id', $kendaraanId)->value('provinsi')),
-                    'awal_pakai' => $request->input('awal_pakai', DB::table('kendaraans')->where('id', $kendaraanId)->value('awal_pakai')),
-                    'tahun' => $request->input('tahun', DB::table('kendaraans')->where('id', $kendaraanId)->value('tahun')),
-                    'nomor_mesin' => $request->input('nomor_mesin', DB::table('kendaraans')->where('id', $kendaraanId)->value('nomor_mesin')),
-                    'nomor_rangka' => $request->input('nomor_rangka', DB::table('kendaraans')->where('id', $kendaraanId)->value('nomor_rangka')),
-                    'nomor_wa' => $request->input('nomor_wa', DB::table('kendaraans')->where('id', $kendaraanId)->value('nomor_wa')),
-                    'jenis_kendaraan_id' => $request->input('jenis_kendaraan_id', DB::table('kendaraans')->where('id', $kendaraanId)->value('jenis_kendaraan_id')),
-                    'keterangan_jenis_kendaraan' => $request->input('keterangan_jenis_kendaraan', DB::table('kendaraans')->where('id', $kendaraanId)->value('keterangan_jenis_kendaraan')),
-                    'status' => $request->input('status', DB::table('kendaraans')->where('id', $kendaraanId)->value('status')),
-                    'merk' => $request->input('merk', DB::table('kendaraans')->where('id', $kendaraanId)->value('merk')),
-                    'tipe' => $request->input('tipe', DB::table('kendaraans')->where('id', $kendaraanId)->value('tipe')),
-                    'nama_importir' => $request->input('nama_importir', DB::table('kendaraans')->where('id', $kendaraanId)->value('nama_importir')),
-                    'tanggal_uji' => $request->input('tanggal_uji', DB::table('kendaraans')->where('id', $kendaraanId)->value('tanggal_uji')),
-                    'tanggal_mati_uji' => $request->input('tanggal_mati_uji', DB::table('kendaraans')->where('id', $kendaraanId)->value('tanggal_mati_uji')),
-                    'active' => $request->input('active', DB::table('kendaraans')->where('id', $kendaraanId)->value('active')),
-                    'updated_at' => now(),
-                ]);
-
-            // Jika tidak ada baris yang terupdate di tabel 'kendaraans', berarti ID tidak ditemukan.
-            // Walaupun kolom lain bisa jadi diupdate, kita check yang paling utama.
-            // Anda bisa memperluas ini untuk memeriksa update di tabel terkait juga.
-            if ($updatedKendaraan === 0) {
+            // Cari kendaraan menggunakan Eloquent
+            $kendaraan = Kendaraan::find($kendaraanId);
+            if (!$kendaraan) {
                 DB::rollBack();
-                return redirect()->back()->withInput()->with('error', 'Kendaraan tidak ditemukan atau tidak ada perubahan pada data utama.');
+                return redirect()->back()->withInput()->with('error', 'Kendaraan tidak ditemukan.');
             }
+
+            // Pastikan jenis_kendaraan_id tidak jadi null jika field tidak terkirim,
+            // dan tetap bisa auto-map dari vehicle_type_id yang aktif.
+            $resolvedJenisKendaraanId = $this->resolveJenisKendaraanIdFromVehicleType(
+                $request->input('vehicle_type_id', $kendaraan->vehicle_type_id),
+                $jenisKendaraanId ?? $kendaraan->jenis_kendaraan_id
+            );
+
+            // Update data kendaraan
+            $kendaraan->update([
+                'nomor_uji' => $request->input('nomor_uji', $kendaraan->nomor_uji),
+                'nomor_kendaraan' => $request->input('nomor_kendaraan', $kendaraan->nomor_kendaraan),
+                'jenis_pemilik_id' => $request->input('jenis_pemilik_id'),
+                'nama_pemilik' => $request->input('nama_pemilik', $kendaraan->nama_pemilik),
+                'jenis_identitas' => $request->input('jenis_identitas'),
+                'nomor_identitas' => $request->input('nomor_identitas'),
+                'tempat_lahir' => $request->input('tempat_lahir'),
+                'tanggal_lahir' => $request->input('tanggal_lahir'),
+                'jenis_kelamin' => $request->input('jenis_kelamin'),
+                'alamat_pemilik' => $request->input('alamat_pemilik'),
+                'rt' => $request->input('rt'),
+                'rw' => $request->input('rw'),
+                'kelurahan' => $request->input('kelurahan'),
+                'kecamatan' => $request->input('kecamatan'),
+                'kabupaten' => $request->input('kabupaten'),
+                'provinsi' => $request->input('provinsi'),
+                'awal_pakai' => $request->input('awal_pakai'),
+                'tahun' => $request->input('tahun'),
+                'nomor_mesin' => $request->input('nomor_mesin', $kendaraan->nomor_mesin),
+                'nomor_rangka' => $request->input('nomor_rangka', $kendaraan->nomor_rangka),
+                'nomor_wa' => $request->input('nomor_wa'),
+                'jenis_kendaraan_id' => $resolvedJenisKendaraanId,
+                'keterangan_jenis_kendaraan' => $request->input('keterangan_jenis_kendaraan'),
+                'status' => $request->input('status'),
+                'merk' => $vehicleBrandName ?? $kendaraan->merk,
+                'tipe' => $varianTypeName ?? $request->input('tipe', $kendaraan->tipe),
+                'varian_kendaraan' => $varianTypeName ?? $kendaraan->varian_kendaraan,
+                'nama_importir' => $request->input('nama_importir'),
+                'tanggal_uji' => $request->input('tanggal_uji'),
+                'tanggal_mati_uji' => $request->input('tanggal_mati_uji', $kendaraan->tanggal_mati_uji),
+                'tanggal_stnk' => $request->input('tanggal_stnk'),
+                // Foreign keys
+                'kelasjalan_id' => $request->input('kelasjalan_id', $kendaraan->kelasjalan_id),
+                'fuel_id' => $request->input('fuel_id', $kendaraan->fuel_id),
+                'vehicle_brand_id' => $request->input('vehicle_brand_id', $kendaraan->vehicle_brand_id),
+                'vehicle_type_id' => $request->input('vehicle_type_id', $kendaraan->vehicle_type_id),
+                'vehicle_varian_type_id' => $request->input('vehicle_varian_type_id', $kendaraan->vehicle_varian_type_id),
+                'vehicle_varian_id' => $request->input('vehicle_varian_id', $kendaraan->vehicle_varian_id),
+                'vehicle_sub_id' => $request->input('vehicle_sub_id', $kendaraan->vehicle_sub_id),
+                'user_id' => $request->input('user_id'),
+                'area_id' => $request->input('area_id'),
+            ]);
 
             // Update data di tabel 'sertifikasi_kendaraans'
             DB::table('sertifikasi_kendaraans')
@@ -704,7 +959,7 @@ class KendaraanController extends Controller
                 ->where('kendaraan_id', $kendaraanId)
                 ->update([
                     'kubikasi_mesin' => $request->input('kubikasi_mesin', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('kubikasi_mesin')),
-                    'daya_mesin' => $request->input('daya_mesin', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('daya_mesin')),
+                    'daya_mesin' => $request->input('daya_mesin') ? (int) str_replace(',', '', $request->input('daya_mesin')) : DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('daya_mesin'),
                     'jenis_bahan_bakar_id' => $request->input('jenis_bahan_bakar_id', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('jenis_bahan_bakar_id')),
                     'dimensi_panjang' => $request->input('dimensi_panjang', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('dimensi_panjang')),
                     'dimensi_lebar' => $request->input('dimensi_lebar', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('dimensi_lebar')),
@@ -720,9 +975,10 @@ class KendaraanController extends Controller
                     'jarak_terendah' => $request->input('jarak_terendah', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('jarak_terendah')),
                     'jenis_karoseri' => $request->input('jenis_karoseri', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('jenis_karoseri')),
                     'bahan_utama' => $request->input('bahan_utama', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('bahan_utama')),
-                    'tempat_duduk' => $request->input('tempat_duduk', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('tempat_duduk')),
+                    'tempat_duduk' => $request->has('tempat_duduk') ? (int) $request->input('tempat_duduk') : DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('tempat_duduk'),
                     'kapasitas_berdiri' => $request->input('kapasitas_berdiri', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('kapasitas_berdiri')),
-                    'berat_kosong' => $request->input('berat_kosong', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('berat_kosong')),
+                    'jbb' => $request->jbb ?? null,
+                    'berat_kosong' => $request->berat_kosong ?? null,
                     'jumlah_berat_diizinkan' => $request->input('jumlah_berat_diizinkan', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('jumlah_berat_diizinkan')),
                     'muatan_sumbu_terberat' => $request->input('muatan_sumbu_terberat', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('muatan_sumbu_terberat')),
                     'jumlah_berat_kombinasi_diizinkan' => $request->input('jumlah_berat_kombinasi_diizinkan', DB::table('spesifikasi_kendaraans')->where('kendaraan_id', $kendaraanId)->value('jumlah_berat_kombinasi_diizinkan')),
@@ -740,6 +996,7 @@ class KendaraanController extends Controller
             DB::table('uraian_sumbu_kendaraans')
                 ->where('kendaraan_id', $kendaraanId)
                 ->update([
+                    'jumlah_sumbu' => $request->input('jumlah_sumbu', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('jumlah_sumbu')),
                     'konfigurasi_sumbu' => $request->input('konfigurasi_sumbu', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('konfigurasi_sumbu')),
                     'konfigurasi_sumbu_1' => $request->input('konfigurasi_sumbu_1', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('konfigurasi_sumbu_1')),
                     'konfigurasi_sumbu_2' => $request->input('konfigurasi_sumbu_2', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('konfigurasi_sumbu_2')),
@@ -752,6 +1009,8 @@ class KendaraanController extends Controller
                     'berat_sumbu_4' => $request->input('berat_sumbu_4', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('berat_sumbu_4')),
                     'berat_sumbu_5' => $request->input('berat_sumbu_5', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('berat_sumbu_5')),
                     'berat_sumbu_6' => $request->input('berat_sumbu_6', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('berat_sumbu_6')),
+                    // 'jbb' => $request->jbb ?? null,
+                    'berat_kosong' => $request->berat_kosong ?? null,
                     'pemakaian_sumbu_1' => $request->input('pemakaian_sumbu_1', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('pemakaian_sumbu_1')),
                     'pemakaian_sumbu_2' => $request->input('pemakaian_sumbu_2', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('pemakaian_sumbu_2')),
                     'pemakaian_sumbu_3' => $request->input('pemakaian_sumbu_3', DB::table('uraian_sumbu_kendaraans')->where('kendaraan_id', $kendaraanId)->value('pemakaian_sumbu_3')),
@@ -781,7 +1040,7 @@ class KendaraanController extends Controller
      * Menghapus data kendaraan dan detail terkaitnya.
      *
      * @param  string  $kendaraanId ID dari kendaraan yang ingin dihapus.
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\Response
      */
     public function destroy(string $kendaraanId)
     {
@@ -817,63 +1076,208 @@ class KendaraanController extends Controller
      */
     public function exportAllKendaraanData()
     {
+        $this->authorizeExport();
+
         $fileName = 'data_kendaraan_' . now()->format('Ymd_His') . '.csv';
 
         $headers = [
-            "Content-type"        => "text/csv",
+            "Content-type" => "text/csv",
             "Content-Disposition" => "attachment; filename=$fileName",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
+            "Pragma" => "no-cache",
+            "Cache-Control" => "must-revalidate, post-check=0, pre-check=0",
+            "Expires" => "0"
         ];
 
         // Definisi header untuk file CSV.
         $csvHeaders = [
-            'No. Uji', 'No. Kendaraan (Plat Nomor)', 'Jenis Pemilik ID', 'Nama Pemilik', 'Jenis Identitas', 'Nomor Identitas (KTP/NPWP)',
-            'Tempat Lahir', 'Tanggal Lahir', 'Jenis Kelamin', 'Alamat Pemilik', 'RT', 'RW', 'Kelurahan', 'Kecamatan', 'Kabupaten',
-            'Provinsi', 'Awal Pakai', 'Tahun Pembuatan', 'Nomor Mesin', 'Nomor Rangka', 'Nomor WhatsApp', 'Jenis Kendaraan ID',
-            'Keterangan Jenis Kendaraan', 'Status', 'Merk', 'Tipe', 'Nama Importir', 'Tanggal Uji', 'Tanggal Mati Uji', 'Aktif',
-            'Sertifikat Registrasi Nomor', 'Sertifikat Registrasi Penerbit', 'Sertifikat Registrasi Tanggal', 'Sertifikat Uji Nomor',
-            'Sertifikat Uji Penerbit', 'Sertifikat Uji Tanggal', 'Sertifikat Rancang Nomor', 'Sertifikat Rancang Penerbit',
-            'Sertifikat Rancang Tanggal', 'Kubikasi Mesin', 'Daya Mesin', 'Jenis Bahan Bakar ID', 'Dimensi Panjang', 'Dimensi Lebar',
-            'Dimensi Tinggi', 'Bak Panjang', 'Bak Lebar', 'Bak Tinggi', 'Nama Karoseri', 'Warna Kabin', 'Warna Bak', 'ROH (Spesifikasi)',
-            'FOH (Spesifikasi)', 'Jarak Terendah', 'Jenis Karoseri', 'Bahan Utama', 'Tempat Duduk', 'Kapasitas Berdiri', 'Berat Kosong',
-            'Jumlah Berat Diizinkan', 'Muatan Sumbu Terberat', 'Jumlah Berat Kombinasi Diizinkan', 'Daya Angkut Barang', 'Kelas Jalan',
-            'MST', 'Ukuran QR', 'Ukuran P1', 'Ukuran P2', 'Konfigurasi Sumbu', 'Konfigurasi Sumbu 1', 'Konfigurasi Sumbu 2',
-            'Konfigurasi Sumbu 3', 'Konfigurasi Sumbu 4', 'Konfigurasi Sumbu 5', 'Berat Sumbu 1', 'Berat Sumbu 2', 'Berat Sumbu 3',
-            'Berat Sumbu 4', 'Berat Sumbu 5', 'Berat Sumbu 6', 'Pemakaian Sumbu 1', 'Pemakaian Sumbu 2', 'Pemakaian Sumbu 3',
-            'Pemakaian Sumbu 4', 'Pemakaian Sumbu 5', 'Pemakaian Sumbu 6', 'Daya Sumbu 1', 'Daya Sumbu 2', 'Daya Sumbu 3',
-            'Daya Sumbu 4', 'Daya Sumbu 5', 'Daya Sumbu 6'
+            'No. Uji',
+            'No. Kendaraan (Plat Nomor)',
+            'Jenis Pemilik ID',
+            'Nama Pemilik',
+            'Jenis Identitas',
+            'Nomor Identitas (KTP/NPWP)',
+            'Tempat Lahir',
+            'Tanggal Lahir',
+            'Jenis Kelamin',
+            'Alamat Pemilik',
+            'RT',
+            'RW',
+            'Kelurahan',
+            'Kecamatan',
+            'Kabupaten',
+            'Provinsi',
+            'Awal Pakai',
+            'Tahun Pembuatan',
+            'Nomor Mesin',
+            'Nomor Rangka',
+            'Nomor WhatsApp',
+            'Jenis Kendaraan ID',
+            'Keterangan Jenis Kendaraan',
+            'Status',
+            'Merk',
+            'Tipe',
+            'Nama Importir',
+            'Tanggal Uji',
+            'Tanggal Mati Uji',
+            'Aktif',
+            'Sertifikat Registrasi Nomor',
+            'Sertifikat Registrasi Penerbit',
+            'Sertifikat Registrasi Tanggal',
+            'Sertifikat Uji Nomor',
+            'Sertifikat Uji Penerbit',
+            'Sertifikat Uji Tanggal',
+            'Sertifikat Rancang Nomor',
+            'Sertifikat Rancang Penerbit',
+            'Sertifikat Rancang Tanggal',
+            'Kubikasi Mesin',
+            'Daya Mesin',
+            'Jenis Bahan Bakar ID',
+            'Dimensi Panjang',
+            'Dimensi Lebar',
+            'Dimensi Tinggi',
+            'Bak Panjang',
+            'Bak Lebar',
+            'Bak Tinggi',
+            'Nama Karoseri',
+            'Warna Kabin',
+            'Warna Bak',
+            'ROH (Spesifikasi)',
+            'FOH (Spesifikasi)',
+            'Jarak Terendah',
+            'Jenis Karoseri',
+            'Bahan Utama',
+            'Tempat Duduk',
+            'Kapasitas Berdiri',
+            'Berat Kosong',
+            'Jumlah Berat Diizinkan',
+            'Muatan Sumbu Terberat',
+            'Jumlah Berat Kombinasi Diizinkan',
+            'Daya Angkut Barang',
+            'Kelas Jalan',
+            'MST',
+            'Ukuran QR',
+            'Ukuran P1',
+            'Ukuran P2',
+            'Konfigurasi Sumbu',
+            'Konfigurasi Sumbu 1',
+            'Konfigurasi Sumbu 2',
+            'Konfigurasi Sumbu 3',
+            'Konfigurasi Sumbu 4',
+            'Konfigurasi Sumbu 5',
+            'Berat Sumbu 1',
+            'Berat Sumbu 2',
+            'Berat Sumbu 3',
+            'Berat Sumbu 4',
+            'Berat Sumbu 5',
+            'Berat Sumbu 6',
+            'Pemakaian Sumbu 1',
+            'Pemakaian Sumbu 2',
+            'Pemakaian Sumbu 3',
+            'Pemakaian Sumbu 4',
+            'Pemakaian Sumbu 5',
+            'Pemakaian Sumbu 6',
+            'Daya Sumbu 1',
+            'Daya Sumbu 2',
+            'Daya Sumbu 3',
+            'Daya Sumbu 4',
+            'Daya Sumbu 5',
+            'Daya Sumbu 6'
         ];
 
         // Definisikan daftar kolom yang akan di-SELECT dari database.
         $selectColumns = [
-            'kendaraans.nomor_uji', 'kendaraans.nomor_kendaraan', 'kendaraans.jenis_pemilik_id', 'kendaraans.nama_pemilik', 'kendaraans.jenis_identitas',
-            'kendaraans.nomor_identitas', 'kendaraans.tempat_lahir', 'kendaraans.tanggal_lahir', 'kendaraans.jenis_kelamin', 'kendaraans.alamat_pemilik',
-            'kendaraans.rt', 'kendaraans.rw', 'kendaraans.kelurahan', 'kendaraans.kecamatan', 'kendaraans.kabupaten', 'kendaraans.provinsi',
-            'kendaraans.awal_pakai', 'kendaraans.tahun', 'kendaraans.nomor_mesin', 'kendaraans.nomor_rangka', 'kendaraans.nomor_wa',
-            'kendaraans.jenis_kendaraan_id', 'kendaraans.keterangan_jenis_kendaraan', 'kendaraans.status', 'kendaraans.merk', 'kendaraans.tipe',
-            'kendaraans.nama_importir', 'kendaraans.tanggal_uji', 'kendaraans.tanggal_mati_uji', 'kendaraans.active',
-            'sertifikasi_kendaraans.sertifikat_registrasi_nomor', 'sertifikasi_kendaraans.sertifikat_registrasi_penerbit', 'sertifikasi_kendaraans.sertifikat_registrasi_tanggal',
-            'sertifikasi_kendaraans.sertifikat_uji_nomor', 'sertifikasi_kendaraans.sertifikat_uji_penerbit', 'sertifikasi_kendaraans.sertifikat_uji_tanggal',
-            'sertifikasi_kendaraans.sertifikat_rancang_nomor', 'sertifikasi_kendaraans.sertifikat_rancang_penerbit', 'sertifikasi_kendaraans.sertifikat_rancang_tanggal',
-            'spesifikasi_kendaraans.kubikasi_mesin', 'spesifikasi_kendaraans.daya_mesin', 'spesifikasi_kendaraans.jenis_bahan_bakar_id',
-            'spesifikasi_kendaraans.dimensi_panjang', 'spesifikasi_kendaraans.dimensi_lebar', 'spesifikasi_kendaraans.dimensi_tinggi',
-            'spesifikasi_kendaraans.bak_panjang', 'spesifikasi_kendaraans.bak_lebar', 'spesifikasi_kendaraans.bak_tinggi', 'spesifikasi_kendaraans.nama_karoseri',
-            'spesifikasi_kendaraans.warna_kabin', 'spesifikasi_kendaraans.warna_bak', 'spesifikasi_kendaraans.roh', 'spesifikasi_kendaraans.foh',
-            'spesifikasi_kendaraans.jarak_terendah', 'spesifikasi_kendaraans.jenis_karoseri', 'spesifikasi_kendaraans.bahan_utama',
-            'spesifikasi_kendaraans.tempat_duduk', 'spesifikasi_kendaraans.kapasitas_berdiri', 'spesifikasi_kendaraans.berat_kosong',
-            'spesifikasi_kendaraans.jumlah_berat_diizinkan', 'spesifikasi_kendaraans.muatan_sumbu_terberat', 'spesifikasi_kendaraans.jumlah_berat_kombinasi_diizinkan',
-            'spesifikasi_kendaraans.daya_angkut_barang', 'spesifikasi_kendaraans.kelas_jalan', 'spesifikasi_kendaraans.mst', 'spesifikasi_kendaraans.ukuran_qr',
-            'spesifikasi_kendaraans.ukuran_p1', 'spesifikasi_kendaraans.ukuran_p2', 'uraian_sumbu_kendaraans.konfigurasi_sumbu',
-            'uraian_sumbu_kendaraans.konfigurasi_sumbu_1', 'uraian_sumbu_kendaraans.konfigurasi_sumbu_2', 'uraian_sumbu_kendaraans.konfigurasi_sumbu_3',
-            'uraian_sumbu_kendaraans.konfigurasi_sumbu_4', 'uraian_sumbu_kendaraans.konfigurasi_sumbu_5', 'uraian_sumbu_kendaraans.berat_sumbu_1',
-            'uraian_sumbu_kendaraans.berat_sumbu_2', 'uraian_sumbu_kendaraans.berat_sumbu_3', 'uraian_sumbu_kendaraans.berat_sumbu_4',
-            'uraian_sumbu_kendaraans.berat_sumbu_5', 'uraian_sumbu_kendaraans.berat_sumbu_6', 'uraian_sumbu_kendaraans.pemakaian_sumbu_1',
-            'uraian_sumbu_kendaraans.pemakaian_sumbu_2', 'uraian_sumbu_kendaraans.pemakaian_sumbu_3', 'uraian_sumbu_kendaraans.pemakaian_sumbu_4',
-            'uraian_sumbu_kendaraans.pemakaian_sumbu_5', 'uraian_sumbu_kendaraans.pemakaian_sumbu_6', 'uraian_sumbu_kendaraans.daya_sumbu_1',
-            'uraian_sumbu_kendaraans.daya_sumbu_2', 'uraian_sumbu_kendaraans.daya_sumbu_3', 'uraian_sumbu_kendaraans.daya_sumbu_4',
-            'uraian_sumbu_kendaraans.daya_sumbu_5', 'uraian_sumbu_kendaraans.daya_sumbu_6'
+            'kendaraans.nomor_uji',
+            'kendaraans.nomor_kendaraan',
+            'kendaraans.jenis_pemilik_id',
+            'kendaraans.nama_pemilik',
+            'kendaraans.jenis_identitas',
+            'kendaraans.nomor_identitas',
+            'kendaraans.tempat_lahir',
+            'kendaraans.tanggal_lahir',
+            'kendaraans.jenis_kelamin',
+            'kendaraans.alamat_pemilik',
+            'kendaraans.rt',
+            'kendaraans.rw',
+            'kendaraans.kelurahan',
+            'kendaraans.kecamatan',
+            'kendaraans.kabupaten',
+            'kendaraans.provinsi',
+            'kendaraans.awal_pakai',
+            'kendaraans.tahun',
+            'kendaraans.nomor_mesin',
+            'kendaraans.nomor_rangka',
+            'kendaraans.nomor_wa',
+            'kendaraans.jenis_kendaraan_id',
+            'kendaraans.keterangan_jenis_kendaraan',
+            'kendaraans.status',
+            'kendaraans.merk',
+            'kendaraans.tipe',
+            'kendaraans.nama_importir',
+            'kendaraans.tanggal_uji',
+            'kendaraans.tanggal_mati_uji',
+            'kendaraans.active',
+            'sertifikasi_kendaraans.sertifikat_registrasi_nomor',
+            'sertifikasi_kendaraans.sertifikat_registrasi_penerbit',
+            'sertifikasi_kendaraans.sertifikat_registrasi_tanggal',
+            'sertifikasi_kendaraans.sertifikat_uji_nomor',
+            'sertifikasi_kendaraans.sertifikat_uji_penerbit',
+            'sertifikasi_kendaraans.sertifikat_uji_tanggal',
+            'sertifikasi_kendaraans.sertifikat_rancang_nomor',
+            'sertifikasi_kendaraans.sertifikat_rancang_penerbit',
+            'sertifikasi_kendaraans.sertifikat_rancang_tanggal',
+            'spesifikasi_kendaraans.kubikasi_mesin',
+            'spesifikasi_kendaraans.daya_mesin',
+            'spesifikasi_kendaraans.jenis_bahan_bakar_id',
+            'spesifikasi_kendaraans.dimensi_panjang',
+            'spesifikasi_kendaraans.dimensi_lebar',
+            'spesifikasi_kendaraans.dimensi_tinggi',
+            'spesifikasi_kendaraans.bak_panjang',
+            'spesifikasi_kendaraans.bak_lebar',
+            'spesifikasi_kendaraans.bak_tinggi',
+            'spesifikasi_kendaraans.nama_karoseri',
+            'spesifikasi_kendaraans.warna_kabin',
+            'spesifikasi_kendaraans.warna_bak',
+            'spesifikasi_kendaraans.roh',
+            'spesifikasi_kendaraans.foh',
+            'spesifikasi_kendaraans.jarak_terendah',
+            'spesifikasi_kendaraans.jenis_karoseri',
+            'spesifikasi_kendaraans.bahan_utama',
+            'spesifikasi_kendaraans.tempat_duduk',
+            'spesifikasi_kendaraans.kapasitas_berdiri',
+            'spesifikasi_kendaraans.berat_kosong',
+            'spesifikasi_kendaraans.jumlah_berat_diizinkan',
+            'spesifikasi_kendaraans.muatan_sumbu_terberat',
+            'spesifikasi_kendaraans.jumlah_berat_kombinasi_diizinkan',
+            'spesifikasi_kendaraans.daya_angkut_barang',
+            'spesifikasi_kendaraans.kelas_jalan',
+            'spesifikasi_kendaraans.mst',
+            'spesifikasi_kendaraans.ukuran_qr',
+            'spesifikasi_kendaraans.ukuran_p1',
+            'spesifikasi_kendaraans.ukuran_p2',
+            'uraian_sumbu_kendaraans.konfigurasi_sumbu',
+            'uraian_sumbu_kendaraans.konfigurasi_sumbu_1',
+            'uraian_sumbu_kendaraans.konfigurasi_sumbu_2',
+            'uraian_sumbu_kendaraans.konfigurasi_sumbu_3',
+            'uraian_sumbu_kendaraans.konfigurasi_sumbu_4',
+            'uraian_sumbu_kendaraans.konfigurasi_sumbu_5',
+            'uraian_sumbu_kendaraans.berat_sumbu_1',
+            'uraian_sumbu_kendaraans.berat_sumbu_2',
+            'uraian_sumbu_kendaraans.berat_sumbu_3',
+            'uraian_sumbu_kendaraans.berat_sumbu_4',
+            'uraian_sumbu_kendaraans.berat_sumbu_5',
+            'uraian_sumbu_kendaraans.berat_sumbu_6',
+            'uraian_sumbu_kendaraans.pemakaian_sumbu_1',
+            'uraian_sumbu_kendaraans.pemakaian_sumbu_2',
+            'uraian_sumbu_kendaraans.pemakaian_sumbu_3',
+            'uraian_sumbu_kendaraans.pemakaian_sumbu_4',
+            'uraian_sumbu_kendaraans.pemakaian_sumbu_5',
+            'uraian_sumbu_kendaraans.pemakaian_sumbu_6',
+            'uraian_sumbu_kendaraans.daya_sumbu_1',
+            'uraian_sumbu_kendaraans.daya_sumbu_2',
+            'uraian_sumbu_kendaraans.daya_sumbu_3',
+            'uraian_sumbu_kendaraans.daya_sumbu_4',
+            'uraian_sumbu_kendaraans.daya_sumbu_5',
+            'uraian_sumbu_kendaraans.daya_sumbu_6'
         ];
 
         $callback = function () use ($csvHeaders, $selectColumns) {
@@ -897,13 +1301,37 @@ class KendaraanController extends Controller
                                 $columnName = last(explode('.', $column));
 
                                 // Lakukan format data sesuai kebutuhan
-                                if (in_array($columnName, ['tanggal_lahir', 'awal_pakai', 'tanggal_uji', 'tanggal_mati_uji', 'sertifikat_registrasi_tanggal', 'sertifikat_uji_tanggal', 'sertifikat_rancang_tanggal'])) {
-                                    $value = optional($data)->$columnName ? Carbon::parse($data->$columnName)->format('Y-m-d') : '';
+                                if (
+                                    in_array($columnName, [
+                                        'tanggal_lahir',
+                                        'awal_pakai',
+                                        'tanggal_uji',
+                                        'tanggal_mati_uji',
+                                        'sertifikat_registrasi_tanggal',
+                                        'sertifikat_uji_tanggal',
+                                        'sertifikat_rancang_tanggal'
+                                    ])
+                                ) {
+                                    $rawValue = optional($data)->$columnName;
+
+                                    // Cek apakah value bisa diparsing jadi tanggal
+                                    if (!empty($rawValue) && strtotime($rawValue) !== false) {
+                                        try {
+                                            $value = \Carbon\Carbon::parse($rawValue)->format('Y-m-d');
+                                        } catch (\Exception $e) {
+                                            // Kalau gagal parse (misal 19990, 9999, dst), fallback ke nilai asli
+                                            $value = $rawValue;
+                                        }
+                                    } else {
+                                        // Jika kosong, 0000-00-00, atau tidak bisa diparse, jadikan kosong di CSV
+                                        $value = '';
+                                    }
                                 } elseif ($columnName === 'active') {
                                     $value = optional($data)->$columnName == 1 ? 'Aktif' : 'Tidak Aktif';
                                 } else {
                                     $value = optional($data)->$columnName;
                                 }
+
                                 $row[] = $value;
                             }
                             fputcsv($file, $row);
@@ -929,101 +1357,445 @@ class KendaraanController extends Controller
      * @param  string  $kendaraanId ID dari kendaraan yang ingin diekspor.
      * @return \Illuminate\Http\Response|\Symfony\Component\HttpFoundation\StreamedResponse
      */
-    public function exportSpecificKendaraanToPdf(string $kendaraanId)
+    public function exportSpecificKendaraanToPdf(Request $request, string $kendaraanId)
     {
-        // Ambil semua data yang diperlukan dari database untuk kendaraan spesifik
-        $kendaraan = DB::table('kendaraans')
-            ->leftJoin('sertifikasi_kendaraans', 'kendaraans.id', '=', 'sertifikasi_kendaraans.kendaraan_id')
-            ->leftJoin('spesifikasi_kendaraans', 'kendaraans.id', '=', 'spesifikasi_kendaraans.kendaraan_id')
-            ->leftJoin('uraian_sumbu_kendaraans', 'kendaraans.id', '=', 'uraian_sumbu_kendaraans.kendaraan_id')
-            ->select(
-                'kendaraans.*', // Ambil semua kolom dari tabel kendaraans
-                // Ambil semua kolom yang diperlukan dari tabel sertifikasi_kendaraans
-                'sertifikasi_kendaraans.sertifikat_registrasi_nomor',
-                'sertifikasi_kendaraans.sertifikat_registrasi_penerbit',
-                'sertifikasi_kendaraans.sertifikat_registrasi_tanggal',
-                'sertifikasi_kendaraans.sertifikat_uji_nomor',
-                'sertifikasi_kendaraans.sertifikat_uji_penerbit',
-                'sertifikasi_kendaraans.sertifikat_uji_tanggal',
-                'sertifikasi_kendaraans.sertifikat_rancang_nomor',
-                'sertifikasi_kendaraans.sertifikat_rancang_penerbit',
-                'sertifikasi_kendaraans.sertifikat_rancang_tanggal',
-                // Ambil semua kolom yang diperlukan dari tabel spesifikasi_kendaraans
-                'spesifikasi_kendaraans.kubikasi_mesin',
-                'spesifikasi_kendaraans.daya_mesin',
-                'spesifikasi_kendaraans.jenis_bahan_bakar_id',
-                'spesifikasi_kendaraans.dimensi_panjang',
-                'spesifikasi_kendaraans.dimensi_lebar',
-                'spesifikasi_kendaraans.dimensi_tinggi',
-                'spesifikasi_kendaraans.bak_panjang',
-                'spesifikasi_kendaraans.bak_lebar',
-                'spesifikasi_kendaraans.bak_tinggi',
-                'spesifikasi_kendaraans.nama_karoseri',
-                'spesifikasi_kendaraans.warna_kabin',
-                'spesifikasi_kendaraans.warna_bak',
-                'spesifikasi_kendaraans.roh',
-                'spesifikasi_kendaraans.foh',
-                'spesifikasi_kendaraans.jarak_terendah',
-                'spesifikasi_kendaraans.jenis_karoseri',
-                'spesifikasi_kendaraans.bahan_utama',
-                'spesifikasi_kendaraans.tempat_duduk',
-                'spesifikasi_kendaraans.kapasitas_berdiri',
-                // Ambil semua kolom yang diperlukan dari tabel uraian_sumbu_kendaraans
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_1',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_2',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_3',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_4',
-                'uraian_sumbu_kendaraans.konfigurasi_sumbu_5',
-                'uraian_sumbu_kendaraans.berat_sumbu_1',
-                'uraian_sumbu_kendaraans.berat_sumbu_2',
-                'uraian_sumbu_kendaraans.berat_sumbu_3',
-                'uraian_sumbu_kendaraans.berat_sumbu_4',
-                'uraian_sumbu_kendaraans.berat_sumbu_5',
-                'uraian_sumbu_kendaraans.berat_sumbu_6',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_1',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_2',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_3',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_4',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_5',
-                'uraian_sumbu_kendaraans.pemakaian_sumbu_6',
-                'uraian_sumbu_kendaraans.daya_sumbu_1',
-                'uraian_sumbu_kendaraans.daya_sumbu_2',
-                'uraian_sumbu_kendaraans.daya_sumbu_3',
-                'uraian_sumbu_kendaraans.daya_sumbu_4',
-                'uraian_sumbu_kendaraans.daya_sumbu_5',
-                'uraian_sumbu_kendaraans.daya_sumbu_6'
-            )
-            ->where('kendaraans.id', $kendaraanId)
-            ->first();
+        $this->authorizeExport();
 
-        // Jika kendaraan tidak ditemukan, kembalikan respons 404
+        // Gunakan Eloquent dengan relations persis seperti showSpecificKendaraanData
+        $kendaraan = \App\Models\Kendaraan::with([
+            'sertifikasiKendaraan',
+            'spesifikasiKendaraan',
+            'uraianSumbuKendaraan',
+        ])->find($kendaraanId);
+
         if (!$kendaraan) {
-            return response()->json(['message' => 'Kendaraan tidak ditemukan'], 404);
+            abort(404, 'Kendaraan tidak ditemukan.');
         }
 
-        // Helper untuk mapping jenis bahan bakar (contoh sederhana)
-        $jenisBahanBakarMap = [
-            1 => 'Bensin',
-            2 => 'Solar',
-            3 => 'CNG/LPG',
-            4 => 'Listrik',
-            5 => 'Lain Lain',
-        ];
+        // Ambil foto kendaraan (base64) dari pengujian terakhir
+        $fotoBase64 = $this->getKendaraanPhotosBase64($kendaraanId);
 
-        // Muat view Blade untuk PDF dan kirim data kendaraan
-        $pdf = Pdf::loadView('kendaraan_detail_pdf', [
-            'kendaraan' => $kendaraan, // Mengirimkan objek kendaraan lengkap ke view
-            'jenisBahanBakarMap' => $jenisBahanBakarMap, // Mengirimkan map untuk digunakan di view
+        // F4 landscape: 330mm x 210mm
+        $pdf = Pdf::loadView('kartu_induk_pdf', [
+            'kendaraan'  => $kendaraan,
+            'fotoBase64' => $fotoBase64,
         ]);
 
-        // Atur ukuran kertas ke A4 (atau 'letter', dll.) dan orientasi ('portrait' atau 'landscape')
-        // Contoh: $pdf->setPaper('A4', 'landscape');
+        $pdf->setPaper([0, 0, 935.43, 595.28], 'landscape');
 
-        // Mengatur nama file untuk diunduh
-        $fileName = 'kartu_induk_kendaraan_' . ($kendaraan->nomor_uji ?? $kendaraanId) . '_' . date('Ymd_His') . '.pdf';
+        $fileName = 'kartu_induk_' . ($kendaraan->nomor_uji ?? $kendaraanId) . '_' . date('Ymd_His') . '.pdf';
 
-        // Mengembalikan PDF sebagai unduhan
-        return $pdf->download($fileName);
+        // Secara default PDF ditampilkan inline (preview) di browser. Hanya diunduh
+        // sebagai file jika secara eksplisit diminta lewat query string ?download=1
+        // (dipicu oleh tombol "Unduh PDF" pada modal preview).
+        if ($request->boolean('download')) {
+            return $pdf->download($fileName);
+        }
+
+        return $pdf->stream($fileName);
+    }
+    /**
+     * Ambil paths foto kendaraan dari pengujian terakhir yang memiliki foto.
+     * Mengembalikan real file paths.
+     */
+    private function getKendaraanPhotoPaths(string $kendaraanId): array
+    {
+        $pengujian = DB::table('pengujians')
+            ->where('kendaraan_id', $kendaraanId)
+            ->where(function ($q) {
+                $q->whereNotNull('foto_depan')
+                  ->orWhereNotNull('foto_belakang')
+                  ->orWhereNotNull('foto_kanan')
+                  ->orWhereNotNull('foto_kiri');
+            })
+            ->orderByDesc('created_at')
+            ->first(['foto_depan', 'foto_belakang', 'foto_kanan', 'foto_kiri']);
+
+        $result = ['foto_depan' => null, 'foto_belakang' => null, 'foto_kanan' => null, 'foto_kiri' => null];
+
+        if (!$pengujian) {
+            return $result;
+        }
+
+        foreach (array_keys($result) as $field) {
+            $storedPath = $pengujian->$field ?? null;
+            if (empty($storedPath)) {
+                continue;
+            }
+            // Stored as 'storage/xxx/file.jpg' → public_path('storage/xxx/file.jpg')
+            $realPath = public_path($storedPath);
+            if (file_exists($realPath)) {
+                $result[$field] = $realPath;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Konversi foto ke base64 untuk digunakan di PDF blade.
+     */
+    private function getKendaraanPhotosBase64(string $kendaraanId): array
+    {
+        $paths = $this->getKendaraanPhotoPaths($kendaraanId);
+        $result = ['foto_depan' => null, 'foto_belakang' => null, 'foto_kanan' => null, 'foto_kiri' => null];
+
+        foreach ($paths as $field => $realPath) {
+            if (!$realPath) {
+                continue;
+            }
+            $ext = strtolower(pathinfo($realPath, PATHINFO_EXTENSION));
+            $mime = in_array($ext, ['jpg', 'jpeg']) ? 'jpeg' : ($ext === 'png' ? 'png' : 'jpeg');
+            $data = file_get_contents($realPath);
+            if ($data !== false) {
+                $result[$field] = 'data:image/' . $mime . ';base64,' . base64_encode($data);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Export Kartu Induk Uji Berkala ke format Excel (.xlsx)
+     * mengikuti template kartu induk resmi.
+     * Menggunakan query Eloquent yang sama dengan view preview agar data selalu cocok.
+     */
+    public function exportKartuIndukExcel(string $kendaraanId)
+    {
+        $this->authorizeExport();
+
+        // Gunakan Eloquent dengan relations persis seperti showSpecificKendaraanData
+        // sehingga data yang di-export 100% sama dengan yang ditampilkan di view preview.
+        $kendaraan = \App\Models\Kendaraan::with([
+            'sertifikasiKendaraan',
+            'spesifikasiKendaraan',
+            'uraianSumbuKendaraan',
+            'vehicleBrand',
+            'vehicleVarianType',
+        ])->find($kendaraanId);
+
+        if (!$kendaraan) {
+            abort(404, 'Kendaraan tidak ditemukan.');
+        }
+
+        // Shorthand untuk relasi agar kode lebih ringkas
+        $spesifikasi  = $kendaraan->spesifikasiKendaraan;
+        $sertifikasi  = $kendaraan->sertifikasiKendaraan;
+        $sumbu        = $kendaraan->uraianSumbuKendaraan;
+
+        // Helper: format tanggal
+        $fmtDate = function ($val) {
+            if (empty($val) || $val === '0000-00-00') return '';
+            try { return \Carbon\Carbon::parse($val)->format('d-m-Y'); } catch (\Exception $e) { return ''; }
+        };
+
+        // Hitung berat kosong dari sumbu
+        $beratKosong = ($sumbu->berat_sumbu_1 ?? 0)
+            + ($sumbu->berat_sumbu_2 ?? 0)
+            + ($sumbu->berat_sumbu_3 ?? 0)
+            + ($sumbu->berat_sumbu_4 ?? 0)
+            + ($sumbu->berat_sumbu_5 ?? 0);
+
+        // Load template XLS
+        $templateFile = base_path('export-template/kartu induk template BF79B251376 GDH321R HIACE PREMIUM 2025.xls');
+        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($templateFile);
+        $spreadsheet = $reader->load($templateFile);
+        $sheet = $spreadsheet->getActiveSheet();
+
+        // ================================================================
+        // URAIAN TENTANG KENDARAAN (dari tabel kendaraans)
+        // ================================================================
+        // Row 2: Judul (merged C2:R2)
+        $sheet->setCellValue('C2', 'KARTU INDUK UJI BERKALA ' . strtoupper($kendaraan->keterangan_jenis_kendaraan ?? 'KENDARAAN BERMOTOR'));
+        // Row 3: No. Uji (W3)
+        $sheet->setCellValue('W3', $kendaraan->nomor_uji ?? '');
+        // Row 5: Merek Pabrik
+        $sheet->setCellValue('E5', $kendaraan->merk ?? '');
+        // Row 6: Tipe
+        $sheet->setCellValue('E6', $kendaraan->tipe ?? '');
+        // Row 7: Jenis
+        $sheet->setCellValue('E7', $kendaraan->keterangan_jenis_kendaraan ?? '');
+        // Row 8: Tahun Pembuatan (merged E8:F8)
+        $sheet->setCellValue('E8', $kendaraan->tahun ?? '');
+        // Row 9: Tempat/Tgl Uji Pendaftaran (merged E9:G9)
+        $sheet->setCellValue('E9', $fmtDate($kendaraan->tanggal_uji));
+        // Row 10: Tempat/Tgl Uji Pertama (merged E10:G10)
+        $sheet->setCellValue('E10', $fmtDate($kendaraan->tanggal_uji));
+        // Row 11: Nomor Landasan / Rangka
+        $sheet->setCellValue('E11', $kendaraan->nomor_rangka ?? '');
+        // Row 12: Nomor Mesin
+        $sheet->setCellValue('E12', $kendaraan->nomor_mesin ?? '');
+
+        // ================================================================
+        // URAIAN TENTANG KENDARAAN (dari spesifikasi_kendaraans)
+        // ================================================================
+        // Row 13: Jarak Sumbu Roda (dari uraian_sumbu_kendaraans)
+        $sheet->setCellValue('F13', $sumbu->konfigurasi_sumbu_1 ?? '');
+        $sheet->setCellValue('I13', $sumbu->konfigurasi_sumbu_2 ?? '');
+        $sheet->setCellValue('L13', $sumbu->konfigurasi_sumbu_3 ?? '');
+        // Row 14: Panjang Total
+        $sheet->setCellValue('F14', $spesifikasi->dimensi_panjang ?? '');
+        // Row 14: Bak Panjang (p) - kolom L14
+        $sheet->setCellValue('L14', $spesifikasi->bak_panjang ?? '');
+        // Row 14: Bak Tinggi (r) - kolom Q14
+        $sheet->setCellValue('Q14', $spesifikasi->bak_tinggi ?? '');
+        // Row 15: Lebar Total
+        $sheet->setCellValue('F15', $spesifikasi->dimensi_lebar ?? '');
+        // Row 15: Bak Lebar (q) - kolom L15
+        $sheet->setCellValue('L15', $spesifikasi->bak_lebar ?? '');
+        // Row 16: Tinggi Total
+        $sheet->setCellValue('F16', $spesifikasi->dimensi_tinggi ?? '');
+
+        // ================================================================
+        // KEISTIMEWAAN (dari spesifikasi_kendaraans)
+        // ================================================================
+        // Row 6: Jenis karoseri (merged Q6:R6)
+        $sheet->setCellValue('Q6', $spesifikasi->jenis_karoseri ?? '');
+        // Row 7: Bahan utama (merged Q7:R7)
+        $sheet->setCellValue('Q7', $spesifikasi->bahan_utama ?? '');
+        // Row 8: Banyak tempat duduk
+        $sheet->setCellValue('Q8', $spesifikasi->tempat_duduk ?? '');
+
+        // ================================================================
+        // SERTIFIKAT REGISTRASI UJI TIPE (dari sertifikasi_kendaraans)
+        // ================================================================
+        // Row 17: Nama APM (Q17)
+        $sheet->setCellValue('Q17', $kendaraan->nama_importir ?? '');
+        // Row 18: No. SRUT (merged Q18:R18)
+        $sheet->setCellValue('Q18', $sertifikasi->sertifikat_registrasi_nomor ?? '');
+        // Row 19: Tanggal SRUT (merged Q19:R19)
+        $sheet->setCellValue('Q19', $fmtDate($sertifikasi->sertifikat_registrasi_tanggal ?? null));
+        // Row 20: No. SUT / SK Rancang Bangun
+        $sheet->setCellValue('Q20', $sertifikasi->sertifikat_rancang_nomor ?? '');
+        // Row 21: Tanggal SUT (merged Q21:R21)
+        $sheet->setCellValue('Q21', $fmtDate($sertifikasi->sertifikat_rancang_tanggal ?? null));
+        // Row 22: Diterbitkan Oleh
+        $sheet->setCellValue('Q22', $sertifikasi->sertifikat_registrasi_penerbit ?? '');
+        // Row 23: APM atau Karoseri
+        $sheet->setCellValue('Q23', $spesifikasi->nama_karoseri ?? '');
+        // Row 24: R.O.H
+        $sheet->setCellValue('Q24', $spesifikasi->roh ?? '');
+        // Row 25: F.O.H
+        $sheet->setCellValue('Q25', $spesifikasi->foh ?? '');
+        // Row 27: Jarak Terendah
+        $sheet->setCellValue('Q27', $spesifikasi->jarak_terendah ?? '');
+        // Row 28: Isi Silinder (CC)
+        $sheet->setCellValue('Q28', $spesifikasi->kubikasi_mesin ?? '');
+        // Row 29: Daya motor penggerak (KW)
+        $sheet->setCellValue('Q29', $spesifikasi->daya_mesin ?? '');
+        // Row 30: Warna
+        $sheet->setCellValue('Q30', $spesifikasi->warna_kabin ?? '');
+        // Row 32-36: Kekuatan Sumbu 1-5 (dari uraian_sumbu_kendaraans)
+        $sheet->setCellValue('Q32', $sumbu->daya_sumbu_1 ?? '');
+        $sheet->setCellValue('Q33', $sumbu->daya_sumbu_2 ?? '');
+        $sheet->setCellValue('Q34', $sumbu->daya_sumbu_3 ?? '');
+        $sheet->setCellValue('Q35', $sumbu->daya_sumbu_4 ?? '');
+        $sheet->setCellValue('Q36', $sumbu->daya_sumbu_5 ?? '');
+        // Row 37: Tanggal Pembuatan Kartu Induk
+        $sheet->setCellValue('R37', now()->format('d-m-Y'));
+
+        // ================================================================
+        // BERAT, DAYA ANGKUT, KELAS JALAN (dari spesifikasi_kendaraans)
+        // ================================================================
+        // Row 19: a. Jumlah berat yang diperbolehkan (JBB)
+        $sheet->setCellValue('F19', $spesifikasi->jbb ?? '');
+        // Row 20: b. Jumlah berat kombinasi yang diperbolehkan
+        $sheet->setCellValue('F20', $spesifikasi->jumlah_berat_kombinasi_diizinkan ?? '');
+        // Rows 21-25: c-g. Berat kendaraan sumbu 1-5 (dari uraian_sumbu_kendaraans)
+        $sheet->setCellValue('F21', $sumbu->berat_sumbu_1 ?? '');
+        $sheet->setCellValue('F22', $sumbu->berat_sumbu_2 ?? '');
+        $sheet->setCellValue('F23', $sumbu->berat_sumbu_3 ?? '');
+        $sheet->setCellValue('F24', $sumbu->berat_sumbu_4 ?? '');
+        $sheet->setCellValue('F25', $sumbu->berat_sumbu_5 ?? '');
+        // Row 26: h. Jumlah (Berat kosong) = SUM sumbu 1-5
+        $sheet->setCellValue('F26', $beratKosong ?: '');
+        // Row 27: i. Daya angkut orang
+        $tempDuduk = (int)($spesifikasi->tempat_duduk ?? 0);
+        $sheet->setCellValue('E27', $tempDuduk ?: '');
+        $sheet->setCellValue('F27', $tempDuduk ? $tempDuduk * 60 : '');
+        // Row 28: j. Daya angkut barang
+        $sheet->setCellValue('F28', $spesifikasi->daya_angkut_barang ?? '');
+        // Row 29: k. Jumlah berat yang diizinkan
+        $sheet->setCellValue('F29', $spesifikasi->jumlah_berat_diizinkan ?? '');
+        // Row 30: l. Jumlah berat kombinasi yang diizinkan
+        $sheet->setCellValue('F30', $spesifikasi->jumlah_berat_kombinasi_diizinkan ?? '');
+        // Row 31: m. Muatan sumbu yang paling berat (MST)
+        $sheet->setCellValue('F31', $spesifikasi->muatan_sumbu_terberat ?? '');
+        // Row 32: n. Kelas jalan yang terendah
+        $sheet->setCellValue('F32', $spesifikasi->kelas_jalan ?? '');
+        // Rows 33-37: o-s. Pemakaian ban sumbu 1-5 (dari uraian_sumbu_kendaraans)
+        $sheet->setCellValue('E33', $sumbu->pemakaian_sumbu_1 ?? '');
+        $sheet->setCellValue('E34', $sumbu->pemakaian_sumbu_2 ?? '');
+        $sheet->setCellValue('E35', $sumbu->pemakaian_sumbu_3 ?? '');
+        $sheet->setCellValue('E36', $sumbu->pemakaian_sumbu_4 ?? '');
+        $sheet->setCellValue('E37', $sumbu->pemakaian_sumbu_5 ?? '');
+        // Row 38: t. Konfigurasi sumbu roda
+        $sheet->setCellValue('F38', $sumbu->konfigurasi_sumbu ?? '');
+
+        // ================================================================
+        // FOTO KENDARAAN (dari tabel pengujians)
+        // ================================================================
+        $photoPaths = $this->getKendaraanPhotoPaths($kendaraanId);
+        $photoMap = [
+            'foto_depan'    => 'T20',
+            'foto_belakang' => 'W20',
+            'foto_kanan'    => 'T27',
+            'foto_kiri'     => 'W27',
+        ];
+
+        // Hapus semua drawing placeholder (kecuali logo B1) lalu insert foto asli
+        $drawingCollection = $sheet->getDrawingCollection();
+        $existingDrawings = iterator_to_array($drawingCollection);
+        $drawingCollection->exchangeArray([]);
+        foreach ($existingDrawings as $drawing) {
+            if ($drawing->getCoordinates() === 'B1') {
+                $drawingCollection->append($drawing);
+            }
+        }
+
+        foreach ($photoMap as $field => $cell) {
+            $realPath = $photoPaths[$field] ?? null;
+            if (!$realPath || !file_exists($realPath)) {
+                continue;
+            }
+            $drawing = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+            $drawing->setPath($realPath);
+            $drawing->setCoordinates($cell);
+            $drawing->setOffsetX(2);
+            $drawing->setOffsetY(2);
+            $drawing->setWidth(155);
+            $drawing->setHeight(85);
+            $drawing->setWorksheet($sheet);
+        }
+
+        // ================================================================
+        // SHEET 2: BELAKANG1 (Buku Uji Berkala / Inspection History)
+        // Sheet ini berisi riwayat pengujian dan harus diisi dengan data
+        // kendaraan yang sedang di-export (bukan data template HIACE)
+        // ================================================================
+        $sheet2 = $spreadsheet->getSheetByName('BELAKANG1');
+        if ($sheet2) {
+            // --- C7: Jenis kendaraan ---
+            $sheet2->setCellValue('C7', $kendaraan->keterangan_jenis_kendaraan ?? '');
+
+            // --- AF7: No. Uji Berkala (merged AF7:AJ8) ---
+            $sheet2->setCellValue('AF7', $kendaraan->nomor_uji ?? '');
+
+            // --- Fuel type checkmark (B=Bensin, C=Solar, D=CNG/LPG, E=Listrik, F=Lain) ---
+            // Kolom sesuai jenis_bahan_bakar_id dari spesifikasi_kendaraans
+            // Tanda centang ditempatkan di row 8 pada kolom yang sesuai
+            $fuelColMap = [1 => 'B', 2 => 'C', 3 => 'D', 4 => 'E', 5 => 'F'];
+            $fuelId = (int)($spesifikasi->jenis_bahan_bakar_id ?? 0);
+            if ($fuelId && isset($fuelColMap[$fuelId])) {
+                $sheet2->setCellValue($fuelColMap[$fuelId] . '8', 'v');
+            }
+
+            // --- Row 10: Rekaman pengujian pertama/terbaru ---
+
+            // B10: Tanggal Uji Kendaraan (gunakan tanggal_uji dari kendaraans)
+            if (!empty($kendaraan->tanggal_uji) && $kendaraan->tanggal_uji !== '0000-00-00') {
+                $tglUji = \Carbon\Carbon::parse($kendaraan->tanggal_uji)->timestamp;
+                $excelDateUji = \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($tglUji);
+                $sheet2->setCellValue('B10', $excelDateUji);
+                $sheet2->getStyle('B10')->getNumberFormat()
+                    ->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_DATE_DDMMYYYY);
+            }
+
+            // E10: Tanggal Tidak Berlaku Tanda Uji (gunakan tanggal_mati_uji)
+            // Clear formula dari template terlebih dahulu, isi dengan data aktual
+            if (!empty($kendaraan->tanggal_mati_uji) && $kendaraan->tanggal_mati_uji !== '0000-00-00') {
+                $tglMati = \Carbon\Carbon::parse($kendaraan->tanggal_mati_uji)->timestamp;
+                $excelDateMati = \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($tglMati);
+                $sheet2->setCellValue('E10', $excelDateMati);
+                $sheet2->getStyle('E10')->getNumberFormat()
+                    ->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_DATE_DDMMYYYY);
+            }
+
+            // J10: Catatan (nama kota/kabupaten sebagai tempat uji)
+            $sheet2->setCellValue('J10', strtoupper($kendaraan->kabupaten ?? ''));
+
+            // W10: Nomor Kendaraan (plat nomor)
+            $sheet2->setCellValue('W10', $kendaraan->nomor_kendaraan ?? '');
+
+            // AA10: Nama dan Alamat Pemilik Kendaraan
+            $namaAlamat = implode("\n", array_filter([
+                $kendaraan->nama_pemilik ?? '',
+                trim(implode(' ', array_filter([
+                    $kendaraan->alamat_pemilik ?? '',
+                    $kendaraan->rt  ? 'RT' . ltrim($kendaraan->rt, '0')  : '',
+                    $kendaraan->rw  ? 'RW' . ltrim($kendaraan->rw, '0')  : '',
+                ]))),
+                trim(implode(' ', array_filter([
+                    strtoupper($kendaraan->kelurahan  ?? ''),
+                    $kendaraan->kecamatan ? 'KEC.' . strtoupper($kendaraan->kecamatan) : '',
+                    strtoupper($kendaraan->kabupaten  ?? ''),
+                ]))),
+            ]));
+            $sheet2->setCellValue('AA10', $namaAlamat);
+            $sheet2->getStyle('AA10')->getAlignment()->setWrapText(true);
+
+            // Hapus sisa data dari baris 11 ke atas (jika ada data template yang tersisa)
+            // (baris 11-21 adalah histori pengujian berikutnya, kosongkan)
+            foreach (range(11, 21) as $row) {
+                foreach (['B', 'E', 'J', 'R', 'W', 'AA'] as $col) {
+                    if ($sheet2->getCell($col . $row)->getValue() !== null) {
+                        $sheet2->setCellValue($col . $row, '');
+                    }
+                }
+            }
+        }
+
+        // Simpan sebagai xlsx
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $fileName = 'kartu_induk_' . ($kendaraan->nomor_uji ?? $kendaraanId) . '_' . date('Ymd_His') . '.xlsx';
+        $tempFile = tempnam(sys_get_temp_dir(), 'kartu_induk_');
+        $writer->save($tempFile);
+
+        return response()->download($tempFile, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+    private function normalizeJenisName(string $value): string
+    {
+        $normalized = strtolower(trim($value));
+        $normalized = str_replace('muatan', '', $normalized);
+        $normalized = preg_replace('/\s+/', ' ', $normalized);
+
+        return trim($normalized);
+    }
+
+    private function resolveJenisKendaraanIdFromVehicleType($vehicleTypeId, $fallbackId = null)
+    {
+        if (empty($vehicleTypeId)) {
+            return $fallbackId;
+        }
+
+        $vehicleType = DB::table('DataVehicleType')
+            ->where('vehicle_type_id', $vehicleTypeId)
+            ->first(['vehicle_type_name']);
+
+        if (!$vehicleType || empty($vehicleType->vehicle_type_name)) {
+            return $fallbackId;
+        }
+
+        $target = $this->normalizeJenisName($vehicleType->vehicle_type_name);
+
+        // 1) Exact normalized match
+        $jenisList = DB::table('jenis_kendaraans')->get(['id', 'name']);
+        foreach ($jenisList as $jenis) {
+            if ($this->normalizeJenisName($jenis->name) === $target) {
+                return $jenis->id;
+            }
+        }
+
+        // 2) Fallback contains match
+        foreach ($jenisList as $jenis) {
+            $candidate = $this->normalizeJenisName($jenis->name);
+            if (str_contains($target, $candidate) || str_contains($candidate, $target)) {
+                return $jenis->id;
+            }
+        }
+
+        return $fallbackId;
     }
 }

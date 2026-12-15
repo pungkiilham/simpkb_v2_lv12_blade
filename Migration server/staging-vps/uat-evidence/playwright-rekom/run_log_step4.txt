@@ -1,0 +1,18 @@
+== LOGIN as uat_ver (verifikator) ==
+logged in
+
+== /listrekom?search=UAT-REKOM ==
+action button for rekom pengujian: 1
+
+== LOOKUP (real Kemenhub API call, read-only) ==
+lookup PATCH: NO RESPONSE (timeout)
+lookupStatus: Data Uji Tidak di temukan
+views: viewConfirm=VISIBLE viewSuccess=hidden viewError=hidden | processBtn disabled=true
+== Proses stays DISABLED => guard proven: no insertexam sent to Kemenhub with synthetic test data ==
+errorMessage: Data tidak ditemukan atau sudah kadaluarsa.
+
+== DB FINAL (data kept) ==
+Baru | pg=7d74606c-2ca1-4096-9d30-6287e6c35a32 | hasil=2 | kemenhub=NULL | tgl_uji=2026-12-15 | area=-
+Mutasi Keluar | pg=39937bfb-2bd3-4635-ab8e-444404ef3689 | hasil=3 | kemenhub=NULL | tgl_uji=2026-12-15 | area=237
+REK_DUMP_DONE
+REKOM_STEP4_DONE

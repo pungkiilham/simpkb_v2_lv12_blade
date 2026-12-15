@@ -1,0 +1,34 @@
+== LOGIN ==
+logged in
+
+== STEP 1: NEW KENDARAAN (master data) ==
+POST /kendaraan: HTTP 200
+kendaraan id: 935e9289
+
+== STEP 2: DAFTAR BARU s.d. SELESAI (jenis 1) ==
+baru: pfd 3c7fd638 pg 7d74606c queue AA004
+  foto: 200 {"message":"Foto berhasil diupload dan disimpan","files":{"foto_depan":"storage\/pengujian_photos\/7d74606c-2ca1-4096-9d30-6287e6c35a32\/foto-kecil-17
+  prauji: HTTP 200
+  emisi: HTTP 200
+  pitlift: HTTP 200
+  lampu: HTTP 200
+  rem: HTTP 200
+  kincup: HTTP 200
+  speedo: HTTP 200
+  approval update: HTTP 200
+  verifikasi btn enabled: true
+  verifikasi: HTTP 200
+  DB baru: hasil_final=2 dp_idx=988
+
+== STEP 3: DAFTAR REKOM (Mutasi Keluar, jenis 6, area DISHUB KOTA BATU) ==
+  area_id select: 237
+rekom: pfd 499c3d97 pg 39937bfb queue BB007
+
+== STEP 4: LISTREKOM -> LOOKUP -> PROSES ==
+row action button found: 0
+!! no row button - is the record on today's list? aborting rekom step
+
+== DB FINAL STATE (data kept) ==
+  !! final db dump failed
+
+REKOM_TEST_DONE — DATA KEPT ON SERVER

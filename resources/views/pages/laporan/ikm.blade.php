@@ -1,5 +1,15 @@
 @extends('layouts.admin')
 
+@php
+    $ratingLabel = fn($v) => match((int)$v) {
+        1 => ['label' => 'Kurang',      'emoji' => '😞', 'class' => 'bg-red-100 text-red-800'],
+        2 => ['label' => 'Cukup',       'emoji' => '😐', 'class' => 'bg-yellow-100 text-yellow-800'],
+        3 => ['label' => 'Baik',        'emoji' => '😊', 'class' => 'bg-green-100 text-green-800'],
+        4 => ['label' => 'Sangat Baik', 'emoji' => '😄', 'class' => 'bg-blue-100 text-blue-800'],
+        default => ['label' => '-', 'emoji' => '', 'class' => 'bg-gray-100 text-gray-500'],
+    };
+@endphp
+
 @section('content')
     <div class="p-3 md:p-4 max-w-full">
         <!-- Header Section -->
@@ -16,14 +26,6 @@
                         <p class="text-gray-600">Indeks Kepuasan Masyarakat UPT PKB</p>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all shadow-sm">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        Export
-                    </button>
-                </div>
             </div>
         </div>
 
@@ -33,7 +35,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm text-gray-600">Total Responden</p>
-                        <h3 class="text-2xl font-bold text-gray-800">1,234</h3>
+                        <h3 class="text-2xl font-bold text-gray-800">{{ number_format($stats->total ?? 0) }}</h3>
                     </div>
                     <div class="p-3 bg-blue-100 rounded-full">
                         <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -46,7 +48,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm text-gray-600">Rata-rata Nilai</p>
-                        <h3 class="text-2xl font-bold text-gray-800">4.5</h3>
+                        <h3 class="text-2xl font-bold text-gray-800">{{ $rataRata > 0 ? number_format($rataRata, 2) . ' / 4' : '-' }}</h3>
                     </div>
                     <div class="p-3 bg-green-100 rounded-full">
                         <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -59,7 +61,10 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm text-gray-600">Kepuasan Tertinggi</p>
-                        <h3 class="text-2xl font-bold text-gray-800">Pelayanan</h3>
+                        <h3 class="text-lg font-bold text-gray-800">{{ $tertinggi }}</h3>
+                        @if($tertinggi !== '-')
+                            <p class="text-xs text-gray-500">{{ number_format($avgMap[$tertinggi] ?? 0, 2) }} / 4</p>
+                        @endif
                     </div>
                     <div class="p-3 bg-yellow-100 rounded-full">
                         <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -72,7 +77,10 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm text-gray-600">Perlu Perbaikan</p>
-                        <h3 class="text-2xl font-bold text-gray-800">Fasilitas</h3>
+                        <h3 class="text-lg font-bold text-gray-800">{{ $terendah }}</h3>
+                        @if($terendah !== '-')
+                            <p class="text-xs text-gray-500">{{ number_format($avgMap[$terendah] ?? 0, 2) }} / 4</p>
+                        @endif
                     </div>
                     <div class="p-3 bg-red-100 rounded-full">
                         <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,32 +92,42 @@
         </div>
 
         <!-- Filter Section -->
+        <form method="GET" action="{{ route('laporanikm') }}">
         <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <div class="md:col-span-2 space-y-4">
-                <div class="grid md:grid-cols-4 grid-cols-2 gap-4 items-end">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Mulai</label>
-                        <input type="date" name="start_date" class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2" required>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Selesai</label>
-                        <input type="date" name="end_date" class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2" required>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pertanyaan</label>
-                        <select class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2" required>
-                            <option value="">Semua</option>
-                            <option value="1">Kecepatan Pelayanan</option>
-                            <option value="2">Keramahan Petugas</option>
-                            <option value="3">Kebersihan Fasilitas</option>
-                        </select>
-                    </div>
-                    <button type="button" class="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                        Tampilkan Data
+            <div class="grid md:grid-cols-4 grid-cols-2 gap-4 items-end">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mulai</label>
+                    <input type="date" name="start_date" value="{{ request('start_date') }}"
+                        class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Selesai</label>
+                    <input type="date" name="end_date" value="{{ request('end_date') }}"
+                        class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Baris per halaman</label>
+                    <select name="per_page" class="w-full rounded-lg border-2 border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50 transition-all py-1 px-2">
+                        @foreach([25, 50, 100] as $n)
+                            <option value="{{ $n }}" {{ $perPage == $n ? 'selected' : '' }}>{{ $n }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit"
+                        class="flex-1 px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        Tampilkan
                     </button>
+                    @if(request('start_date') || request('end_date'))
+                        <a href="{{ route('laporanikm') }}"
+                            class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200">
+                            Reset
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
+        </form>
 
         <!-- Response Table -->
         <div class="bg-white rounded-lg shadow-lg overflow-hidden">
@@ -117,65 +135,75 @@
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Tanggal</th>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Nama</th>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Pertanyaan</th>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Nilai</th>
-                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Komentar</th>
+                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase w-8">No</th>
+                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Tanggal</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">No. Telepon</th>
+                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Kecepatan Pelayanan</th>
+                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Keramahan Petugas</th>
+                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Kebersihan Fasilitas</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Saran / Masukan</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
-                        <!-- Sample Response Row -->
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900">2024-01-20</td>
-                            <td class="px-6 py-4 text-center text-sm text-gray-900">John Doe</td>
-                            <td class="px-6 py-4 text-center text-sm text-gray-900">Kecepatan Pelayanan</td>
-                            <td class="px-6 py-4 text-center text-sm text-gray-900">
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">5/5</span>
-                            </td>
-                            <td class="px-6 py-4 text-center text-sm text-gray-900">Pelayanan sangat cepat dan efisien</td>
-                        </tr>
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900">2024-01-20</td>
-                            <td class="px-6 py-4 text-center text-sm text-gray-900">Jane Smith</td>
-                            <td class="px-6 py-4 text-center text-sm text-gray-900">Kebersihan Fasilitas</td>
-                            <td class="px-6 py-4 text-center text-sm text-gray-900">
-                                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">3/5</span>
-                            </td>
-                            <td class="px-6 py-4 text-center text-sm text-gray-900">Toilet perlu perawatan lebih baik</td>
-                        </tr>
+                        @forelse($responses as $i => $row)
+                            @php
+                                $rk = $ratingLabel($row->kecepatan_pelayanan);
+                                $rp = $ratingLabel($row->keramahan_petugas);
+                                $rb = $ratingLabel($row->kebersihan_fasilitas);
+                            @endphp
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 text-center text-sm text-gray-500">
+                                    {{ $responses->firstItem() + $i }}
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap text-center text-sm text-gray-700">
+                                    {{ $row->created_at->format('d/m/Y H:i') }}
+                                </td>
+                                <td class="px-4 py-3 text-sm text-gray-900 font-medium">{{ $row->nama_lengkap }}</td>
+                                <td class="px-4 py-3 text-sm text-gray-600">{{ $row->no_telepon ?: '-' }}</td>
+                                <td class="px-4 py-3 text-center text-sm">
+                                    <span class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full {{ $rk['class'] }}">
+                                        {{ $rk['emoji'] }} {{ $rk['label'] }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 text-center text-sm">
+                                    <span class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full {{ $rp['class'] }}">
+                                        {{ $rp['emoji'] }} {{ $rp['label'] }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 text-center text-sm">
+                                    <span class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full {{ $rb['class'] }}">
+                                        {{ $rb['emoji'] }} {{ $rb['label'] }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 text-sm text-gray-600 max-w-xs">{{ $row->saran_masukan ?: '-' }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8" class="px-6 py-10 text-center text-gray-500">
+                                    <div class="flex flex-col items-center gap-2">
+                                        <svg class="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                        </svg>
+                                        <span>Belum ada data survey.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
 
         <!-- Pagination -->
-        <div class="flex items-center justify-between mt-4">
-            <div class="flex items-center">
-                <label class="text-sm text-gray-600 mr-2">Baris per halaman:</label>
-                <select class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                    <option>25</option>
-                    <option>50</option>
-                    <option>100</option>
-                </select>
+        @if($responses->hasPages())
+            <div class="mt-4">
+                {{ $responses->links() }}
             </div>
-            <div class="flex items-center space-x-2">
-                <button class="px-3 py-1 text-sm text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50" disabled>
-                    Previous
-                </button>
-                <div class="text-sm text-gray-500">Page 1 of 1</div>
-                <button class="px-3 py-1 text-sm text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50" disabled>
-                    Next
-                </button>
+        @else
+            <div class="flex items-center justify-between mt-4 text-sm text-gray-500">
+                <span>Menampilkan {{ $responses->count() }} dari {{ $responses->total() }} data</span>
             </div>
-        </div>
+        @endif
     </div>
 @endsection
-
-@push('scripts')
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Add any necessary JavaScript functionality here
-        });
-    </script>
-@endpush

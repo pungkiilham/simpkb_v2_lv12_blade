@@ -93,42 +93,9 @@
                                         Kendaraan</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white">
-                                <!-- Sample Queue Items with alternating colors -->
-                                <tr class="bg-blue-50 border-b-2">
-                                    <td class="px-6 py-2 text-center text-md font-medium text-gray-900">1</td>
-                                    <td class="px-6 py-2 text-center">
-                                        <span
-                                            class="px-3 py-1 text-md font-semibold rounded-full bg-yellow-100 text-yellow-800">Dalam
-                                            Proses</span>
-                                    </td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">Budi Santoso</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">B 1234 CD</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">UJI/2024/001</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">Truck</td>
-                                </tr>
-                                <tr class="bg-white border-b-2">
-                                    <td class="px-6 py-2 text-center text-md font-medium text-gray-900">2</td>
-                                    <td class="px-6 py-2 text-center">
-                                        <span
-                                            class="px-3 py-1 text-center text-md font-semibold rounded-full bg-green-100 text-green-800">Cetak
-                                            Kartu</span>
-                                    </td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">Ahmad Wijaya</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">B 5678 EF</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">UJI/2024/002</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">Bus</td>
-                                </tr>
-                                <tr class="bg-blue-50 border-b-2">
-                                    <td class="px-6 py-2 text-center text-md font-medium text-gray-900">3</td>
-                                    <td class="px-6 py-2 text-center">
-                                        <span
-                                            class="px-3 py-1 text-center text-md font-semibold rounded-full text-gray-900">Tunggu</span>
-                                    </td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">Siti Rahayu</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">B 9012 GH</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">UJI/2024/003</td>
-                                    <td class="px-6 py-2 text-center text-md text-gray-900">Truck</td>
+                            <tbody id="antrian-tbody" class="bg-white">
+                                <tr>
+                                    <td colspan="6" class="px-6 py-8 text-center text-gray-400">Memuat data...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -137,6 +104,54 @@
             </div>
         </div>
     </div>
+
+    <script>
+        const API_URL = '{{ route("antrian.today") }}';
+
+        function statusBadge(status) {
+            const map = {
+                'Dalam Proses': 'px-3 py-1 text-md font-semibold rounded-full bg-yellow-100 text-yellow-800',
+                'Cetak Kartu':  'px-3 py-1 text-center text-md font-semibold rounded-full bg-green-100 text-green-800',
+                'Tunggu':       'px-3 py-1 text-center text-md font-semibold rounded-full text-gray-900',
+            };
+            const cls = map[status] ?? 'px-3 py-1 text-md font-semibold rounded-full bg-gray-100 text-gray-700';
+            return `<span class="${cls}">${status}</span>`;
+        }
+
+        function renderRows(data) {
+            if (!data || data.length === 0) {
+                return `<tr><td colspan="6" class="px-6 py-8 text-center text-gray-400">Belum ada data pengujian hari ini.</td></tr>`;
+            }
+            return data.map((row, idx) => {
+                const bgClass = idx % 2 === 0 ? 'bg-blue-50' : 'bg-white';
+                return `<tr class="${bgClass} border-b-2">
+                    <td class="px-6 py-2 text-center text-md font-medium text-gray-900">${row.no}</td>
+                    <td class="px-6 py-2 text-center">${statusBadge(row.status)}</td>
+                    <td class="px-6 py-2 text-center text-md text-gray-900">${row.nama_pemilik}</td>
+                    <td class="px-6 py-2 text-center text-md text-gray-900">${row.nomor_kendaraan}</td>
+                    <td class="px-6 py-2 text-center text-md text-gray-900">${row.nomor_uji}</td>
+                    <td class="px-6 py-2 text-center text-md text-gray-900">${row.jenis_kendaraan}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function fetchAntrian() {
+            fetch(API_URL)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('antrian-tbody').innerHTML = renderRows(data);
+                })
+                .catch(() => {
+                    // Silently fail on network errors — keep existing rows visible
+                });
+        }
+
+        // Initial load
+        fetchAntrian();
+
+        // Refresh every 10 seconds (table only)
+        setInterval(fetchAntrian, 10000);
+    </script>
 </body>
 
 </html>

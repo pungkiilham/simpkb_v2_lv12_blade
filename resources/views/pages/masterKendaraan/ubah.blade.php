@@ -75,4 +75,55 @@
             </form>
         </div>
     </div>
+
+    @push('scripts')
+    <script>
+        $(document).ready(function() {
+            // Initialize Select2 untuk semua dropdown dengan class select2
+            $('.select2').select2({
+                placeholder: 'Pilih opsi...',
+                allowClear: true,
+                width: '100%',
+                theme: 'default'
+            });
+
+            // SweetAlert untuk success message
+            @if(session('success'))
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: '{{ session('success') }}',
+                    showConfirmButton: false,
+                    timer: 2000
+                });
+            @endif
+
+            // SweetAlert untuk error message
+            @if(session('error'))
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Oops...',
+                    text: '{{ session('error') }}',
+                    confirmButtonText: 'OK'
+                });
+            @endif
+
+            // SweetAlert untuk validation errors
+            @if($errors->any())
+                let errorList = '<ul class="text-left">';
+                @foreach($errors->all() as $error)
+                    errorList += '<li>{{ $error }}</li>';
+                @endforeach
+                errorList += '</ul>';
+                
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Validasi Gagal',
+                    html: errorList,
+                    confirmButtonText: 'OK'
+                });
+            @endif
+        });
+    </script>
+    @endpush
 @endsection

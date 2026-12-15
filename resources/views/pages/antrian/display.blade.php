@@ -43,13 +43,23 @@
                     </div>
                     <div class="p-6">
                         <div class="text-center">
-                            <p class="text-gray-600 mb-2">Nomor Antrian Saat Ini</p>
-                            <div class="text-6xl font-bold text-blue-600 mb-4" id="displayQueueA">A001</div>
-                            <div class="text-sm font-medium text-blue-600 space-y-1">
-                                <p>Uji Baru</p>
-                                <p>Uji Berkala</p>
-                                <p>Numpang Masuk</p>
-                            </div>
+                            @if($queueA)
+                                <p class="text-gray-600 mb-2">Nomor Antrian Saat Ini</p>
+                                <div class="text-6xl font-bold text-blue-600 mb-4" id="displayQueueA">
+                                    {{ $queueA->queue_number }}
+                                </div>
+                                <div class="text-sm font-medium text-blue-600 space-y-1">
+                                    <p>Uji Baru</p>
+                                    <p>Uji Berkala</p>
+                                    <p>Numpang Masuk</p>
+                                </div>
+                            @else
+                                <div class="py-8">
+                                    <i class="fas fa-clock text-gray-400 text-4xl mb-4"></i>
+                                    <p class="text-2xl font-semibold text-gray-500 mb-2">Tidak Ada Antrian</p>
+                                    <p class="text-gray-400">Belum ada pendaftaran hari ini</p>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -61,113 +71,175 @@
                     </div>
                     <div class="p-6">
                         <div class="text-center">
-                            <p class="text-gray-600 mb-2">Nomor Antrian Saat Ini</p>
-                            <div class="text-6xl font-bold text-green-600 mb-4" id="displayQueueB">B001</div>
-                            <div class="text-sm font-medium text-green-600 space-y-1">
-                                <p>Numpang Keluar</p>
-                                <p>Mutasi</p>
-                                <p>Cetak Ulang</p>
-                                <p>Layanan Lainnya</p>
-                            </div>
+                            @if($queueB)
+                                <p class="text-gray-600 mb-2">Nomor Antrian Saat Ini</p>
+                                <div class="text-6xl font-bold text-green-600 mb-4" id="displayQueueB">
+                                    {{ $queueB->queue_number }}
+                                </div>
+                                <div class="text-sm font-medium text-green-600 space-y-1">
+                                    <p>Numpang Keluar</p>
+                                    <p>Mutasi</p>
+                                    <p>Cetak Ulang</p>
+                                    <p>Layanan Lainnya</p>
+                                </div>
+                            @else
+                                <div class="py-8">
+                                    <i class="fas fa-clock text-gray-400 text-4xl mb-4"></i>
+                                    <p class="text-2xl font-semibold text-gray-500 mb-2">Tidak Ada Antrian</p>
+                                    <p class="text-gray-400">Belum ada pendaftaran hari ini</p>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Call Popup Dialog -->
-        <div id="callDialog" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
-            <div class="bg-white rounded-xl shadow-2xl p-8 max-w-2xl w-full mx-4 transform scale-95 transition-all">
-                <div class="text-center">
-                    <img src="{{ asset('assets/logodishub.png') }}" alt="DISHUB Logo" class="h-24 mx-auto mb-4">
-                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Nomor Antrian</h2>
-                    <div id="callNumber" class="text-8xl font-bold text-blue-600 my-8">A001</div>
-                    <p id="callService" class="text-2xl text-gray-600 mb-4">Uji Berkala</p>
-                    <p class="text-xl font-semibold text-gray-800">Silahkan menuju loket pelayanan</p>
-                </div>
+    <!-- Test Buttons - Only show if there are queues -->
+    @if($queueA || $queueB)
+        <div class="fixed bottom-4 right-4 space-y-2">
+            <div class="flex space-x-4">
+                @if($queueA)
+                    <button onclick="testQueue('A')"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        Test Queue A
+                    </button>
+                @endif
+                @if($queueB)
+                    <button onclick="testQueue('B')"
+                        class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                        Test Queue B
+                    </button>
+                @endif
+            </div>
+            <!-- Voice Test Button -->
+            <div class="flex justify-center">
+                <button onclick="testVoiceAnnouncement()"
+                    class="bg-purple-600 text-white px-3 py-1 rounded text-sm hover:bg-purple-700 transition-colors">
+                    🔊 Test Voice
+                </button>
             </div>
         </div>
-    </div>
-
-    <!-- Test Buttons -->
-    <div class="fixed bottom-4 right-4 space-x-4 flex">
-        <button onclick="showCallDialog('A001', 'Uji Berkala', 'A')"
-            class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-            Test Queue A
-        </button>
-        <button onclick="showCallDialog('B001', 'Numpang Keluar', 'B')"
-            class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
-            Test Queue B
-        </button>
-    </div>
-
+    @endif
     <script>
-        // Update date and time
-        function updateDateTime() {
-            const now = new Date();
-            const timeOptions = {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false
-            };
-            const dateOptions = {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            };
+        console.log('Queue Display Initialized');
 
-            document.getElementById('currentTime').textContent = now.toLocaleTimeString('id-ID', timeOptions);
-            document.getElementById('currentDate').textContent = now.toLocaleDateString('id-ID', dateOptions);
+        // Refresh queue data every 5 seconds
+        setInterval(async function () {
+            try {
+                const response = await fetch('/api/queue/current');
+                const data = await response.json();
+
+                if (data.queueA) {
+                    const elementA = document.getElementById('displayQueueA');
+                    if (elementA) elementA.textContent = data.queueA;
+                }
+
+                if (data.queueB) {
+                    const elementB = document.getElementById('displayQueueB');
+                    if (elementB) elementB.textContent = data.queueB;
+                }
+
+                console.log('Queue data refreshed:', data);
+            } catch (error) {
+                console.error('Error refreshing queue data:', error);
+            }
+        }, 5000);
+
+        // Function to test queue
+        async function testQueue(type) {
+            try {
+                const response = await fetch(`/api/queue/test/${type}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Announce with voice
+                    announceQueue(data.queue_number, data.service, data.type);
+
+                    // Show popup
+                    const color = type === 'A' ? '#2563eb' : '#059669';
+
+                    Swal.fire({
+                        title: 'Nomor Antrian',
+                        html: `
+                            <div class="text-center">
+                                <div class="text-6xl font-bold my-4" style="color: ${color}">${data.queue_number}</div>
+                                <p class="text-xl text-gray-600 mb-2">${data.service}</p>
+                                <p class="text-lg font-semibold text-gray-800">Silahkan menuju loket pelayanan</p>
+                            </div>
+                        `,
+                        showConfirmButton: false,
+                        timer: 5000,
+                        timerProgressBar: true,
+                        width: '28rem'
+                    });
+
+                    // Refresh after 1 second
+                    setTimeout(() => window.location.reload(), 1000);
+                } else {
+                    Swal.fire({
+                        title: 'Tidak Ada Antrian',
+                        text: data.message,
+                        icon: 'warning',
+                        confirmButtonText: 'OK'
+                    });
+                }
+            } catch (error) {
+                console.error('Error calling queue:', error);
+                Swal.fire({
+                    title: 'Error',
+                    text: 'Terjadi kesalahan saat memanggil antrian',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+            }
         }
 
-        setInterval(updateDateTime, 1000);
-        updateDateTime();
+        // Function to announce with voice
+        function announceQueue(queueNumber, service, type) {
+            if ('speechSynthesis' in window) {
+                try {
+                    const queueLetter = queueNumber.charAt(0);
+                    const queueNumbers = queueNumber.slice(1);
+                    const announcement = `Nomor antrian ${queueLetter} ${queueNumbers}. ${service}. Silahkan menuju loket pelayanan.`;
 
-        // Function to show call dialog
-        // Updated showCallDialog function
-        function showCallDialog(queueNumber, service, type) {
-            const color = type === 'A' ? '#2563eb' : '#059669'; // blue-600 or green-600
+                    const utterance = new SpeechSynthesisUtterance(announcement);
+                    utterance.lang = 'id-ID';
+                    utterance.rate = 0.8;
+                    utterance.volume = 0.9;
 
-            // Play notification sound
-            const audio = new Audio('/assets/notification.mp3');
-            audio.play();
+                    speechSynthesis.cancel();
+                    speechSynthesis.speak(utterance);
 
+                    console.log('Voice announcement:', announcement);
+                } catch (error) {
+                    console.error('Voice error:', error);
+                }
+            }
+        }
+
+        // Test voice function
+        function testVoiceAnnouncement() {
             Swal.fire({
-                title: '<div class="text-center"><class="h-24 mx-auto mb-4"><h2 class="text-3xl font-bold text-gray-800">Nomor Antrian</h2></div>',
-                html: `
-                    <div class="text-center">
-                        <div class="text-8xl font-bold my-8" style="color: ${color}">${queueNumber}</div>
-
-                        <p class="text-xl font-semibold text-gray-800">Silahkan menuju loket pelayanan</p>
-                    </div>
-                `,
-                showConfirmButton: false,
-                timer: 5000,
-                timerProgressBar: true,
-                customClass: {
-                    popup: 'rounded-xl shadow-2xl',
-                    title: 'border-b pb-4',
-                },
-                width: '32rem',
-                padding: '2rem',
-                background: '#ffffff',
-                allowOutsideClick: false,
-                allowEscapeKey: false,
-                allowEnterKey: false
+                title: 'Test Voice',
+                text: 'Testing voice announcement...',
+                icon: 'info',
+                timer: 2000,
+                showConfirmButton: false
             });
 
-            // Update queue display
-            const display = document.getElementById(`displayQueue${type}`);
-            display.textContent = queueNumber;
+            announceQueue('A001', 'Uji Berkala', 'A');
         }
 
-        // Function to update queue display
-        function updateQueue(type, number) {
-            const display = document.getElementById(`displayQueue${type}`);
-            display.textContent = number;
-        }
+        console.log('All functions loaded successfully');
     </script>
 </body>
 
