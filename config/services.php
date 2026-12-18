@@ -45,4 +45,11 @@ return [
         'timeout' => env('DISHUB_API_TIMEOUT', 30),
     ],
 
+    // P0 fix 15-12-2026: Kemenhub middle API (rekom) — was hardcoded in RekomController
+    'kemenhub' => [
+        'url' => env('KEMENHUB_MIDDLE_URL', 'https://ujiberkala-middle.kemenhub.go.id/api/v1/global'),
+        'token' => env('KEMENHUB_API_TOKEN'),
+        'timeout' => env('KEMENHUB_API_TIMEOUT', 30),
+    ],
+
 ];

@@ -11,7 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // P0 fix 15-12-2026: server-side menu privilege enforcement
+        $middleware->alias([
+            'menuPrivilege' => \App\Http\Middleware\EnsureMenuPrivilege::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

@@ -11,7 +11,7 @@ class SpesifikasiKendaraan extends Model
     protected $table = 'spesifikasi_kendaraans';
     protected $primaryKey = 'id';
     public $timestamps = false;
-    protected $guarded = [];
+    protected $guarded = ['id']; // P0 fix 15-12-2026: was [] (mass-assignment risk)
 
     public function jenis_bahan_bakars()
     {

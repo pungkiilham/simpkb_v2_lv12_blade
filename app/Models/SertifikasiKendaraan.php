@@ -11,5 +11,5 @@ class SertifikasiKendaraan extends Model
     protected $table = 'sertifikasi_kendaraans';
     protected $primaryKey = 'id';
     public $timestamps = false;
-    protected $guarded = [];
+    protected $guarded = ['id']; // P0 fix 15-12-2026: was [] (mass-assignment risk)
 }

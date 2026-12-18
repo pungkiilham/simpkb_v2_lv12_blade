@@ -16,9 +16,21 @@ class RekomController extends Controller
      * Endpoint & token kementrian di-hardcode sesuai permintaan.
      * Hanya nouji & area_code_tujuan yang dinamis dari data kendaraan.
      */
-    private const KEMENHUB_GLOBAL_ENDPOINT = 'https://ujiberkala-middle.kemenhub.go.id/api/v1/global';
+    /**
+     * P0 fix 15-12-2026: endpoint & token moved from hardcoded consts to
+     * config/services.php (.env KEMENHUB_MIDDLE_URL / KEMENHUB_API_TOKEN).
+     */
+    private function kemenhubEndpoint(): string
+    {
+        return (string) config('services.kemenhub.url');
+    }
 
-    private const KEMENHUB_API_TOKEN = 'eyJpdiI6IjBsa2VTQjc0V2VrdVBMWmp1Tk8zd3c9PSIsInZhbHVlIjoid29LUTNjU0ZEbGFmejloeU1VK2cyNk9jeUxmNURlMHJaaTJ3Yi9OYStJZDE3N2xqTTlSbmowYjUrWThGdmVGeUVsbTF2M3pWVE85RXB2REZxajRCSW0wQnZSYmN4UUk3ME4vMDJPaGNlcy91dU1KUnRaaDUya0ttR01zSGhGQ0ciLCJtYWMiOiIxNTcyMWJiOTE1NzViYWJhZGI3MmEwNTcwM2JlZTllOTc0MDg0ZjYzYTE5M2EwOTY5NDU4ZmZhYmFhYjgyYWExIn0=';
+    private function kemenhubToken(): ?string
+    {
+        $token = (string) config('services.kemenhub.token');
+        return $token !== '' ? $token : null;
+    }
+
     public function index(Request $request)
     {
         $group = Constant::REKOM;
@@ -98,9 +110,16 @@ class RekomController extends Controller
             return response()->json(['success' => false, 'message' => 'Area tujuan kendaraan tidak tersedia.'], 422);
         }
 
-        $globalEndpoint = self::KEMENHUB_GLOBAL_ENDPOINT;
+        $token = $this->kemenhubToken();
+        if ($token === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Token Kemenhub belum dikonfigur di server (.env KEMENHUB_API_TOKEN).',
+            ], 500);
+        }
+        $globalEndpoint = $this->kemenhubEndpoint();
         $payload = [
-            'token' => self::KEMENHUB_API_TOKEN,
+            'token' => $token,
             'prefix' => 'lastexam',
             'param' => [
                 'nouji' => $kendaraan->nomor_uji,
@@ -194,9 +213,16 @@ class RekomController extends Controller
             return response()->json(['success' => false, 'message' => 'Data kendaraan tidak ditemukan.'], 422);
         }
 
-        $globalEndpoint = self::KEMENHUB_GLOBAL_ENDPOINT;
+        $token = $this->kemenhubToken();
+        if ($token === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Token Kemenhub belum dikonfigur di server (.env KEMENHUB_API_TOKEN).',
+            ], 500);
+        }
+        $globalEndpoint = $this->kemenhubEndpoint();
         $payload = [
-            'token' => self::KEMENHUB_API_TOKEN,
+            'token' => $token,
             'prefix' => 'insertexam',
             'param' => [
                 'nouji' => $kendaraan->nomor_uji,
@@ -297,11 +323,11 @@ class RekomController extends Controller
             'endpoint' => $url,
             'prefix' => $payload['prefix'] ?? null,
             'param' => $payload['param'] ?? null,
-            'payload' => $payload,
         ]);
 
         try {
-            $response = Http::timeout(30)
+            // P0 fix 15-12-2026: timeout from config; log redacted (no token/payload in logs)
+            $response = Http::timeout((int) config('services.kemenhub.timeout', 30))
                 ->withHeaders([
                     'Content-Type' => 'application/json',
                     'Accept' => 'application/json',

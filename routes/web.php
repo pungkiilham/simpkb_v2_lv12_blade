@@ -23,7 +23,8 @@ Route::get('/', function () {
     return view('home');
 });
 
-Route::group(['middleware' => ['guest']], function () {
+// P0 fix 15-12-2026: brute-force protection for login
+Route::group(['middleware' => ['guest', 'throttle:10,1']], function () {
     Route::get('/login', [AuthController::class, 'index'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 });
@@ -88,6 +89,9 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/pengujian/{pengujian}/edit', [PengujianController::class, 'edit'])->name('pengujian.edit');
     // Show pengujian (view-only)
     Route::get('/pengujian/{pengujian}', [PengujianController::class, 'show'])->name('pengujian.show');
+    // P0 fix 15-12-2026: server-side privilege gate for pengujian mutations
+    // (was UI-only gating; any authenticated user could POST via curl)
+    Route::group(['middleware' => ['menuPrivilege:12,edit']], function () {
     // Store pengujian photos
     Route::post('/pengujian/{pengujian}/foto', [PengujianController::class, 'store_foto_kendaraan'])->name('pengujian.foto.store');
     // Store uji emisi results
@@ -106,8 +110,11 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('/pengujian/{pengujian}/prauji', [PengujianController::class, 'store_pra_uji'])->name('pengujian.prauji.store');
     // Verify pengujian
     Route::post('/pengujian/{pengujian}/verifikasi', [PengujianController::class, 'verifikasi'])->name('pengujian.verifikasi');
+    });
     // Export BAP (surat keterangan tidak lulus) as PDF
     Route::get('/pengujian/{pengujian}/export-bap', [PengujianController::class, 'export_bap'])->name('pengujian.exportBap');
+    // P0 fix 15-12-2026: mutations gated server-side
+    Route::group(['middleware' => ['menuPrivilege:12,edit']], function () {
     // Sync pengujian to external system
     Route::post('/pengujian/sync', [PengujianController::class, 'sync'])->name('pengujian.sync');
     // Cancel sync pengujian (reset verification)
@@ -117,6 +124,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('/pengujian/approval/initialize', [PengujianController::class, 'initializeApproval'])->name('pengujian.approval.initialize');
     Route::post('/pengujian/approval/update', [PengujianController::class, 'updatePengujiApproval'])->name('pengujian.approval.update');
     Route::post('/pengujian/approval/refresh', [PengujianController::class, 'refreshPengujiApproval'])->name('pengujian.approval.refresh');
+    });
     Route::get('/pengujian/{id}/approval/status', [PengujianController::class, 'getApprovalStatus'])->name('pengujian.approval.status');
 
     Route::get('/pengujianlulus', function () {
@@ -138,8 +146,11 @@ Route::group(['middleware' => ['auth']], function () {
 
     Route::get('/listrekom', [RekomController::class, 'index'])->name('listrekom');
     Route::get('/listrekom/{pengujian}/preview', [RekomController::class, 'preview'])->name('listrekom.preview');
-    Route::patch('/listrekom/{pengujian}/lookup', [RekomController::class, 'lookup'])->name('listrekom.lookup');
-    Route::patch('/listrekom/{pengujian}/proses', [RekomController::class, 'proses'])->name('listrekom.proses');
+    // P0 fix 15-12-2026: rekom lookup/proses gated server-side (was UI-only)
+    Route::group(['middleware' => ['menuPrivilege:15,edit']], function () {
+        Route::patch('/listrekom/{pengujian}/lookup', [RekomController::class, 'lookup'])->name('listrekom.lookup');
+        Route::patch('/listrekom/{pengujian}/proses', [RekomController::class, 'proses'])->name('listrekom.proses');
+    });
 
     Route::get('/listcetakulang', [CetakUlangController::class, 'index'])->name('listcetakulang');
     Route::get('/cetakulang/{pengujian}/edit', [CetakUlangController::class, 'edit'])->name('cetakulang.edit');
@@ -239,51 +250,39 @@ Route::get('/laporanikm', [SurveyController::class, 'laporanIkm'])->name('lapora
 Route::get('/logaktivitas', [LogAktivitasController::class, 'index'])->name('logaktivitas');
 
 
-//pengaturan (temporary outside auth middleware for testing)
-// User management routes
-Route::resource('pengaturanuser', UserController::class);
-Route::patch('/pengaturanuser/{pengaturanuser}/toggle-status', [UserController::class, 'toggleStatus'])->name('pengaturanuser.toggle-status');
-
-// Role management routes
-Route::resource('pengaturanrole', RoleController::class);
-Route::patch('/pengaturanrole/{pengaturanrole}/toggle-status', [RoleController::class, 'toggleStatus'])->name('pengaturanrole.toggle-status');
-
-// Vendor setting routes
-Route::get('/pengaturanvendor', [VendorSettingController::class, 'index'])->name('pengaturanvendor');
-Route::post('/pengaturanvendor', [VendorSettingController::class, 'store'])->name('pengaturanvendor.store');
-Route::post('/pengaturanvendor/test-connections', [VendorSettingController::class, 'testConnections'])->name('pengaturanvendor.testConnections');
-Route::post('/pengaturanvendor/sync-brands', [VendorSettingController::class, 'syncBrands'])->name('pengaturanvendor.syncBrands');
-Route::post('/pengaturanvendor/sync-types', [VendorSettingController::class, 'syncTypes'])->name('pengaturanvendor.syncTypes');
-Route::post('/pengaturanvendor/sync-variantypes', [VendorSettingController::class, 'syncVarianTypes'])->name('pengaturanvendor.syncVarianTypes');
-Route::post('/pengaturanvendor/sync-variandata', [VendorSettingController::class, 'syncVarianData'])->name('pengaturanvendor.syncVarianData');
-Route::post('/pengaturanvendor/sync-fuels', [VendorSettingController::class, 'syncFuels'])->name('pengaturanvendor.syncFuels');
-Route::post('/pengaturanvendor/sync-kelasjalan', [VendorSettingController::class, 'syncKelasJalan'])->name('pengaturanvendor.syncKelasJalan');
-Route::post('/pengaturanvendor/sync-area', [VendorSettingController::class, 'syncArea'])->name('pengaturanvendor.syncArea');
-Route::post('/pengaturanvendor/sync-pegawai', [VendorSettingController::class, 'syncPegawai'])->name('pengaturanvendor.syncPegawai');
-Route::post('/pengaturanvendor/sync-subvehicletype', [VendorSettingController::class, 'syncSubVehicleType'])->name('pengaturanvendor.syncSubVehicleType');
-Route::post('/pengaturanvendor/sync-statuspenerbitan', [VendorSettingController::class, 'syncStatusPenerbitan'])->name('pengaturanvendor.syncStatusPenerbitan');
-Route::post('/pengaturanvendor/sync-all-tables', [VendorSettingController::class, 'syncAllTables'])->name('pengaturanvendor.syncAllTables');
-Route::get('/pengaturanvendor/last-syncs', [VendorSettingController::class, 'getLastSyncs'])->name('pengaturanvendor.getLastSyncs');
-Route::get('/debug-edit/{id}', function ($id) {
-    return response()->json([
-        'user_id' => $id,
-        'user_exists' => App\Models\User::find($id) ? 'yes' : 'no',
-        'roles_count' => App\Models\Role::count(),
-        'jabatans_count' => App\Models\Jabatan::count(),
-        'view_exists' => view()->exists('pages.pengaturanuser.edit') ? 'yes' : 'no'
-    ]);
+// P0 fix 15-12-2026: these blocks were shipped OUTSIDE the auth middleware
+// ("temporary outside auth middleware for testing") and exposed user/role
+// management + vendor syncs to the internet. Now gated by auth + menu privilege.
+Route::group(['middleware' => ['auth', 'menuPrivilege:29,edit']], function () {
+    // User management routes
+    Route::resource('pengaturanuser', UserController::class);
+    Route::patch('/pengaturanuser/{pengaturanuser}/toggle-status', [UserController::class, 'toggleStatus'])->name('pengaturanuser.toggle-status');
 });
 
-// Test route for debugging edit issue (temporary)
-Route::get('/test-edit/{id}', function ($id) {
-    try {
-        $user = App\Models\User::findOrFail($id);
-        $roles = App\Models\Role::orderBy('name')->get();
-        $jabatans = App\Models\Jabatan::orderBy('name')->get();
-
-        return view('pages.pengaturanuser.edit', compact('user', 'roles', 'jabatans'));
-    } catch (\Exception $e) {
-        return response()->json(['error' => $e->getMessage()], 500);
-    }
+Route::group(['middleware' => ['auth', 'menuPrivilege:30,edit']], function () {
+    // Role management routes
+    Route::resource('pengaturanrole', RoleController::class);
+    Route::patch('/pengaturanrole/{pengaturanrole}/toggle-status', [RoleController::class, 'toggleStatus'])->name('pengaturanrole.toggle-status');
 });
+
+Route::group(['middleware' => ['auth', 'menuPrivilege:31,edit']], function () {
+    // Vendor setting routes
+    Route::get('/pengaturanvendor', [VendorSettingController::class, 'index'])->name('pengaturanvendor');
+    Route::post('/pengaturanvendor', [VendorSettingController::class, 'store'])->name('pengaturanvendor.store');
+    Route::post('/pengaturanvendor/test-connections', [VendorSettingController::class, 'testConnections'])->name('pengaturanvendor.testConnections');
+    Route::post('/pengaturanvendor/sync-brands', [VendorSettingController::class, 'syncBrands'])->name('pengaturanvendor.syncBrands');
+    Route::post('/pengaturanvendor/sync-types', [VendorSettingController::class, 'syncTypes'])->name('pengaturanvendor.syncTypes');
+    Route::post('/pengaturanvendor/sync-variantypes', [VendorSettingController::class, 'syncVarianTypes'])->name('pengaturanvendor.syncVarianTypes');
+    Route::post('/pengaturanvendor/sync-variandata', [VendorSettingController::class, 'syncVarianData'])->name('pengaturanvendor.syncVarianData');
+    Route::post('/pengaturanvendor/sync-fuels', [VendorSettingController::class, 'syncFuels'])->name('pengaturanvendor.syncFuels');
+    Route::post('/pengaturanvendor/sync-kelasjalan', [VendorSettingController::class, 'syncKelasJalan'])->name('pengaturanvendor.syncKelasJalan');
+    Route::post('/pengaturanvendor/sync-area', [VendorSettingController::class, 'syncArea'])->name('pengaturanvendor.syncArea');
+    Route::post('/pengaturanvendor/sync-pegawai', [VendorSettingController::class, 'syncPegawai'])->name('pengaturanvendor.syncPegawai');
+    Route::post('/pengaturanvendor/sync-subvehicletype', [VendorSettingController::class, 'syncSubVehicleType'])->name('pengaturanvendor.syncSubVehicleType');
+    Route::post('/pengaturanvendor/sync-statuspenerbitan', [VendorSettingController::class, 'syncStatusPenerbitan'])->name('pengaturanvendor.syncStatusPenerbitan');
+    Route::post('/pengaturanvendor/sync-all-tables', [VendorSettingController::class, 'syncAllTables'])->name('pengaturanvendor.syncAllTables');
+    Route::get('/pengaturanvendor/last-syncs', [VendorSettingController::class, 'getLastSyncs'])->name('pengaturanvendor.getLastSyncs');
+});
+
+// P0 fix 15-12-2026: /debug-edit and /test-edit removed (unauthenticated info leak)
 

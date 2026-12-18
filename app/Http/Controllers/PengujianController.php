@@ -295,13 +295,40 @@ class PengujianController extends Controller
         $uploadPath = "pengujian_photos/{$id}";
         $stored = [];
 
+        // Kebijakan owner 18 Des 2026: foto upload WAJIB dikompres + resize (sisi terpanjang
+        // <= 300px, ImageCompressor) sebelum disimpan. HEIC/HEIF tidak bisa di-encode ulang
+        // oleh GD di server -> simpan file asli + catat di log.
         foreach (['foto_depan', 'foto_belakang', 'foto_kiri', 'foto_kanan'] as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-                $ext = $file->getClientOriginalExtension();
+                $origSize = $file->getSize();
+                $tmp = $file->getRealPath();
+                $norm = \App\Support\ImageCompressor::normalizeForUpload($tmp, $file->getMimeType());
+
+                if ($norm !== null) {
+                    $ext = $norm['ext'];
+                    $contents = $norm['contents'];
+                } else {
+                    $ext = strtolower($file->getClientOriginalExtension()) ?: 'bin';
+                    $contents = (string) file_get_contents($tmp);
+                    \Log::info('Foto upload: format tidak bisa dikompres GD, simpan apa adanya', [
+                        'field' => $field,
+                        'mime' => $file->getMimeType(),
+                        'pengujian_id' => $id,
+                    ]);
+                }
+
                 $filename = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '-' . time() . '.' . $ext;
-                $path = $file->storeAs($uploadPath, $filename, 'public');
-                $stored[$field] = 'storage/' . $path;
+                \Storage::disk('public')->put($uploadPath . '/' . $filename, $contents);
+                $stored[$field] = 'storage/' . $uploadPath . '/' . $filename;
+
+                \Log::info('Foto upload tersimpan', [
+                    'field' => $field,
+                    'pengujian_id' => $id,
+                    'orig_bytes' => $origSize,
+                    'saved_bytes' => strlen($contents),
+                    'resized' => $norm['resized'] ?? false,
+                ]);
             }
         }
 
@@ -780,20 +807,9 @@ class PengujianController extends Controller
                         \Log::warning('DataPengujian class not found for put operation');
                     }
 
-                    if (class_exists('\App\Models\FotoMentah')) {
-                        try {
-                            \Log::info('Calling FotoMentah::put');
-                            \App\Models\FotoMentah::put($data);
-                            \Log::info('FotoMentah::put completed successfully');
-                        } catch (\Exception $e) {
-                            \Log::error('Error in FotoMentah::put', [
-                                'error' => $e->getMessage(),
-                                'trace' => $e->getTraceAsString()
-                            ]);
-                        }
-                    } else {
-                        \Log::warning('FotoMentah class not found for put operation');
-                    }
+                    // fotomentah (BLOB utk BLUE) diisi oleh SyncFotoMentahJob setelah commit —
+                    // Opsi A (18 Des 2026). Panggilan inline dihapus karena SELECT nouji tanpa
+                    // index memakan 45-82 detik di dalam request verifikasi.
                 } else {
                     \Log::info('Creating new DataPengujian record (data_pengujian_idx is empty)');
 
@@ -803,20 +819,8 @@ class PengujianController extends Controller
                     $data->pendaftarans = $data->pendaftaran;
 
                     // Create new external data entries
-                    if (class_exists('\App\Models\FotoMentah')) {
-                        try {
-                            \Log::info('Calling FotoMentah::store');
-                            \App\Models\FotoMentah::store($data);
-                            \Log::info('FotoMentah::store completed successfully');
-                        } catch (\Exception $e) {
-                            \Log::error('Error in FotoMentah::store', [
-                                'error' => $e->getMessage(),
-                                'trace' => $e->getTraceAsString()
-                            ]);
-                        }
-                    } else {
-                        \Log::warning('FotoMentah class not found for store operation');
-                    }
+                    // fotomentah diisi background oleh SyncFotoMentahJob setelah commit —
+                    // Opsi A (18 Des 2026), lihat catatan di cabang put() di atas.
 
                     // Prepare data untuk DataPengujian model (it expects kendaraans and pendaftarans properties)
                     $data->kendaraans = $data->kendaraan;
@@ -939,6 +943,16 @@ class PengujianController extends Controller
             $final_pengujian->save();
 
             DB::commit();
+
+            // Opsi A (18 Des 2026): pengisian fotomentah (BLOB utk BLUE) lewat background,
+            // bukan di dalam request. Hanya utk hasil LULUS (sama seperti perilaku lama).
+            if ($data->hasil_pengujian == 2) {
+                try {
+                    \App\Jobs\SyncFotoMentahJob::dispatch($data->id)->onQueue('syncfoto');
+                } catch (\Throwable $e) {
+                    \Log::warning('Gagal dispatch SyncFotoMentahJob: ' . $e->getMessage());
+                }
+            }
 
             $message = $data->hasil_pengujian == 2
                 ? 'Verifikasi berhasil - Pengujian LULUS'
@@ -1222,23 +1236,16 @@ class PengujianController extends Controller
                 }
             }
 
-            // Sync FotoMentah if the class exists
-            if (class_exists('\App\Models\FotoMentah')) {
-                try {
-                    \Log::info('Calling FotoMentah::put in sync');
-                    \App\Models\FotoMentah::put($data);
-                    \Log::info('FotoMentah::put completed successfully in sync');
-                } catch (\Exception $e) {
-                    \Log::warning('Gagal sync FotoMentah: ' . $e->getMessage(), [
-                        'error' => $e->getMessage(),
-                        'trace' => $e->getTraceAsString()
-                    ]);
-                }
-            } else {
-                \Log::warning('FotoMentah class not found during sync');
-            }
+            // fotomentah diisi background oleh SyncFotoMentahJob setelah commit —
+            // Opsi A (18 Des 2026); tidak lagi di-inline di dalam request sync.
 
             DB::commit();
+
+            try {
+                \App\Jobs\SyncFotoMentahJob::dispatch($data->id)->onQueue('syncfoto');
+            } catch (\Throwable $e) {
+                \Log::warning('Gagal dispatch SyncFotoMentahJob dari sync: ' . $e->getMessage());
+            }
 
             $message = 'Sinkronisasi data pengujian berhasil diselesaikan. Data telah tersimpan ke sistem eksternal.';
             \Log::info('Sync completed successfully', [
