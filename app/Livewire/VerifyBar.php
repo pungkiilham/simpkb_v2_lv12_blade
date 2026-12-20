@@ -49,7 +49,7 @@ class VerifyBar extends Component
         $response = $controller->{$method}($request, $this->pengujian->id);
 
         $status = $response->getStatusCode();
-        $data = $response->getData();
+        $data = $response->getData(true); // paksa array (tanpa arg bisa mengembalikan stdClass)
         $this->message = is_array($data) ? ($data['message'] ?? '(tanpa pesan)') : (string) $data;
         $this->messageType = $status < 400 ? 'success' : 'error';
 
