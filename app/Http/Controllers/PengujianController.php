@@ -18,6 +18,13 @@ use Illuminate\Support\Facades\Auth;
 class PengujianController extends Controller
 {
     //
+    public function indexLivewire(Request $request)
+    {
+        // M3 (v2.1): list pengujian dirender sebagai shell Blade + island Livewire
+        // (query/filter/paginate ditangani component PengujianList).
+        return view('pages.jenisLayanan.pengujian.listLivewire');
+    }
+
     public function index(Request $request)
     {
         $group = Constant::PENGUJIAN;

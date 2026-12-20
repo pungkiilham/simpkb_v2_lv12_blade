@@ -79,7 +79,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/pendaftaran/export/all-csv', [PendaftaranController::class, 'exportAllCsv'])->name('pendaftaran.exportAllCsv');
 
     // pengujian
-    Route::get('/listpengujian', \App\Livewire\PengujianList::class)->name('listpengujian');
+    Route::get('/listpengujian', [PengujianController::class, 'indexLivewire'])->name('listpengujian');
 
     // Menu entry for pengujian -> redirect to list
     Route::get('/pengujian', function () {
