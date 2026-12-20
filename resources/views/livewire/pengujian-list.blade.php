@@ -1,4 +1,4 @@
-﻿<div class="p-3 md:p-4 max-w-full">
+<div class="p-3 md:p-4 max-w-full">
     <!-- Header Section -->
     <div class="bg-white rounded-xl shadow-lg p-3 md:p-4 mb-4">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
