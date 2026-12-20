@@ -66,22 +66,7 @@ if (!empty($pengujian->pic_verifikator)) {
                         $canCancelNow = $isVerified;
                     @endphp
 
-                    <button id="verifikasi-btn" type="button" {{ $canVerifyNow ? '' : 'disabled' }}
-                        class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white rounded-lg bg-gradient-to-r from-emerald-600 to-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:from-emerald-600 disabled:hover:to-emerald-700 {{ $canVerifyNow ? 'hover:from-emerald-700 hover:to-emerald-800' : '' }}">
-                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                        </svg>
-                        Verifikasi
-                    </button>
-
-                    <button id="batalkan-btn" type="button" {{ $canCancelNow ? '' : 'disabled' }}
-                        class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-red-600 to-red-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:from-red-600 disabled:hover:to-red-700 {{ $canCancelNow ? 'hover:from-red-700 hover:to-red-800' : '' }}">
-                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M6 18 18 6M6 6l12 12" />
-                        </svg>
-                        Batalkan
-                    </button>
+                    <livewire:verify-bar :pengujian="$pengujian" :can-verify="$canVerifyNow" :can-cancel="$canCancelNow" />
 
                     {{-- Batalkan Verifikasi Button removed - no longer needed in form --}}
                 </div>

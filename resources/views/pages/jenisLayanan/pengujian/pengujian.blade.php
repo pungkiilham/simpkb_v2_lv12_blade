@@ -81,7 +81,7 @@
             <!-- Left Column -->
             <div class="space-y-6">
                 {{-- Data kendaraan --}}
-                @include('pages.jenisLayanan.pengujian.components.foto')
+                <livewire:foto-card :pengujian="$pengujian" :is-editable="$is_editable" />
             </div>
 
             <!-- Right Column -->
