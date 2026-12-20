@@ -74,6 +74,11 @@ class PengujianList extends Component
     {
         $request = Request::create('/pengujian/sync', 'POST', ['id' => $id]);
         app(\App\Http\Controllers\PengujianController::class)->sync($request);
+        // Controller sync() memakai redirect()->back()->with(...); di dalam request
+        // Livewire helper itu tertangkap redirector Livewire dan menjadi effect
+        // navigasi penuh. Aksi ini ingin morph (pesan tampil di tabel), jadi kunci
+        // store 'redirect' dihapus sebelum dehydrate.
+        store($this)->unset('redirect');
         $err = session('error');
         $this->message = $err ?: (session('success') ?: null);
         $this->messageType = $err ? 'error' : 'success';
