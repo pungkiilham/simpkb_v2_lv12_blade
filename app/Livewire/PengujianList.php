@@ -72,13 +72,28 @@ class PengujianList extends Component
 
     public function syncRow(string $id)
     {
+        // Controller sync() memakai redirect()->back()->with(...). Di dalam request
+        // Livewire, helper redirect() di-bind ke redirector Livewire yang (a) mengantrikan
+        // effect navigasi penuh dan (b) memanggil skipRender() sehingga tanpa morph.
+        // Untuk aksi ini kita ingin flash normal + morph: kembalikan redirector asli
+        // Laravel selama pemanggilan, lalu pulihkan binding Livewire.
+        $stack = \Livewire\Features\SupportRedirects\SupportRedirects::$redirectorCacheStack;
+        $original = $stack ? end($stack) : null;
+        if ($original) {
+            if (method_exists($original, 'setSession')) {
+                $original->setSession(app('session.store'));
+            }
+            app()->instance('redirect', $original);
+        }
+
         $request = Request::create('/pengujian/sync', 'POST', ['id' => $id]);
         app(\App\Http\Controllers\PengujianController::class)->sync($request);
-        // Controller sync() memakai redirect()->back()->with(...); di dalam request
-        // Livewire helper itu tertangkap redirector Livewire dan menjadi effect
-        // navigasi penuh. Aksi ini ingin morph (pesan tampil di tabel), jadi kunci
-        // store 'redirect' dihapus sebelum dehydrate.
-        \Livewire\store($this)->unset('redirect');        $err = session('error');
+
+        if ($original) {
+            app()->forgetInstance('redirect'); // pulihkan binding Livewire (closure bind)
+        }
+
+        $err = session('error');
         $this->message = $err ?: (session('success') ?: null);
         $this->messageType = $err ? 'error' : 'success';
     }
