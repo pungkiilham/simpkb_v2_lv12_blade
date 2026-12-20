@@ -1,4 +1,4 @@
-<div class="p-3 md:p-4 max-w-full">
+﻿<div class="p-3 md:p-4 max-w-full">
     <!-- Header Section -->
     <div class="bg-white rounded-xl shadow-lg p-3 md:p-4 mb-4">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
@@ -55,12 +55,12 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <label class="text-sm text-gray-600">Tanggal:</label>
-                    <input type="date" wire:model="tanggal" value="{{ $tanggalFilter }}"
+                    <input type="date" wire:model.live="tanggal" value="{{ $tanggalFilter }}"
                         class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                 </div>
                 <div class="flex items-center gap-2">
                     <label class="text-sm text-gray-600">Layanan:</label>
-                    <select wire:model="layanan"
+                    <select wire:model.live="layanan"
                         class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                         <option value="all">Semua</option>
                         @foreach ($jenisPengujians as $jp)
@@ -70,7 +70,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <label class="text-sm text-gray-600">Status:</label>
-                    <select wire:model="status"
+                    <select wire:model.live="status"
                         class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                         <option value="all">Semua</option>
                         <option value="belum">Belum Uji</option>
@@ -210,7 +210,7 @@
         <div class="flex items-center justify-between mt-4">
             <div class="flex items-center">
                 <label class="text-sm text-gray-600 mr-2">Baris per halaman:</label>
-                <select wire:model="perPage"
+                <select wire:model.live="perPage"
                     class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     @foreach ([25, 50, 100] as $n)
                         <option value="{{ $n }}">{{ $n }}</option>
@@ -221,3 +221,4 @@
         </div>
     </div>
 </div>
+
