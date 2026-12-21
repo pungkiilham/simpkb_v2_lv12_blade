@@ -27,12 +27,12 @@
         <!-- Survey Form -->
         <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-2xl font-bold text-center text-gray-800 mb-2">Formulir IKM</h2>
-            <p class="text-center text-sm text-gray-500 mb-6">Indeks Kepuasan Masyarakat — penilaian Anda terhadap layanan kami</p>
+            <p class="text-center text-sm text-gray-500 mb-6">Indeks Kepuasan Masyarakat â€” penilaian Anda terhadap layanan kami</p>
 
             @if (!$buka)
                 <div class="mb-6 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 text-center">
-                    Formulir hanya dapat diisi pada <b>jam kerja (06.00–17.00 WIB)</b>.
-                    Silakan kembali pada jam kerja — terima kasih atas pengertiannya.
+                    Formulir hanya dapat diisi pada <b>jam kerja (06.00â€“17.00 WIB)</b>.
+                    Silakan kembali pada jam kerja â€” terima kasih atas pengertiannya.
                 </div>
             @endif
 
@@ -74,9 +74,9 @@
 
                             @if ($p->tipe === 'emoji_rating')
                                 <div class="flex justify-center gap-3 flex-wrap">
-                                    @foreach ([1 => ['😞', 'Kurang'], 2 => ['😐', 'Cukup'], 3 => ['😊', 'Baik'], 4 => ['😄', 'Sangat Baik']] as $v => [$emo, $lbl])
+                                    @foreach ([1 => ['ðŸ˜ž', 'Kurang'], 2 => ['ðŸ˜', 'Cukup'], 3 => ['ðŸ˜Š', 'Baik'], 4 => ['ðŸ˜„', 'Sangat Baik']] as $v => [$emo, $lbl])
                                         <label class="opt-label flex flex-col items-center w-24 text-center">
-                                            <input type="radio" name="jawaban.{{ $p->id }}" value="{{ $v }}" class="hidden"
+                                            <input type="radio" name="jawaban[{{ $p->id }}]" value="{{ $v }}" class="hidden"
                                                 {{ $p->wajib ? 'required' : '' }} {{ old('jawaban.' . $p->id) == $v ? 'checked' : '' }}>
                                             <div class="text-4xl mb-1">{{ $emo }}</div>
                                             <span class="text-sm text-gray-600">{{ $lbl }}</span>
@@ -88,7 +88,7 @@
                                 <div class="flex justify-center gap-3 flex-wrap">
                                     @for ($v = 1; $v <= 5; $v++)
                                         <label class="opt-label flex flex-col items-center w-16 text-center">
-                                            <input type="radio" name="jawaban.{{ $p->id }}" value="{{ $v }}" class="hidden"
+                                            <input type="radio" name="jawaban[{{ $p->id }}]" value="{{ $v }}" class="hidden"
                                                 {{ $p->wajib ? 'required' : '' }} {{ old('jawaban.' . $p->id) == $v ? 'checked' : '' }}>
                                             <div class="w-11 h-11 rounded-full border-2 border-gray-300 flex items-center justify-center text-lg font-bold text-gray-700">{{ $v }}</div>
                                         </label>
@@ -100,7 +100,7 @@
                                 <div class="space-y-2">
                                     @foreach ($p->opsi ?? [] as $i => $opsi)
                                         <label class="opt-label flex items-center gap-3">
-                                            <input type="radio" name="jawaban.{{ $p->id }}" value="{{ $i + 1 }}" class="accent-blue-600"
+                                            <input type="radio" name="jawaban[{{ $p->id }}]" value="{{ $i + 1 }}" class="accent-blue-600"
                                                 {{ $p->wajib ? 'required' : '' }} {{ old('jawaban.' . $p->id) == ($i + 1) ? 'checked' : '' }}>
                                             <span class="text-sm text-gray-700">{{ $opsi }}</span>
                                         </label>
@@ -108,12 +108,12 @@
                                 </div>
 
                             @elseif ($p->tipe === 'text')
-                                <input type="text" name="jawaban.{{ $p->id }}" maxlength="255"
+                                <input type="text" name="jawaban[{{ $p->id }}]" maxlength="255"
                                     value="{{ old('jawaban.' . $p->id) }}" {{ $p->wajib ? 'required' : '' }}
                                     class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
 
                             @else
-                                <textarea name="jawaban.{{ $p->id }}" rows="4" maxlength="2000" {{ $p->wajib ? 'required' : '' }}
+                                <textarea name="jawaban[{{ $p->id }}]" rows="4" maxlength="2000" {{ $p->wajib ? 'required' : '' }}
                                     class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                     placeholder="Tulis jawaban Anda...">{{ old('jawaban.' . $p->id) }}</textarea>
                             @endif
@@ -133,7 +133,7 @@
                             Kirim Penilaian
                         </button>
                         <p class="text-xs text-gray-400 mt-2">
-                            Batas pengiriman wajar: 3x per menit. Formulir hanya melayani jam kerja 06.00–17.00 WIB.
+                            Batas pengiriman wajar: 3x per menit. Formulir hanya melayani jam kerja 06.00â€“17.00 WIB.
                         </p>
                     </div>
                 </div>
@@ -161,7 +161,7 @@
             });
             syncOptLabels();
 
-            // Submit via fetch → notifikasi rapi + tangani 429/422
+            // Submit via fetch â†’ notifikasi rapi + tangani 429/422
             form.addEventListener('submit', async function (e) {
                 e.preventDefault();
                 if (@json(!$buka)) return; // di luar jam kerja: server juga menolak
@@ -169,7 +169,7 @@
                     Swal.fire({
                         icon: 'info',
                         title: 'Sedang diproses',
-                        text: 'Jawaban Anda akan disimpan — mohon tunggu…',
+                        text: 'Jawaban Anda akan disimpan â€” mohon tungguâ€¦',
                         timer: 1800,
                         showConfirmButton: false,
                     });
@@ -178,7 +178,7 @@
                 saving = true;
                 const teksAsli = btn.textContent;
                 btn.disabled = true;
-                btn.textContent = 'Menyimpan jawaban…';
+                btn.textContent = 'Menyimpan jawabanâ€¦';
 
                 try {
                     const res = await fetch(form.action, {
@@ -193,7 +193,7 @@
                         Swal.fire({
                             icon: 'warning',
                             title: 'Terlalu Sering Mengirim',
-                            text: 'Mohon tunggu ±1 menit sebelum mengirim ulang. Jawaban belum tersimpan.',
+                            text: 'Mohon tunggu Â±1 menit sebelum mengirim ulang. Jawaban belum tersimpan.',
                             confirmButtonColor: '#d97706',
                         });
                     } else if (data.success) {
