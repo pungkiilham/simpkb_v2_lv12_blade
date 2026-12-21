@@ -121,27 +121,26 @@
         {{-- ===== Chart tren (3 mode) + donut ===== --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5 mb-4 md:mb-6">
             <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 mb-3">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                     <h3 class="text-sm md:text-base font-semibold text-gray-800">Tren Pengujian</h3>
-                    <div class="flex flex-wrap gap-2">
-                        <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden" id="durModes">
-                            <button data-dur="14h" type="button"
-                                class="px-3 py-1.5 text-xs font-semibold transition-colors">14 Hari</button>
-                            <button data-dur="30h" type="button"
-                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">30 Hari</button>
-                            <button data-dur="6m" type="button"
-                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">6 Bulan</button>
-                            <button data-dur="12m" type="button"
-                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">12 Bulan</button>
-                        </div>
-                        <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden" id="chartModes">
-                            <button data-mode="total" type="button"
-                                class="px-3 py-1.5 text-xs font-semibold transition-colors">Total</button>
-                            <button data-mode="jenis" type="button"
-                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">Per Jenis Layanan</button>
-                            <button data-mode="hasil" type="button"
-                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">Hasil Pengujian</button>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <label class="flex items-center gap-1.5 text-xs font-semibold text-gray-500">Durasi:
+                            <select id="durSelect"
+                                class="text-xs font-medium text-gray-700 border border-gray-200 rounded-lg py-1.5 pl-2 pr-6 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+                                <option value="14h">14 Hari</option>
+                                <option value="30h">30 Hari</option>
+                                <option value="6m">6 Bulan</option>
+                                <option value="12m">12 Bulan</option>
+                            </select>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-xs font-semibold text-gray-500">Data:
+                            <select id="modeSelect"
+                                class="text-xs font-medium text-gray-700 border border-gray-200 rounded-lg py-1.5 pl-2 pr-6 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+                                <option value="total">Total</option>
+                                <option value="jenis">Per Jenis Layanan</option>
+                                <option value="hasil">Hasil Pengujian</option>
+                            </select>
+                        </label>
                     </div>
                 </div>
                 <div id="chartTren"></div>
@@ -218,30 +217,6 @@
             </div>
 
             <div class="space-y-3 md:space-y-5">
-                {{-- Antrian hari ini --}}
-                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-sm md:text-base font-semibold text-gray-800">Antrian Hari Ini</h3>
-                        <span class="text-xs text-gray-400">{{ $antrian['total'] }} tiket</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        @foreach (['A' => 'blue', 'B' => 'emerald'] as $t => $warna)
-                            <div class="rounded-lg border border-{{ $warna }}-100 bg-{{ $warna }}-50 p-3 text-center">
-                                <p class="text-xs font-semibold text-{{ $warna }}-700 uppercase tracking-wider">Antrian {{ $t }}</p>
-                                <p class="text-3xl font-bold text-{{ $warna }}-600 my-1">{{ $antrian[$t]['last'] ?? '—' }}</p>
-                                <p class="text-[11px] text-gray-500">
-                                    @if ($antrian[$t]['lastAt'])
-                                        dipanggil {{ $antrian[$t]['lastAt'] }}
-                                    @else
-                                        belum ada panggilan
-                                    @endif
-                                </p>
-                                <p class="text-[11px] font-medium text-{{ $warna }}-700 mt-1">{{ $antrian[$t]['waiting'] }} menunggu</p>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-
                 {{-- Total pelayanan --}}
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
                     <h3 class="text-sm md:text-base font-semibold text-gray-800 mb-3">Total Pelayanan</h3>
@@ -290,19 +265,11 @@
         document.addEventListener('DOMContentLoaded', function () {
             const CHARTS = @json($charts);
             const trenEl = document.querySelector('#chartTren');
+            const durSel = document.querySelector('#durSelect');
+            const modeSel = document.querySelector('#modeSelect');
             let trenChart = null;
-            let durAktif = '14h';
-            let modeAktif = 'total';
-
-            function stylingTombol() {
-                document.querySelectorAll('#durModes [data-dur], #chartModes [data-mode]').forEach(b => {
-                    const on = (b.dataset.dur && b.dataset.dur === durAktif)
-                        || (b.dataset.mode && b.dataset.mode === modeAktif);
-                    b.className = 'px-3 py-1.5 text-xs font-semibold transition-colors'
-                        + (b.previousElementSibling ? ' border-l border-gray-200' : '')
-                        + (on ? ' bg-indigo-600 text-white' : ' bg-white text-gray-600 hover:bg-gray-50');
-                });
-            }
+            let durAktif = durSel ? durSel.value : '14h';
+            let modeAktif = modeSel ? modeSel.value : 'total';
 
             function gambarTren() {
                 const semua = CHARTS[durAktif];
@@ -324,13 +291,10 @@
                 if (trenChart) { trenChart.destroy(); trenEl.innerHTML = ''; }
                 trenChart = new ApexCharts(trenEl, opts);
                 trenChart.render();
-                stylingTombol();
             }
 
-            document.querySelectorAll('#durModes [data-dur]').forEach(b =>
-                b.addEventListener('click', () => { durAktif = b.dataset.dur; gambarTren(); }));
-            document.querySelectorAll('#chartModes [data-mode]').forEach(b =>
-                b.addEventListener('click', () => { modeAktif = b.dataset.mode; gambarTren(); }));
+            if (durSel) durSel.addEventListener('change', () => { durAktif = durSel.value; gambarTren(); });
+            if (modeSel) modeSel.addEventListener('change', () => { modeAktif = modeSel.value; gambarTren(); });
             gambarTren();
 
             // Donut distribusi hasil hari ini

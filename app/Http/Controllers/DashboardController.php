@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Kendaraan;
 use App\Models\Pengujian;
-use App\Models\Queue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -191,22 +190,6 @@ class DashboardController extends Controller
         $distribusi['menunggu'] = max(0, $ujiHariIni - $distribusi['lulus']
             - $distribusi['tidakLulus'] - $distribusi['dalamProses']);
 
-        // === Antrian hari ini ===
-        $queueStat = function (string $type) use ($today) {
-            $base = Queue::where('type', $type)->whereDate('created_at', $today);
-            $called = (clone $base)->whereNotNull('called_at')->latest('called_at')->first();
-            return [
-                'last'    => $called?->queue_number,
-                'lastAt'  => $called?->called_at?->format('H:i'),
-                'waiting' => (clone $base)->where('is_active', 1)->whereNull('called_at')->count(),
-            ];
-        };
-        $antrian = [
-            'A'     => $queueStat('A'),
-            'B'     => $queueStat('B'),
-            'total' => Queue::whereDate('created_at', $today)->count(),
-        ];
-
         // === Aktivitas terbaru ===
         $recentActivities = Pengujian::with('kendaraan')
             ->orderBy('created_at', 'desc')
@@ -218,7 +201,7 @@ class DashboardController extends Controller
             'ujiHariIni', 'ujiKemarin', 'lulusHariIni', 'tidakLulusHariIni',
             'lulusBulanIni', 'tidakLulusBulanIni', 'selesaiBulanIni', 'persenLulus',
             'pelayananBulanIni', 'pelayananTahunIni',
-            'charts', 'distribusi', 'antrian', 'recentActivities'
+            'charts', 'distribusi', 'recentActivities'
         ));
     }
 }
