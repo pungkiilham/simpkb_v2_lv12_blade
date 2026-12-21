@@ -21,11 +21,13 @@ class ConsumableForm extends Component
     public string $kadaluarsa = '';
     public string $catatan = '';
 
-    public function mount(?string $consumable = null)
+    public function mount()
     {
-        $this->itemId = $consumable;
-        if ($consumable) {
-            $i = ConsumableItem::findOrFail($consumable);
+        $routeItem = request()->route('consumable');
+        $id = $this->itemId ?: ($routeItem ? $routeItem->id : null);
+        $this->itemId = $id;
+        if ($id) {
+            $i = ConsumableItem::findOrFail($id);
             $this->kode = $i->kode;
             $this->nama = $i->nama;
             $this->kategori = (string) $i->kategori;

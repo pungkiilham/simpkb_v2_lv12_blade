@@ -39,11 +39,15 @@ class AssetForm extends Component
     public $message = null;
     public $messageType = 'success';
 
-    public function mount(?string $asset = null)
+    public function mount()
     {
-        $this->assetId = $asset;
-        if ($asset) {
-            $a = Asset::findOrFail($asset);
+        // Parameter route (shell embed tidak meneruskan argumen mount): ambil dari
+        // route param sebagai fallback bila property belum ter-hydrasi.
+        $routeAsset = request()->route('asset');
+        $id = $this->assetId ?: ($routeAsset ? $routeAsset->id : null);
+        $this->assetId = $id;
+        if ($id) {
+            $a = Asset::findOrFail($id);
             $this->kode_inventaris = $a->kode_inventaris;
             $this->nama = $a->nama;
             $this->kategori = (string) $a->kategori;
