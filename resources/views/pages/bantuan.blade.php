@@ -265,8 +265,8 @@
                 <div>
                     <p class="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1">Alur kerja</p>
                     <ol class="list-decimal list-inside text-xs md:text-sm text-gray-600 space-y-1.5 leading-relaxed">
-                        <li><b>Formulir IKM</b> (<code>/ikm</code>): diakses masyarakat tanpa login — hanya pada <b>jam kerja 06.00–17.00 WIB</b>, dengan batas wajar <b>3 pengiriman per menit</b> (anti spam). Notifikasi muncul saat submit (disimpan / tunggu / di luar jam kerja).</li>
-                        <li><b>Pengaturan IKM</b>: atur pertanyaan seperti Google Form — ubah teks pertanyaan, format jawaban (emoji rating 1–4, skala angka 1–5, pilihan ganda dengan opsi sendiri, teks singkat, paragraf), wajib/opional, urutan (naik/turun), dan status aktif. Perubahan langsung terlihat di formulir publik.</li>
+                        <li><b>Formulir IKM</b> (<code>/ikm</code>): diakses masyarakat tanpa login — hanya pada <b>jam kerja 06.00–17.00 WIB</b>, dengan batas wajar <b>3 pengiriman per menit</b> (anti spam). Notifikasi muncul saat submit (disimpan / tunggu / di luar jam kerja). Penilaian emoji 5 tingkat: Sangat Kurang s.d. Sangat Baik.</li>
+                        <li><b>Pengaturan IKM</b>: atur pertanyaan seperti Google Form — ubah teks pertanyaan, format jawaban (emoji rating 1–5, skala angka 1–5, pilihan ganda dengan opsi sendiri, teks singkat, paragraf), wajib/opional, urutan (naik/turun), dan status aktif. Perubahan langsung terlihat di formulir publik.</li>
                         <li><b>Hasil IKM</b> (<code>/ikm/hasil</code>): dashboard skor kepuasan — skor keseluruhan (persen + kategori A/B/C/D), rekap per pertanyaan (rata-rata, distribusi jawaban, % skor), tren 6 bulan, saran &amp; masukan terbaru, serta daftar responden; semua bisa didates filter.</li>
                         <li>Pertanyaan yang sudah memiliki jawaban <b>tidak bisa dihapus</b> — set status <b>Nonaktif</b> agar hilang dari formulir tanpa merusak riwayat hasil.</li>
                     </ol>

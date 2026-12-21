@@ -27,12 +27,12 @@
         <!-- Survey Form -->
         <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-2xl font-bold text-center text-gray-800 mb-2">Formulir IKM</h2>
-            <p class="text-center text-sm text-gray-500 mb-6">Indeks Kepuasan Masyarakat â€” penilaian Anda terhadap layanan kami</p>
+            <p class="text-center text-sm text-gray-500 mb-6">Indeks Kepuasan Masyarakat — penilaian Anda terhadap layanan kami</p>
 
             @if (!$buka)
                 <div class="mb-6 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 text-center">
-                    Formulir hanya dapat diisi pada <b>jam kerja (06.00â€“17.00 WIB)</b>.
-                    Silakan kembali pada jam kerja â€” terima kasih atas pengertiannya.
+                    Formulir hanya dapat diisi pada <b>jam kerja (06.00–17.00 WIB)</b>.
+                    Silakan kembali pada jam kerja — terima kasih atas pengertiannya.
                 </div>
             @endif
 
@@ -73,13 +73,13 @@
                             </p>
 
                             @if ($p->tipe === 'emoji_rating')
-                                <div class="flex justify-center gap-3 flex-wrap">
-                                    @foreach ([1 => ['ðŸ˜ž', 'Kurang'], 2 => ['ðŸ˜', 'Cukup'], 3 => ['ðŸ˜Š', 'Baik'], 4 => ['ðŸ˜„', 'Sangat Baik']] as $v => [$emo, $lbl])
+                                <div class="flex justify-center gap-2 flex-wrap">
+                                    @foreach ([1 => ['😞', 'Sangat Kurang'], 2 => ['😟', 'Kurang'], 3 => ['😐', 'Cukup'], 4 => ['😊', 'Baik'], 5 => ['😄', 'Sangat Baik']] as $v => [$emo, $lbl])
                                         <label class="opt-label flex flex-col items-center w-24 text-center">
                                             <input type="radio" name="jawaban[{{ $p->id }}]" value="{{ $v }}" class="hidden"
                                                 {{ $p->wajib ? 'required' : '' }} {{ old('jawaban.' . $p->id) == $v ? 'checked' : '' }}>
                                             <div class="text-4xl mb-1">{{ $emo }}</div>
-                                            <span class="text-sm text-gray-600">{{ $lbl }}</span>
+                                            <span class="text-xs text-gray-600">{{ $lbl }}</span>
                                         </label>
                                     @endforeach
                                 </div>
@@ -126,16 +126,16 @@
                         <p class="text-center text-gray-500 py-4">Belum ada pertanyaan aktif. Hubungi admin UPT.</p>
                     @endforelse
                 </div>
-                    <!-- Submit Button -->
-                    <div class="text-center">
-                        <button type="submit" id="btnKirim" @disabled(!$buka)
-                            class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                            Kirim Penilaian
-                        </button>
-                        <p class="text-xs text-gray-400 mt-2">
-                            Batas pengiriman wajar: 3x per menit. Formulir hanya melayani jam kerja 06.00â€“17.00 WIB.
-                        </p>
-                    </div>
+
+                <!-- Submit Button -->
+                <div class="text-center">
+                    <button type="submit" id="btnKirim" @disabled(!$buka)
+                        class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        Kirim Penilaian
+                    </button>
+                    <p class="text-xs text-gray-400 mt-2">
+                        Batas pengiriman wajar: 3x per menit. Formulir hanya melayani jam kerja 06.00–17.00 WIB.
+                    </p>
                 </div>
             </form>
         </div>
@@ -161,7 +161,7 @@
             });
             syncOptLabels();
 
-            // Submit via fetch â†’ notifikasi rapi + tangani 429/422
+            // Submit via fetch → notifikasi rapi + tangani 429/422
             form.addEventListener('submit', async function (e) {
                 e.preventDefault();
                 if (@json(!$buka)) return; // di luar jam kerja: server juga menolak
@@ -169,7 +169,7 @@
                     Swal.fire({
                         icon: 'info',
                         title: 'Sedang diproses',
-                        text: 'Jawaban Anda akan disimpan â€” mohon tungguâ€¦',
+                        text: 'Jawaban Anda akan disimpan — mohon tunggu…',
                         timer: 1800,
                         showConfirmButton: false,
                     });
@@ -178,7 +178,7 @@
                 saving = true;
                 const teksAsli = btn.textContent;
                 btn.disabled = true;
-                btn.textContent = 'Menyimpan jawabanâ€¦';
+                btn.textContent = 'Menyimpan jawaban…';
 
                 try {
                     const res = await fetch(form.action, {
@@ -193,7 +193,7 @@
                         Swal.fire({
                             icon: 'warning',
                             title: 'Terlalu Sering Mengirim',
-                            text: 'Mohon tunggu Â±1 menit sebelum mengirim ulang. Jawaban belum tersimpan.',
+                            text: 'Mohon tunggu ±1 menit sebelum mengirim ulang. Jawaban belum tersimpan.',
                             confirmButtonColor: '#d97706',
                         });
                     } else if (data.success) {

@@ -35,7 +35,7 @@ class IkmPertanyaan extends Model
     public function getTipeLabelAttribute(): string
     {
         return match ($this->tipe) {
-            'emoji_rating' => 'Emoji Rating (1-4)',
+            'emoji_rating' => 'Emoji Rating (1-5)',
             'skala' => 'Skala Angka (1-5)',
             'pilihan_ganda' => 'Pilihan Ganda',
             'text' => 'Teks Singkat',
@@ -48,7 +48,9 @@ class IkmPertanyaan extends Model
     public function getMaxNilai(): int
     {
         return match ($this->tipe) {
-            'emoji_rating' => 4,
+            // 22 Des 2026: emoji rating 5 tingkat (Sangat Kurang s.d. Sangat Baik);
+            // data lama berskala 1-4 tetap valid (di bawah max baru).
+            'emoji_rating' => 5,
             'skala' => 5,
             'pilihan_ganda' => max(1, count($this->opsi ?? [])),
             default => 0,
