@@ -11,14 +11,15 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Hapus semua sesi yang tersimpan di database setiap pukul 15:00 dan 18:00 WIB
-Schedule::call(function () {
-    DB::table('sessions')->delete();
-})->dailyAt('15:00')->timezone('Asia/Jakarta')->name('clear-sessions-15:00');
-
-Schedule::call(function () {
-    DB::table('sessions')->delete();
-})->dailyAt('18:00')->timezone('Asia/Jakarta')->name('clear-sessions-18:00');
+// Auto-logout di luar jam kerja (window 17:00-06:00 WIB, promo 22 Des 2026):
+// purge semua sesi per jam. Pengganti blok purge lama dailyAt('15:00') &
+// dailyAt('18:00') — purge 15:00 malah mematikan sesi pada jam kerja.
+// Cron server memanggil command ini langsung per jam (menit-05) tanpa
+// menyalakan scheduler penuh (job WA masih ON HOLD sampai go-live).
+Schedule::command('jamkerja:purge-sesi')
+    ->hourly()
+    ->timezone('Asia/Jakarta')
+    ->name('jamkerja-purge-sesi');
 
 Schedule::job(new CollectVehicleReminderCandidatesJob())
     ->dailyAt('08:00')

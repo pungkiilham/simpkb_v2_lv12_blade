@@ -39,6 +39,25 @@ class AuthController extends Controller
             $user = Auth::getProvider()->retrieveByCredentials($credentials);
             Auth::login($user, true);
 
+            // Promo 22 Des 2026 — auto-logout di luar jam kerja:
+            // login_at dipakai middleware CekJamKerja (window 17:00-06:00 WIB;
+            // sesi malam dibatasi 60 menit). Notifikasi sekali di halaman
+            // berikutnya di-pull oleh layouts/admin.
+            $request->session()->put('login_at', now()->toDateTimeString());
+            $__jk = config('jamkerja');
+            if (!empty($__jk['aktif'])) {
+                $__menit = now()->hour * 60 + now()->minute;
+                $__toMin = fn ($s) => ((int) substr($s, 0, 2)) * 60 + ((int) substr($s, 3, 2));
+                $__luar = $__menit >= $__toMin($__jk['logout_mulai']) || $__menit < $__toMin($__jk['logout_selesai']);
+                if ($__luar) {
+                    $request->session()->put('notif_luar_jam_kerja', [
+                        'mulai' => $__jk['logout_mulai'],
+                        'selesai' => $__jk['logout_selesai'],
+                        'masa' => $__jk['masa_sesi'],
+                    ]);
+                }
+            }
+
             ActivityLog::catat('Login', 'Login ke sistem dari IP ' . $request->ip());
 
             return response()->json([
