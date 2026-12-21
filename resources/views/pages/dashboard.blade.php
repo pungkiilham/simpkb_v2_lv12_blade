@@ -2,6 +2,12 @@
 
 @section('content')
     <div class="p-1 md:p-3">
+        @if (session('success'))
+            <div class="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm" role="alert">
+                {{ session('success') }}
+            </div>
+        @endif
+
         {{-- ===== Header + aksi cepat ===== --}}
         <div class="mb-4 md:mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div class="flex items-center">
