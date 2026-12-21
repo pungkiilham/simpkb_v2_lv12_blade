@@ -20,6 +20,7 @@ class Queue extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'called_at' => 'datetime',
     ];
 
     // Relations
