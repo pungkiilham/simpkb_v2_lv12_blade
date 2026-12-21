@@ -199,9 +199,10 @@ Route::get('/api/antrian/today', [QueueController::class, 'antrianToday'])->name
 Route::middleware('auth')->group(function () {
     // Panggil nomor antrian milik satu pendaftaran — tombol "Panggil" di
     // kolom aksi List Pendaftaran (nomor mengikuti urutan/id pendaftaran).
-    // Binding eksplisit FQCN: tanpa namespace, {pendaftaran} resolve ke
-    // App\Http\Controllers\Pendaftaran (class tidak ada → 500).
-    Route::post('/api/queue/panggil/{pendaftaran:\App\Models\Pendaftaran}', [QueueController::class, 'panggil'])->name('queue.panggil');
+    // Implicit binding: parameter name = nama method param + use Model di
+    // controller (JANGAN pakai {param:Class} — itu bukan sintaks valid,
+    // pattern-nya regex dan tidak pernah match).
+    Route::post('/api/queue/panggil/{pendaftaran}', [QueueController::class, 'panggil'])->name('queue.panggil');
 });
 
 // URL lama di-redirect ke List Pendaftaran (kolom aksi: Cetak + Panggil)

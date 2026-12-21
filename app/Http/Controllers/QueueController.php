@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pendaftaran;
 use App\Models\Queue;
 use App\Models\Pengujian;
 use Illuminate\Http\Request;
