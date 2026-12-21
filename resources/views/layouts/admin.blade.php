@@ -103,6 +103,101 @@
                         </form>
                     </div>
                     <div class="flex items-center">
+                        <!-- Tombol Help + modal penjelasan alur per modul -->
+                        <div class="relative mr-1" x-data="{ help: false }">
+                            <button @click="help = !help" type="button"
+                                class="p-2 rounded-lg text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                                title="Bantuan / panduan alur modul">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </button>
+
+                            <div x-show="help" @click.away="help = false" x-cloak
+                                class="absolute right-0 mt-2 w-[22rem] md:w-[26rem] max-h-[75vh] overflow-y-auto bg-white rounded-xl shadow-xl ring-1 ring-black ring-opacity-5 z-50 p-4 text-left">
+                                <h3 class="text-sm font-bold text-gray-800 mb-3">Panduan Alur per Modul</h3>
+
+                                <details class="mb-2 border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">1. Antrian Kendaraan</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Pendaftaran masuk → nomor antrean otomatis (awalan AA/BB).</li>
+                                        <li>Panggil antrian dari menu Panggil Antrian; tampil di Display Antrian.</li>
+                                        <li>Cetak antrean tersedia untuk arsip loket.</li>
+                                    </ul>
+                                </details>
+
+                                <details class="mb-2 border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">2. Master Data (Kendaraan)</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Tambah/ubah kendaraan; nomor rangka unik (duplikat ditolak).</li>
+                                        <li>Cetak Kartu Induk dari halaman detail kendaraan.</li>
+                                    </ul>
+                                </details>
+
+                                <details class="mb-2 border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">3. Pendaftaran (Jenis Layanan)</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Pilih jenis layanan → field khusus muncul (Cetak Hilang: no. surat kehilangan; Mutasi/Numpang Keluar: daerah tujuan).</li>
+                                        <li>Simpan → kendaraan masuk antrean + record pengujian dibuat.</li>
+                                    </ul>
+                                </details>
+
+                                <details class="mb-2 border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">4. Pengujian (inti)</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Buka pengujian → upload foto (auto-resize ≤300px) → isi 7 sub-uji (Lulus/Tidak + keterangan).</li>
+                                        <li>Setiap penguji menyetujui kartunya (approval).</li>
+                                        <li>Verifikator klik Verifikasi → LULUS: mati uji +6 bulan, data pengujian + arsip foto masuk sistem BLUE; TIDAK LULUS: nomor BAP terbit + cetak BAP.</li>
+                                        <li>Setelah verifikasi record terkunci; pembatalan hanya lewat tombol Batalkan.</li>
+                                    </ul>
+                                </details>
+
+                                <details class="mb-2 border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">5. Rekom / Numpang / Mutasi</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Lookup data center Kemenhub → Proses → surat rekomendasi; status mengikuti center.</li>
+                                        <li>Gagal lookup = data kendaraan/registrasi belum cocok; perbaiki dulu.</li>
+                                    </ul>
+                                </details>
+
+                                <details class="mb-2 border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">6. Laporan</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Filter tanggal/jenis/status → rekap → ekspor Excel.</li>
+                                        <li>Riwayat Layanan = log aktivitas per pengujian.</li>
+                                    </ul>
+                                </details>
+
+                                <details class="mb-2 border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">7. Pengaturan</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Manajemen User: role, penguji PIC, reset password.</li>
+                                        <li>Pengaturan Role: hak per menu (view/add/edit/delete/export).</li>
+                                        <li>Halaman Vendor: sinkron master referensi (merek/tipe/varian/area/dll).</li>
+                                    </ul>
+                                </details>
+
+                                <details class="mb-2 border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">8. Manajemen Aset (v2.1)</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Aset tidak habis pakai: CRUD + maks 10 foto (auto ≤600px) + stiker QR + Lihat detail.</li>
+                                        <li>Hapus = soft delete → menu Archive & Riwayat (restore + audit trail).</li>
+                                        <li>Barang habis pakai: CRUD + Mutasi Stok (masuk/keluar/koreksi, saldo auditabel).</li>
+                                        <li>Hak akses: admin/superadmin/vendor penuh; role lain view-only (via Pengaturan Role).</li>
+                                    </ul>
+                                </details>
+
+                                <details class="border border-gray-200 rounded-lg">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">9. Login & Permissions</summary>
+                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
+                                        <li>Menu muncul sesuai hak role Anda; tombol aksi tampil sesuai privilege.</li>
+                                        <li>Menu tidak terlihat = minta admin cek Pengaturan Role.</li>
+                                    </ul>
+                                </details>
+                            </div>
+                        </div>
+
                         <!-- Profile Dropdown -->
                         <div class="relative" x-data="{ open: false }">
                             <button @click="open = !open" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors duration-200">

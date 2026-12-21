@@ -9,6 +9,7 @@ use Livewire\WithPagination;
 class ConsumableList extends Component
 {
     use WithPagination;
+    use HasAsetPermission;
 
     public string $search = '';
     public string $onlyLow = '';
@@ -20,15 +21,9 @@ class ConsumableList extends Component
         $this->resetPage();
     }
 
-    public function canWrite(): bool
-    {
-        $role = auth()->user()->role->name ?? '';
-        return in_array($role, ['admin', 'superadmin'], true);
-    }
-
     public function hapus(string $id)
     {
-        if (!$this->canWrite()) return;
+        if (!$this->canDelete(34)) return;
         $item = ConsumableItem::find($id);
         if ($item) $item->delete(); // soft delete
     }

@@ -39,9 +39,9 @@ class AsetController extends Controller
         return view('livewire.aset.shells.consumable-form');
     }
 
-    public function consumableEdit(ConsumableItem $item)
+    public function consumableEdit(ConsumableItem $consumable)
     {
-        return view('livewire.aset.shells.consumable-form', ['itemId' => $item->id]);
+        return view('livewire.aset.shells.consumable-form', ['itemId' => $consumable->id]);
     }
 
     public function mutasi()
@@ -52,6 +52,13 @@ class AsetController extends Controller
     public function archive()
     {
         return view('livewire.aset.shells.archive-list');
+    }
+
+    public function assetShow(Asset $asset)
+    {
+        return view('aset.detail', [
+            'asset' => $asset->load(['custodian', 'photos', 'histories.user']),
+        ]);
     }
 
     /**

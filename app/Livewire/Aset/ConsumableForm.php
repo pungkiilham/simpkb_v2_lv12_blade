@@ -8,6 +8,7 @@ use Livewire\Component;
 
 class ConsumableForm extends Component
 {
+    use HasAsetPermission;
     public ?string $itemId = null;
 
     public string $kode = '';
@@ -43,6 +44,11 @@ class ConsumableForm extends Component
 
     public function save()
     {
+        if (!$this->canWrite(34)) {
+            $this->message = 'Anda tidak punya hak tambah/ubah barang habis pakai.';
+            $this->messageType = 'error';
+            return;
+        }
         $this->validate([
             'kode' => 'nullable|string|max:50',
             'nama' => 'required|string|max:150',

@@ -28,16 +28,29 @@
             <x-field.select label="PIC (Custodian)" name="custodian_id" wire:model="custodian_id"
                 placeholder="- tidak ada -" :options="$custodians->pluck('nama_lengkap', 'id')" :selected="$custodian_id" />
 
-            <div class="md:col-span-2 space-y-1">
-                <label class="block text-sm font-medium text-gray-700">Foto Barang</label>
-                <input type="file" wire:model="foto" accept="image/*"
+            <div class="md:col-span-2 space-y-2">
+                <label class="block text-sm font-medium text-gray-700">
+                    Foto Barang (maks 10, tiap foto auto-resize ≤600px)
+                </label>
+                <input type="file" wire:model="fotos" accept="image/*" multiple
                     class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none">
-                <div wire:loading wire:target="foto" class="text-xs text-indigo-600">Mengunggah…</div>
-                @if ($fotoLama && !$foto)
-                    <img src="{{ Storage::url($fotoLama) }}" class="mt-2 w-40 h-28 object-cover rounded border" alt="Foto saat ini">
+                <div wire:loading wire:target="fotos" class="text-xs text-indigo-600">Mengunggah…</div>
+                @error('fotos')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                @error('fotos.*')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+
+                @if ($existingPhotos)
+                    <p class="text-xs text-gray-500">Foto tersimpan — centang untuk menghapus:</p>
+                    <div class="grid grid-cols-3 md:grid-cols-5 gap-2">
+                        @foreach ($existingPhotos as $p)
+                            <label class="relative block cursor-pointer">
+                                <img src="{{ Storage::url($p['path']) }}" class="w-full h-20 object-cover rounded border" alt="">
+                                <span class="absolute top-1 left-1 bg-white/90 rounded px-1 py-0.5 text-xs">
+                                    <input type="checkbox" wire:model="deletePhotoIds" value="{{ $p['id'] }}" class="w-3 h-3 align-middle"> hapus
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
                 @endif
-                @error('foto')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
-                <p class="text-xs text-gray-500">JPG/PNG/WebP/HEIC maks 20 MB; otomatis di-resize ≤800 px.</p>
             </div>
 
             <div class="md:col-span-2">

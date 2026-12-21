@@ -33,7 +33,7 @@
                                 <td class="px-2 py-2 text-sm">{{ $a->lokasi ?? '-' }}</td>
                                 <td class="px-2 py-2 text-sm">{{ $a->deleted_at?->format('d/m/Y H:i') }}</td>
                                 <td class="px-2 py-2 text-sm text-center">
-                                    @if ($this->canWrite())
+                                    @if ($this->canWrite(36))
                                         <button type="button" wire:click="restore('{{ $a->id }}')"
                                             wire:confirm="Restore {{ $a->kode_inventaris }} ke daftar aktif?"
                                             class="inline-flex px-3 py-1 text-xs font-medium text-white bg-gradient-to-r from-emerald-600 to-emerald-700 rounded-lg hover:from-emerald-700 hover:to-emerald-800">Restore</button>

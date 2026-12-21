@@ -13,6 +13,7 @@ use Livewire\WithPagination;
 class ArchiveList extends Component
 {
     use WithPagination;
+    use HasAsetPermission;
 
     public string $tab = 'archive'; // archive | riwayat
 
@@ -29,7 +30,7 @@ class ArchiveList extends Component
 
     public function restore(string $id)
     {
-        if (!$this->canWrite()) return;
+        if (!$this->canWrite(36)) return;
         $asset = Asset::withTrashed()->find($id);
         if (!$asset) return;
         $asset->restore();

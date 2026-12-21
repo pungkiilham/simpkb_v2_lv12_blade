@@ -13,6 +13,7 @@ use Livewire\Component;
  */
 class MutasiList extends Component
 {
+    use HasAsetPermission;
     public ?string $item_id = null;
     public string $tipe = 'masuk';
     public int $qty = 1;
@@ -38,6 +39,11 @@ class MutasiList extends Component
 
     public function save()
     {
+        if (!$this->canWrite(35)) {
+            $this->message = 'Anda tidak punya hak input mutasi stok.';
+            $this->messageType = 'error';
+            return;
+        }
         $this->validate([
             'item_id' => 'required|exists:consumable_items,id',
             'tipe' => 'required|in:masuk,keluar,koreksi',

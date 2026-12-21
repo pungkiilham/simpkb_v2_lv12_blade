@@ -34,6 +34,11 @@ class Asset extends Model
         return $this->belongsTo(User::class, 'custodian_id');
     }
 
+    public function photos()
+    {
+        return $this->hasMany(AssetPhoto::class, 'asset_id')->orderBy('position');
+    }
+
     public function histories()
     {
         return $this->hasMany(AssetHistory::class, 'asset_id')->orderByDesc('created_at');

@@ -4,7 +4,7 @@
             <h1 class="text-xl md:text-2xl font-bold text-gray-800">Aset Tidak Habis Pakai</h1>
             <p class="text-sm text-gray-600 mt-1">Inventaris barang modal: equipment, kendaraan operasional, mebel, IT.</p>
         </div>
-        @if ($this->canWrite())
+        @if ($this->canWrite(33))
             <a href="{{ route('aset.create') }}"
                 class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 shadow-sm">
                 + Tambah Aset
@@ -72,8 +72,8 @@
                             <td class="px-2 py-2 text-sm font-mono">{{ $a->kode_inventaris }}</td>
                             <td class="px-2 py-2 text-sm">
                                 <div class="flex items-center gap-2">
-                                    @if ($a->foto)
-                                        <img src="{{ Storage::url($a->foto) }}" class="w-8 h-8 object-cover rounded border" alt="">
+                                    @if ($a->photos->first())
+                                        <img src="{{ Storage::url($a->photos->first()->path) }}" class="w-8 h-8 object-cover rounded border" alt="">
                                     @endif
                                     <span class="font-medium">{{ $a->nama }}</span>
                                 </div>
@@ -90,9 +90,10 @@
                             </td>
                             <td class="px-2 py-2 text-sm">{{ $a->custodian->nama_lengkap ?? '-' }}</td>
                             <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
+                                <a href="{{ route('aset.show', $a->id) }}" class="text-blue-600 hover:text-blue-800 mr-2" title="Lihat">👁</a>
                                 <a href="{{ route('aset.edit', $a->id) }}" class="text-emerald-600 hover:text-emerald-800 mr-2" title="Ubah">✏️</a>
-                                <a href="{{ route('aset.stiker', $a->id) }}" class="text-blue-600 hover:text-blue-800 mr-2" title="Cetak stiker QR" target="_blank">▦</a>
-                                @if ($this->canWrite())
+                                <a href="{{ route('aset.stiker', $a->id) }}" class="text-indigo-600 hover:text-indigo-800 mr-2" title="Cetak stiker QR" target="_blank">▦</a>
+                                @if ($this->canDelete(33))
                                     <button type="button" wire:click="hapus('{{ $a->id }}')"
                                         wire:confirm="Pindahkan aset {{ $a->kode_inventaris }} ke archive? (soft delete, bisa di-restore)"
                                         class="text-red-600 hover:text-red-800" title="Hapus (archive)">🗑</button>

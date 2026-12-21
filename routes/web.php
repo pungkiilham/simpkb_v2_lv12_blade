@@ -88,6 +88,7 @@ Route::group(['middleware' => ['auth']], function () {
         Route::get('/aset/create', [\App\Http\Controllers\AsetController::class, 'assetCreate'])->name('create');
         Route::get('/aset/{asset}/edit', [\App\Http\Controllers\AsetController::class, 'assetEdit'])->name('edit');
         Route::get('/aset/{asset}/stiker', [\App\Http\Controllers\AsetController::class, 'stiker'])->name('stiker');
+        Route::get('/aset/{asset}', [\App\Http\Controllers\AsetController::class, 'assetShow'])->name('show');
         Route::get('/consumable', [\App\Http\Controllers\AsetController::class, 'consumableList'])->name('consumable.index');
         Route::get('/consumable/create', [\App\Http\Controllers\AsetController::class, 'consumableCreate'])->name('consumable.create');
         Route::get('/consumable/{consumable}/edit', [\App\Http\Controllers\AsetController::class, 'consumableEdit'])->name('consumable.edit');
