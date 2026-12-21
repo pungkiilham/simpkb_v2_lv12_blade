@@ -19,7 +19,7 @@
                         <div>
                             <h1 class="text-white text-base font-bold">SIM PKB</h1>
                             <h1 class="text-white text-sm font-bold">Kota Batu</h1>
-                            <p class="text-xs text-white opacity-70">Versi 2.1</p>
+                            <p class="text-xs text-white opacity-70">Versi 2.1.1</p>
                         </div>
                     </div>
                     <!-- Close button for mobile -->
@@ -38,7 +38,7 @@
 
                 <!-- Version Info -->
                 {{-- <div class="justify-center items-center px-4 py-4">
-                    <p class="text-xs text-center text-white opacity-70">Versi 2.1</p>
+                    <p class="text-xs text-center text-white opacity-70">Versi 2.1.1</p>
                 </div> --}}
             </div>
         </aside>
@@ -103,20 +103,20 @@
                         </form>
                     </div>
                     <div class="flex items-center">
-                        <!-- Tombol Help + modal penjelasan alur per modul -->
-                        <div class="relative mr-1" x-data="{ help: false }">
-                            <button @click="help = !help" type="button"
-                                class="p-2 rounded-lg text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                                title="Bantuan / panduan alur modul">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            </button>
-
-                            <div x-show="help" @click.away="help = false" x-cloak
-                                class="absolute right-0 mt-2 w-[22rem] md:w-[26rem] max-h-[75vh] overflow-y-auto bg-white rounded-xl shadow-xl ring-1 ring-black ring-opacity-5 z-50 p-4 text-left">
-                                <h3 class="text-sm font-bold text-gray-800 mb-3">Panduan Alur per Modul</h3>
+                        {{-- Modal "Panduan Alur per Modul" — dipicu dari dropdown profil (item "Bantuan & Panduan") --}}
+                        <div x-data="{ help: false }" x-on:open-help.window="help = true">
+                            <div x-show="help" @click.self="help = false" x-cloak
+                                class="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4">
+                                <div @click.stop
+                                    class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto p-5 text-left">
+                                    <div class="flex items-center justify-between mb-3">
+                                        <h3 class="text-sm font-bold text-gray-800">Panduan Alur per Modul</h3>
+                                        <button type="button" @click="help = false" class="text-gray-400 hover:text-gray-600" title="Tutup">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </div>
 
                                 <details class="mb-2 border border-gray-200 rounded-lg">
                                     <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">1. Antrian Kendaraan</summary>
@@ -197,12 +197,13 @@
                                         <li>Menu tidak terlihat = minta admin cek Pengaturan Role.</li>
                                     </ul>
                                 </details>
+                                </div>
                             </div>
                         </div>
 
                         <!-- Profile Dropdown -->
                         <div class="relative" x-data="{ open: false }">
-                            <button @click="open = !open" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors duration-200">
+                            <button @click="open = !open" title="Menu akun & pengaturan" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors duration-200">
                                 <!-- User Info (Hidden on mobile, shown on tablet+) -->
                                 <div class="hidden md:flex flex-col items-end">
                                     <p class="text-sm font-semibold text-gray-800 leading-tight">
@@ -237,6 +238,30 @@
                                     <p class="text-md font-medium">{{ optional(auth()->user())->nama_lengkap ?? optional(auth()->user())->name ?? 'User Name' }}</p>
                                     <p class="text-sm opacity-70">{{ optional(optional(auth()->user())->role)->name ?? 'User Role' }}</p>
                                 </div>
+
+                                {{-- Bantuan & Panduan (di atas Settings) — buka modal panduan --}}
+                                <button type="button" @click="open = false; $dispatch('open-help')"
+                                    class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <div class="flex items-center">
+                                        <svg class="mr-3 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        Bantuan & Panduan
+                                    </div>
+                                </button>
+
+                                {{-- Ubah password sendiri --}}
+                                <a href="{{ route('ubahpassword') }}"
+                                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <div class="flex items-center">
+                                        <svg class="mr-3 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                                        </svg>
+                                        Ubah Password
+                                    </div>
+                                </a>
 
                                 <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                     <div class="flex items-center">
@@ -378,6 +403,29 @@
             }
         }
     </script>
+    {{-- Popup "login di luar jam kerja" (sekali tampil, di-pull dari session) --}}
+    @php $__notifJK = session()->pull('notif_luar_jam_kerja'); @endphp
+    @if ($__notifJK)
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Login di Luar Jam Kerja',
+                        html: `
+                            <div class="text-left text-sm">
+                                <p class="mb-2">Anda masuk di luar jam kerja (<b>{{ $__notifJK['mulai'] }}–{{ $__notifJK['selesai'] }} WIB</b>).</p>
+                                <p class="mb-2">Demi keamanan akun, sesi ini <b>ditutup otomatis setelah {{ $__notifJK['masa'] }} menit</b> — sistem juga menjalankan logout berkala tiap jam di luar jam kerja.</p>
+                                <p>Sistem kembali normal pukul <b>{{ $__notifJK['selesai'] }} WIB</b>.</p>
+                            </div>
+                        `,
+                        confirmButtonText: 'Mengerti',
+                        confirmButtonColor: '#4F46E5',
+                    });
+                }
+            });
+        </script>
+    @endif
     @livewireScripts
 </body>
 

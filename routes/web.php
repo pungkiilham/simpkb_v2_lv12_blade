@@ -29,7 +29,7 @@ Route::group(['middleware' => ['guest', 'throttle:10,1']], function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 });
 
-Route::group(['middleware' => ['auth']], function () {
+Route::group(['middleware' => ['auth', 'jamkerja']], function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -177,6 +177,10 @@ Route::group(['middleware' => ['auth']], function () {
     Route::delete('/pengaturanikm/pertanyaan/{pertanyaan}', [SurveyController::class, 'destroyPertanyaan'])->name('pengaturanikm.destroy');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Ubah password sendiri (dropdown profil → "Ubah Password")
+    Route::get('/ubahpassword', [AuthController::class, 'ubahPasswordForm'])->name('ubahpassword');
+    Route::post('/ubahpassword', [AuthController::class, 'ubahPassword'])->name('ubahpassword.submit');
 });
 
 //ikm (public - tidak perlu login)

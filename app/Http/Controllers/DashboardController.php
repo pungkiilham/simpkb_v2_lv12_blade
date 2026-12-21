@@ -85,8 +85,10 @@ class DashboardController extends Controller
             $jenisMap[$r->jenis][$r->d] = (int) $r->total;
         }
         // urut jenis berdasarkan total terbanyak, maksimal 8 seri agar chart tidak sesak
-        arsort(array_map(fn ($m) => array_sum($m), $jenisMap));
-        $topJenis = array_slice(array_keys($jenisMap), 0, 8);
+        // (hasil array_map WAJIB disimpan dulu — arsort butuh reference, bukan temp)
+        $jumlahPerJenis = array_map(fn ($m) => array_sum($m), $jenisMap);
+        arsort($jumlahPerJenis);
+        $topJenis = array_slice(array_keys($jumlahPerJenis), 0, 8);
         $trendJenis = [
             'series' => array_map(fn ($nama) => [
                 'name' => $nama,
