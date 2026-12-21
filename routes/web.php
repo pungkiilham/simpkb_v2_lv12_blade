@@ -81,17 +81,18 @@ Route::group(['middleware' => ['auth']], function () {
     // pengujian
     Route::get('/listpengujian', [PengujianController::class, 'indexLivewire'])->name('listpengujian');
 
-    // Manajemen Aset (v2.1 Livewire) — view semua role, tulis admin/superadmin (dicek di component)
+    // Manajemen Aset (v2.1 Livewire) — shell Blade + island; view semua role,
+    // tulis admin/superadmin (dicek di component)
     Route::prefix('manajemen-aset')->name('aset.')->group(function () {
-        Route::get('/aset', \App\Livewire\Aset\AssetList::class)->name('index');
-        Route::get('/aset/create', \App\Livewire\Aset\AssetForm::class)->name('create');
-        Route::get('/aset/{asset}/edit', \App\Livewire\Aset\AssetForm::class)->name('edit');
+        Route::get('/aset', [\App\Http\Controllers\AsetController::class, 'assetList'])->name('index');
+        Route::get('/aset/create', [\App\Http\Controllers\AsetController::class, 'assetCreate'])->name('create');
+        Route::get('/aset/{asset}/edit', [\App\Http\Controllers\AsetController::class, 'assetEdit'])->name('edit');
         Route::get('/aset/{asset}/stiker', [\App\Http\Controllers\AsetController::class, 'stiker'])->name('stiker');
-        Route::get('/consumable', \App\Livewire\Aset\ConsumableList::class)->name('consumable.index');
-        Route::get('/consumable/create', \App\Livewire\Aset\ConsumableForm::class)->name('consumable.create');
-        Route::get('/consumable/{consumable}/edit', \App\Livewire\Aset\ConsumableForm::class)->name('consumable.edit');
-        Route::get('/mutasi', \App\Livewire\Aset\MutasiList::class)->name('mutasi');
-        Route::get('/archive', \App\Livewire\Aset\ArchiveList::class)->name('archive');
+        Route::get('/consumable', [\App\Http\Controllers\AsetController::class, 'consumableList'])->name('consumable.index');
+        Route::get('/consumable/create', [\App\Http\Controllers\AsetController::class, 'consumableCreate'])->name('consumable.create');
+        Route::get('/consumable/{consumable}/edit', [\App\Http\Controllers\AsetController::class, 'consumableEdit'])->name('consumable.edit');
+        Route::get('/mutasi', [\App\Http\Controllers\AsetController::class, 'mutasi'])->name('mutasi');
+        Route::get('/archive', [\App\Http\Controllers\AsetController::class, 'archive'])->name('archive');
     });
 
     // Menu entry for pengujian -> redirect to list

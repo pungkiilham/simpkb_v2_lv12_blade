@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Asset;
+use App\Models\ConsumableItem;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -10,10 +11,52 @@ use BaconQrCode\Writer;
 
 class AsetController extends Controller
 {
+    // Shell Blade + island Livewire (pola terbukti di codebase ini: full-page
+    // component tanpa layout jatuh ke default View [app] yang tidak ada).
+
+    public function assetList()
+    {
+        return view('livewire.aset.shells.asset-list');
+    }
+
+    public function assetCreate()
+    {
+        return view('livewire.aset.shells.asset-form');
+    }
+
+    public function assetEdit(Asset $asset)
+    {
+        return view('livewire.aset.shells.asset-form', ['assetId' => $asset->id]);
+    }
+
+    public function consumableList()
+    {
+        return view('livewire.aset.shells.consumable-list');
+    }
+
+    public function consumableCreate()
+    {
+        return view('livewire.aset.shells.consumable-form');
+    }
+
+    public function consumableEdit(ConsumableItem $item)
+    {
+        return view('livewire.aset.shells.consumable-form', ['itemId' => $item->id]);
+    }
+
+    public function mutasi()
+    {
+        return view('livewire.aset.shells.mutasi-list');
+    }
+
+    public function archive()
+    {
+        return view('livewire.aset.shells.archive-list');
+    }
+
     /**
-     * Halaman cetak stiker QR untuk satu aset (print-friendly, tanpa auth tambahan
-     * di luar middleware group route). Isi QR = teks "kode|nama|lokasi" agar
-     * bisa discan aplikasi apa pun tanpa butuh login.
+     * Halaman cetak stiker QR untuk satu aset (print-friendly). Isi QR = teks
+     * "kode|nama|lokasi" agar bisa discan aplikasi apa pun tanpa butuh login.
      */
     public function stiker(Asset $asset)
     {
