@@ -81,6 +81,19 @@ Route::group(['middleware' => ['auth']], function () {
     // pengujian
     Route::get('/listpengujian', [PengujianController::class, 'indexLivewire'])->name('listpengujian');
 
+    // Manajemen Aset (v2.1 Livewire) — view semua role, tulis admin/superadmin (dicek di component)
+    Route::prefix('manajemen-aset')->name('aset.')->group(function () {
+        Route::get('/aset', \App\Livewire\Aset\AssetList::class)->name('index');
+        Route::get('/aset/create', \App\Livewire\Aset\AssetForm::class)->name('create');
+        Route::get('/aset/{asset}/edit', \App\Livewire\Aset\AssetForm::class)->name('edit');
+        Route::get('/aset/{asset}/stiker', [\App\Http\Controllers\AsetController::class, 'stiker'])->name('stiker');
+        Route::get('/consumable', \App\Livewire\Aset\ConsumableList::class)->name('consumable.index');
+        Route::get('/consumable/create', \App\Livewire\Aset\ConsumableForm::class)->name('consumable.create');
+        Route::get('/consumable/{consumable}/edit', \App\Livewire\Aset\ConsumableForm::class)->name('consumable.edit');
+        Route::get('/mutasi', \App\Livewire\Aset\MutasiList::class)->name('mutasi');
+        Route::get('/archive', \App\Livewire\Aset\ArchiveList::class)->name('archive');
+    });
+
     // Menu entry for pengujian -> redirect to list
     Route::get('/pengujian', function () {
         return redirect()->route('listpengujian');

@@ -28,7 +28,7 @@ class ImageCompressor
      * @return array{contents:string, ext:string, resized:bool, reason:?string}|null
      *         null = tidak bisa diproses; pemanggil fallback ke file asli.
      */
-    public static function normalizeForUpload(string $tmpPath, ?string $mime): ?array
+    public static function normalizeForUpload(string $tmpPath, ?string $mime, int $maxDim = self::MAX_DIM): ?array
     {
         $mime = $mime ?: '';
         if (!in_array($mime, self::RESIZABLE, true)) {
@@ -54,8 +54,8 @@ class ImageCompressor
         $h = imagesy($src);
         $longest = max($w, $h);
 
-        if ($longest > self::MAX_DIM) {
-            $ratio = self::MAX_DIM / $longest;
+        if ($longest > $maxDim) {
+            $ratio = $maxDim / $longest;
             $nw = max(1, (int) round($w * $ratio));
             $nh = max(1, (int) round($h * $ratio));
         } else {
@@ -82,7 +82,7 @@ class ImageCompressor
         return [
             'contents' => $contents,
             'ext' => 'jpg',
-            'resized' => $longest > self::MAX_DIM,
+            'resized' => $longest > $maxDim,
             'reason' => null,
         ];
     }
