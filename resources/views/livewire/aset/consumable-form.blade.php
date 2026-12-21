@@ -21,7 +21,7 @@
                 <x-field.textarea label="Catatan" name="catatan" wire:model="catatan" :rows="3" />
             </div>
             <div class="md:col-span-2 flex gap-2 justify-end">
-                <a href="{{ route('consumable.index') }}"
+                <a href="{{ route('aset.consumable.index') }}"
                     class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50">Batal</a>
                 <button type="submit" wire:loading.attr="disabled"
                     class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 shadow-sm disabled:opacity-50">

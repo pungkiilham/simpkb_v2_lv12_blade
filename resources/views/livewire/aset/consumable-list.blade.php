@@ -5,7 +5,7 @@
             <p class="text-sm text-gray-600 mt-1">Stock consumable: oli, fluid, filter, ATK, seragam. Stok dikelola lewat menu Mutasi Stok.</p>
         </div>
         @if ($this->canWrite())
-            <a href="{{ route('consumable.create') }}"
+            <a href="{{ route('aset.consumable.create') }}"
                 class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 shadow-sm">
                 + Tambah Barang
             </a>
@@ -60,7 +60,7 @@
                             <td class="px-2 py-2 text-sm">{{ $i->lokasi ?? '-' }}</td>
                             <td class="px-2 py-2 text-sm">{{ $i->kadaluarsa ? $i->kadaluarsa->format('d/m/Y') : '-' }}</td>
                             <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
-                                <a href="{{ route('consumable.edit', $i->id) }}" class="text-emerald-600 hover:text-emerald-800 mr-2" title="Ubah">✏️</a>
+                                <a href="{{ route('aset.consumable.edit', $i->id) }}" class="text-emerald-600 hover:text-emerald-800 mr-2" title="Ubah">✏️</a>
                                 <a href="{{ route('aset.mutasi') }}?item={{ $i->id }}" class="text-blue-600 hover:text-blue-800 mr-2" title="Mutasi stok">⇄</a>
                                 @if ($this->canWrite())
                                     <button type="button" wire:click="hapus('{{ $i->id }}')"
