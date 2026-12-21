@@ -103,102 +103,6 @@
                         </form>
                     </div>
                     <div class="flex items-center">
-                        {{-- Modal "Panduan Alur per Modul" — dipicu dari dropdown profil (item "Bantuan & Panduan") --}}
-                        <div x-data="{ help: false }" x-on:open-help.window="help = true">
-                            <div x-show="help" @click.self="help = false" x-cloak
-                                class="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4">
-                                <div @click.stop
-                                    class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto p-5 text-left">
-                                    <div class="flex items-center justify-between mb-3">
-                                        <h3 class="text-sm font-bold text-gray-800">Panduan Alur per Modul</h3>
-                                        <button type="button" @click="help = false" class="text-gray-400 hover:text-gray-600" title="Tutup">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                        </button>
-                                    </div>
-
-                                <details class="mb-2 border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">1. Antrian Kendaraan</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Alur: kendaraan <b>didaftarkan</b> → <b>cetak nomor antrian</b> → <b>panggil</b> saat giliran.</li>
-                                        <li>Cetak &amp; Panggil ada di <b>kolom aksi List Pendaftaran</b> per baris (ikon printer = cetak tiket thermal pendek; ikon speaker = panggil — nomor mengikuti urutan/id pendaftaran).</li>
-                                        <li>Setelah simpan pendaftaran muncul banner <b>"Cetak Nomor Antrian"</b> untuk cetak langsung.</li>
-                                        <li><b>Status Pengujian</b> (/dashboardantrian) &amp; <b>Display Antrian</b> (/antrian): halaman terpisah, <b>publik tanpa login</b> — untuk layar operasional &amp; TV ruang tunggu (nomor + suara ter-update saat dipanggil).</li>
-                                    </ul>
-                                </details>
-
-                                <details class="mb-2 border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">2. Master Data (Kendaraan)</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Tambah/ubah kendaraan; nomor rangka unik (duplikat ditolak).</li>
-                                        <li>Cetak Kartu Induk dari halaman detail kendaraan.</li>
-                                    </ul>
-                                </details>
-
-                                <details class="mb-2 border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">3. Pendaftaran (Jenis Layanan)</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Pilih jenis layanan → field khusus muncul (Cetak Hilang: no. surat kehilangan; Mutasi/Numpang Keluar: daerah tujuan).</li>
-                                        <li>Simpan → kendaraan masuk antrean + record pengujian dibuat.</li>
-                                    </ul>
-                                </details>
-
-                                <details class="mb-2 border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">4. Pengujian (inti)</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Buka pengujian → upload foto (auto-resize ≤300px) → isi 7 sub-uji (Lulus/Tidak + keterangan).</li>
-                                        <li>Setiap penguji menyetujui kartunya (approval).</li>
-                                        <li>Verifikator klik Verifikasi → LULUS: mati uji +6 bulan, data pengujian + arsip foto masuk sistem BLUE; TIDAK LULUS: nomor BAP terbit + cetak BAP.</li>
-                                        <li>Setelah verifikasi record terkunci; pembatalan hanya lewat tombol Batalkan.</li>
-                                    </ul>
-                                </details>
-
-                                <details class="mb-2 border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">5. Rekom / Numpang / Mutasi</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Lookup data center Kemenhub → Proses → surat rekomendasi; status mengikuti center.</li>
-                                        <li>Gagal lookup = data kendaraan/registrasi belum cocok; perbaiki dulu.</li>
-                                    </ul>
-                                </details>
-
-                                <details class="mb-2 border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">6. Laporan</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Filter tanggal/jenis/status → rekap → ekspor Excel.</li>
-                                        <li>Riwayat Layanan = log aktivitas per pengujian.</li>
-                                    </ul>
-                                </details>
-
-                                <details class="mb-2 border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">7. Pengaturan</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Manajemen User: role, penguji PIC, reset password.</li>
-                                        <li>Pengaturan Role: hak per menu (view/add/edit/delete/export).</li>
-                                        <li>Halaman Vendor: sinkron master referensi (merek/tipe/varian/area/dll).</li>
-                                    </ul>
-                                </details>
-
-                                <details class="mb-2 border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">8. Manajemen Aset (v2.1)</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Aset tidak habis pakai: CRUD + maks 10 foto (auto ≤600px) + stiker QR + Lihat detail.</li>
-                                        <li>Hapus = soft delete → menu Archive & Riwayat (restore + audit trail).</li>
-                                        <li>Barang habis pakai: CRUD + Mutasi Stok (masuk/keluar/koreksi, saldo auditabel).</li>
-                                        <li>Hak akses: admin/superadmin/vendor penuh; role lain view-only (via Pengaturan Role).</li>
-                                    </ul>
-                                </details>
-
-                                <details class="border border-gray-200 rounded-lg">
-                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">9. Login & Permissions</summary>
-                                    <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Menu muncul sesuai hak role Anda; tombol aksi tampil sesuai privilege.</li>
-                                        <li>Menu tidak terlihat = minta admin cek Pengaturan Role.</li>
-                                    </ul>
-                                </details>
-                                </div>
-                            </div>
-                        </div>
 
                         <!-- Profile Dropdown -->
                         <div class="relative" x-data="{ open: false }">
@@ -238,9 +142,9 @@
                                     <p class="text-sm opacity-70">{{ optional(optional(auth()->user())->role)->name ?? 'User Role' }}</p>
                                 </div>
 
-                                {{-- Bantuan & Panduan (di atas Settings) — buka modal panduan --}}
-                                <button type="button" @click="open = false; $dispatch('open-help')"
-                                    class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                {{-- Bantuan & Panduan — halaman panduan (bukan modal) --}}
+                                <a href="{{ route('bantuan') }}"
+                                    class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                     <div class="flex items-center">
                                         <svg class="mr-3 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -248,7 +152,7 @@
                                         </svg>
                                         Bantuan & Panduan
                                     </div>
-                                </button>
+                                </a>
 
                                 {{-- Ubah password sendiri --}}
                                 <a href="{{ route('ubahpassword') }}"
@@ -259,19 +163,6 @@
                                                 d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                                         </svg>
                                         Ubah Password
-                                    </div>
-                                </a>
-
-                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                    <div class="flex items-center">
-                                        <svg class="mr-3 h-5 w-5" fill="none" stroke="currentColor"
-                                            viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        </svg>
-                                        Settings
                                     </div>
                                 </a>
 

@@ -181,6 +181,11 @@ Route::group(['middleware' => ['auth', 'jamkerja']], function () {
     // Ubah password sendiri (dropdown profil → "Ubah Password")
     Route::get('/ubahpassword', [AuthController::class, 'ubahPasswordForm'])->name('ubahpassword');
     Route::post('/ubahpassword', [AuthController::class, 'ubahPassword'])->name('ubahpassword.submit');
+
+    // Halaman Bantuan & Panduan (dropdown profil) — tujuan + alur per modul
+    Route::get('/bantuan', function () {
+        return view('pages.bantuan');
+    })->name('bantuan');
 });
 
 //ikm (public - tidak perlu login)
