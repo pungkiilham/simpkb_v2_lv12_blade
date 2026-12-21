@@ -16,12 +16,12 @@ use App\Http\Controllers\LaporanPelayananController;
 use App\Http\Controllers\VendorSettingController;
 use App\Http\Controllers\LogAktivitasController;
 use App\Http\Controllers\WhatsAppSettingController;
+use App\Http\Controllers\HomeController;
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('home');
-});
+// Landing page publik — statistik riil + layanan dinamis (22 Des 2026)
+Route::get('/', [HomeController::class, 'index']);
 
 // P0 fix 15-12-2026: brute-force protection for login
 Route::group(['middleware' => ['guest', 'throttle:10,1']], function () {
