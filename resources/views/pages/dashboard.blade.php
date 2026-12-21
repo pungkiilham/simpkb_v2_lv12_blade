@@ -121,15 +121,27 @@
         {{-- ===== Chart tren (3 mode) + donut ===== --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5 mb-4 md:mb-6">
             <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-                    <h3 class="text-sm md:text-base font-semibold text-gray-800">Tren Pengujian — 14 Hari Terakhir</h3>
-                    <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden" id="chartModes">
-                        <button data-mode="total" type="button"
-                            class="px-3 py-1.5 text-xs font-semibold transition-colors">Total</button>
-                        <button data-mode="jenis" type="button"
-                            class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">Per Jenis Layanan</button>
-                        <button data-mode="hasil" type="button"
-                            class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">Hasil Pengujian</button>
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 mb-3">
+                    <h3 class="text-sm md:text-base font-semibold text-gray-800">Tren Pengujian</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden" id="durModes">
+                            <button data-dur="14h" type="button"
+                                class="px-3 py-1.5 text-xs font-semibold transition-colors">14 Hari</button>
+                            <button data-dur="30h" type="button"
+                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">30 Hari</button>
+                            <button data-dur="6m" type="button"
+                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">6 Bulan</button>
+                            <button data-dur="12m" type="button"
+                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">12 Bulan</button>
+                        </div>
+                        <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden" id="chartModes">
+                            <button data-mode="total" type="button"
+                                class="px-3 py-1.5 text-xs font-semibold transition-colors">Total</button>
+                            <button data-mode="jenis" type="button"
+                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">Per Jenis Layanan</button>
+                            <button data-mode="hasil" type="button"
+                                class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">Hasil Pengujian</button>
+                        </div>
                     </div>
                 </div>
                 <div id="chartTren"></div>
@@ -279,41 +291,47 @@
             const CHARTS = @json($charts);
             const trenEl = document.querySelector('#chartTren');
             let trenChart = null;
+            let durAktif = '14h';
             let modeAktif = 'total';
 
-            function gambarTren(mode) {
-                if (!trenEl || !CHARTS[mode]) return;
-                modeAktif = mode;
-                const cfg = CHARTS[mode];
-                const opts = {
-                    chart: { type: mode === 'total' ? 'area' : 'line', height: 280, toolbar: { show: false } },
-                    series: cfg.series,
-                    colors: cfg.colors,
-                    xaxis: { categories: CHARTS.labels, labels: { style: { fontSize: '11px' } } },
-                    dataLabels: { enabled: false },
-                    stroke: { curve: 'smooth', width: mode === 'total' ? 3 : 2 },
-                    fill: mode === 'total'
-                        ? { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.25, opacityTo: 0.03 } }
-                        : undefined,
-                    grid: { strokeDashArray: 4 },
-                    legend: mode === 'total' ? { show: false } : { position: 'bottom', fontSize: '12px' },
-                };
-                if (trenChart) { trenChart.destroy(); trenEl.innerHTML = ''; }
-                trenChart = new ApexCharts(trenEl, opts);
-                trenChart.render();
-
-                // styling tombol mode
-                document.querySelectorAll('#chartModes [data-mode]').forEach(b => {
-                    const on = b.dataset.mode === mode;
+            function stylingTombol() {
+                document.querySelectorAll('#durModes [data-dur], #chartModes [data-mode]').forEach(b => {
+                    const on = (b.dataset.dur && b.dataset.dur === durAktif)
+                        || (b.dataset.mode && b.dataset.mode === modeAktif);
                     b.className = 'px-3 py-1.5 text-xs font-semibold transition-colors'
                         + (b.previousElementSibling ? ' border-l border-gray-200' : '')
                         + (on ? ' bg-indigo-600 text-white' : ' bg-white text-gray-600 hover:bg-gray-50');
                 });
             }
 
+            function gambarTren() {
+                const semua = CHARTS[durAktif];
+                if (!trenEl || !semua || !semua[modeAktif]) return;
+                const cfg = semua[modeAktif];
+                const opts = {
+                    chart: { type: modeAktif === 'total' ? 'area' : 'line', height: 280, toolbar: { show: false } },
+                    series: cfg.series,
+                    colors: cfg.colors,
+                    xaxis: { categories: semua.labels, labels: { style: { fontSize: '11px' } } },
+                    dataLabels: { enabled: false },
+                    stroke: { curve: 'smooth', width: modeAktif === 'total' ? 3 : 2 },
+                    fill: modeAktif === 'total'
+                        ? { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.25, opacityTo: 0.03 } }
+                        : undefined,
+                    grid: { strokeDashArray: 4 },
+                    legend: modeAktif === 'total' ? { show: false } : { position: 'bottom', fontSize: '12px' },
+                };
+                if (trenChart) { trenChart.destroy(); trenEl.innerHTML = ''; }
+                trenChart = new ApexCharts(trenEl, opts);
+                trenChart.render();
+                stylingTombol();
+            }
+
+            document.querySelectorAll('#durModes [data-dur]').forEach(b =>
+                b.addEventListener('click', () => { durAktif = b.dataset.dur; gambarTren(); }));
             document.querySelectorAll('#chartModes [data-mode]').forEach(b =>
-                b.addEventListener('click', () => gambarTren(b.dataset.mode)));
-            gambarTren('total');
+                b.addEventListener('click', () => { modeAktif = b.dataset.mode; gambarTren(); }));
+            gambarTren();
 
             // Donut distribusi hasil hari ini
             const donutEl = document.querySelector('#chartDonut');

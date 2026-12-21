@@ -49,85 +49,123 @@ class DashboardController extends Controller
         $pelayananBulanIni = Pengujian::where('created_at', '>=', $monthStart)->count();
         $pelayananTahunIni = Pengujian::where('created_at', '>=', $yearStart)->count();
 
-        // === Chart tren 14 hari: 3 mode ===
-        $start = $today->copy()->subDays(13);
-        $labels = [];
-        for ($i = 13; $i >= 0; $i--) {
-            $labels[] = $today->copy()->subDays($i)->translatedFormat('d M');
-        }
-        $dates = [];
-        for ($i = 13; $i >= 0; $i--) {
-            $dates[] = $today->copy()->subDays($i)->toDateString();
-        }
+        // === Chart tren: durasi 14 hr / 30 hr / 6 bln / 12 bln × mode ===
+        // Satu query (tanggal × jenis × hasil) 13 bulan terakhir, agregasi di PHP.
+        $chartStart = $today->copy()->subMonths(13)->startOfMonth();
 
-        $base = function () use ($start) {
-            return Pengujian::join('pendaftarans', 'pendaftarans.id', '=', 'pengujians.pendaftaran_id')
-                ->whereDate('pendaftarans.tanggal_uji', '>=', $start->toDateString());
-        };
-
-        // mode 1: total
-        $perHari = $base()->groupBy(DB::raw('DATE(pendaftarans.tanggal_uji)'))
-            ->select(DB::raw('DATE(pendaftarans.tanggal_uji) as d'), DB::raw('COUNT(*) as total'))
-            ->pluck('total', 'd');
-        $trendTotal = array_map(fn ($d) => (int) ($perHari[$d] ?? 0), $dates);
-
-        // mode 2: per jenis layanan
-        $perJenis = $base()
+        $rows = Pengujian::join('pendaftarans', 'pendaftarans.id', '=', 'pengujians.pendaftaran_id')
             ->join('jenis_pengujians', 'jenis_pengujians.id', '=', 'pendaftarans.jenis_pengujian_id')
-            ->groupBy(DB::raw('DATE(pendaftarans.tanggal_uji)'), 'jenis_pengujians.name')
+            ->whereDate('pendaftarans.tanggal_uji', '>=', $chartStart->toDateString())
+            ->groupBy(
+                DB::raw('DATE(pendaftarans.tanggal_uji)'),
+                'jenis_pengujians.name',
+                'hasil_pengujian'
+            )
             ->select(
                 DB::raw('DATE(pendaftarans.tanggal_uji) as d'),
                 'jenis_pengujians.name as jenis',
-                DB::raw('COUNT(*) as total')
-            )->get();
-        $jenisMap = [];   // nama => [tanggal => total]
-        foreach ($perJenis as $r) {
-            $jenisMap[$r->jenis][$r->d] = (int) $r->total;
-        }
-        // urut jenis berdasarkan total terbanyak, maksimal 8 seri agar chart tidak sesak
-        // (hasil array_map WAJIB disimpan dulu — arsort butuh reference, bukan temp)
-        $jumlahPerJenis = array_map(fn ($m) => array_sum($m), $jenisMap);
-        arsort($jumlahPerJenis);
-        $topJenis = array_slice(array_keys($jumlahPerJenis), 0, 8);
-        $trendJenis = [
-            'series' => array_map(fn ($nama) => [
-                'name' => $nama,
-                'data' => array_map(fn ($d) => (int) ($jenisMap[$nama][$d] ?? 0), $dates),
-            ], $topJenis),
-            'colors' => ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#14B8A6', '#F97316'],
-        ];
-
-        // mode 3: hasil pengujian (Lulus / Tidak Lulus / Proses-Belum)
-        $perHasil = $base()
-            ->groupBy(DB::raw('DATE(pendaftarans.tanggal_uji)'), 'hasil_pengujian')
-            ->select(
-                DB::raw('DATE(pendaftarans.tanggal_uji) as d'),
                 'hasil_pengujian as h',
                 DB::raw('COUNT(*) as total')
             )->get();
-        $hasilMap = ['lulus' => [], 'tidak' => [], 'proses' => []];
-        foreach ($perHasil as $r) {
-            $key = ((int) $r->h === 2) ? 'lulus' : (((int) $r->h === 1) ? 'tidak' : 'proses');
-            $hasilMap[$key][$r->d] = (int) $r->total;
+
+        // nested[date][jenis][lulus|tidak|proses] = count
+        $nested = [];
+        foreach ($rows as $r) {
+            $hk = ((int) $r->h === 2) ? 'lulus' : (((int) $r->h === 1) ? 'tidak' : 'proses');
+            $nested[$r->d][$r->jenis][$hk] = (int) $r->total;
         }
-        $fill = fn (array $m) => array_map(fn ($d) => (int) ($m[$d] ?? 0), $dates);
-        $trendHasil = [
-            'series' => [
-                ['name' => 'Lulus',        'data' => $fill($hasilMap['lulus'])],
-                ['name' => 'Tidak Lulus',  'data' => $fill($hasilMap['tidak'])],
-                ['name' => 'Proses/Belum', 'data' => $fill($hasilMap['proses'])],
-            ],
-            'colors' => ['#10B981', '#EF4444', '#9CA3AF'],
-        ];
+
+        $paletJenis = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#14B8A6', '#F97316'];
+
+        $buildDurasi = function (string $unit, int $n) use ($today, $nested, $paletJenis) {
+            $labels = [];
+            $buckets = []; // key => [jenis => [hk => cnt]]
+
+            if ($unit === 'day') {
+                for ($i = $n - 1; $i >= 0; $i--) {
+                    $d = $today->copy()->subDays($i);
+                    $key = $d->toDateString();
+                    $labels[] = $d->translatedFormat('d M');
+                    $buckets[$key] = $nested[$key] ?? [];
+                }
+            } else {
+                for ($i = $n - 1; $i >= 0; $i--) {
+                    $m = $today->copy()->subMonths($i);
+                    $labels[] = $m->translatedFormat('M Y');
+                    $buckets[$m->format('Y-m')] = [];
+                }
+                // Re-bucket data harian → bulanan
+                foreach ($nested as $d => $jenisMap) {
+                    $mKey = substr($d, 0, 7);
+                    if (!isset($buckets[$mKey])) continue;
+                    foreach ($jenisMap as $jenis => $hks) {
+                        foreach ($hks as $hk => $c) {
+                            $buckets[$mKey][$jenis][$hk] = ($buckets[$mKey][$jenis][$hk] ?? 0) + $c;
+                        }
+                    }
+                }
+            }
+
+            // total per bucket + peringkat jenis (maks 8 seri)
+            $totalPer = [];
+            $jenisPer = [];
+            foreach ($buckets as $key => $jenisMap) {
+                $t = 0;
+                foreach ($jenisMap as $jenis => $hks) {
+                    $jt = array_sum($hks);
+                    $jenisPer[$jenis] = ($jenisPer[$jenis] ?? 0) + $jt;
+                    $t += $jt;
+                }
+                $totalPer[$key] = $t;
+            }
+            arsort($jenisPer);
+            $topJenis = array_slice(array_keys($jenisPer), 0, 8);
+
+            $totalData = [];
+            $jenisData = array_fill_keys($topJenis, []);
+            $hasilData = ['lulus' => [], 'tidak' => [], 'proses' => []];
+            foreach ($buckets as $key => $jenisMap) {
+                $totalData[] = $totalPer[$key];
+                foreach ($topJenis as $jenis) {
+                    $jenisData[$jenis][] = isset($jenisMap[$jenis]) ? array_sum($jenisMap[$jenis]) : 0;
+                }
+                $l = $t2 = $p = 0;
+                foreach ($jenisMap as $hks) {
+                    $l += $hks['lulus'] ?? 0;
+                    $t2 += $hks['tidak'] ?? 0;
+                    $p += $hks['proses'] ?? 0;
+                }
+                $hasilData['lulus'][] = $l;
+                $hasilData['tidak'][] = $t2;
+                $hasilData['proses'][] = $p;
+            }
+
+            return [
+                'labels' => $labels,
+                'total' => [
+                    'series' => [['name' => 'Total Pengujian', 'data' => $totalData]],
+                    'colors' => ['#4F46E5'],
+                ],
+                'jenis' => [
+                    'series' => array_map(fn ($j) => ['name' => $j, 'data' => $jenisData[$j]], $topJenis),
+                    'colors' => $paletJenis,
+                ],
+                'hasil' => [
+                    'series' => [
+                        ['name' => 'Lulus', 'data' => $hasilData['lulus']],
+                        ['name' => 'Tidak Lulus', 'data' => $hasilData['tidak']],
+                        ['name' => 'Proses/Belum', 'data' => $hasilData['proses']],
+                    ],
+                    'colors' => ['#10B981', '#EF4444', '#9CA3AF'],
+                ],
+            ];
+        };
 
         $charts = [
-            'labels' => $labels,
-            'total'  => [
-                'series' => [['name' => 'Total Pengujian', 'data' => $trendTotal]],
-                'colors' => ['#4F46E5'],
-            ],
-            'jenis'  => $trendJenis,
-            'hasil'  => $trendHasil,
+            '14h' => $buildDurasi('day', 14),
+            '30h' => $buildDurasi('day', 30),
+            '6m' => $buildDurasi('month', 6),
+            '12m' => $buildDurasi('month', 12),
         ];
 
         // === Distribusi hasil hari ini (donut) ===
