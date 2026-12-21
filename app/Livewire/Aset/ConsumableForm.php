@@ -80,7 +80,7 @@ class ConsumableForm extends Component
         }
 
         session()->flash('success', 'Barang habis pakai tersimpan.');
-        return $this->redirect(route('consumable.index'));
+        return $this->redirect(route('aset.consumable.index'));
     }
 
     private function generateKode(): string
