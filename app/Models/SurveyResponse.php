@@ -17,4 +17,10 @@ class SurveyResponse extends Model
         'kebersihan_fasilitas',
         'saran_masukan',
     ];
+
+    /** Jawaban dinamis per pertanyaan (skema baru; kolom lama = data historis). */
+    public function jawaban()
+    {
+        return $this->hasMany(\App\Models\SurveyJawaban::class, 'survey_response_id');
+    }
 }

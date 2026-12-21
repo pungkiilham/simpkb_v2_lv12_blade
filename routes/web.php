@@ -175,6 +175,7 @@ Route::group(['middleware' => ['auth', 'jamkerja']], function () {
     Route::post('/pengaturanikm/pertanyaan', [SurveyController::class, 'storePertanyaan'])->name('pengaturanikm.store');
     Route::put('/pengaturanikm/pertanyaan/{pertanyaan}', [SurveyController::class, 'updatePertanyaan'])->name('pengaturanikm.update');
     Route::delete('/pengaturanikm/pertanyaan/{pertanyaan}', [SurveyController::class, 'destroyPertanyaan'])->name('pengaturanikm.destroy');
+    Route::patch('/pengaturanikm/pertanyaan/{pertanyaan}/urut', [SurveyController::class, 'urutPertanyaan'])->name('pengaturanikm.urut');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -190,7 +191,10 @@ Route::group(['middleware' => ['auth', 'jamkerja']], function () {
 
 //ikm (public - tidak perlu login)
 Route::get('/ikm', [SurveyController::class, 'index'])->name('ikm');
-Route::post('/ikm/submit', [SurveyController::class, 'store'])->name('ikm.submit');
+// Batas 3 submit/menit per IP (anti brute traffic) — keputusan owner 22 Des 2026
+Route::post('/ikm/submit', [SurveyController::class, 'store'])->middleware('throttle:3,1')->name('ikm.submit');
+// Hasil IKM (dashboard skor kepuasan) — staff, perlu login
+Route::get('/ikm/hasil', [SurveyController::class, 'hasil'])->middleware('auth')->name('ikm.hasil');
 
 // Queue/Antrian routes
 // === PUBLIK (TV ruang tunggu, tanpa login) ===

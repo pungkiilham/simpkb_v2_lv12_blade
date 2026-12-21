@@ -1,13 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Survey Kepuasan Masyarakat - DISHUB Kota Batu</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Formulir IKM - DISHUB Kota Batu</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .opt-label { border: 2px solid #e5e7eb; border-radius: 0.5rem; padding: 0.75rem; cursor: pointer; transition: all .15s; background: #fff; }
+        .opt-label:hover { border-color: #93c5fd; }
+        .opt-label.opt-active { border-color: #3b82f6; background: #eff6ff; }
+    </style>
 </head>
 
 <body class="bg-gray-100">
@@ -21,9 +26,17 @@
 
         <!-- Survey Form -->
         <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg p-6">
-            <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Survey Kepuasan Masyarakat</h2>
+            <h2 class="text-2xl font-bold text-center text-gray-800 mb-2">Formulir IKM</h2>
+            <p class="text-center text-sm text-gray-500 mb-6">Indeks Kepuasan Masyarakat — penilaian Anda terhadap layanan kami</p>
 
-            <form action="{{ route('ikm.submit') }}" method="POST" class="space-y-6">
+            @if (!$buka)
+                <div class="mb-6 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 text-center">
+                    Formulir hanya dapat diisi pada <b>jam kerja (06.00–17.00 WIB)</b>.
+                    Silakan kembali pada jam kerja — terima kasih atas pengertiannya.
+                </div>
+            @endif
+
+            <form id="formIkm" action="{{ route('ikm.submit') }}" method="POST" class="space-y-6">
                 @csrf
                 <!-- Personal Information -->
                 <div class="space-y-4">
@@ -48,218 +61,183 @@
                     </div>
                 </div>
 
-                <!-- Rating Questions -->
+                <!-- Pertanyaan dinamis (dari Pengaturan IKM) -->
                 <div class="space-y-6">
                     <h3 class="text-lg font-semibold text-gray-800">Penilaian Layanan</h3>
 
-                    <!-- Question 1 -->
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-gray-700 font-medium mb-3">1. Bagaimana penilaian Anda terhadap kecepatan
-                            pelayanan? <span class="text-red-500">*</span></p>
-                        <div class="flex justify-center space-x-8">
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-red-200 hover:bg-red-50">
-                                <input type="radio" name="kecepatan_pelayanan" value="1" class="hidden" required {{ old('kecepatan_pelayanan') == '1' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-red-500 transition-colors">😞</div>
-                                <span class="text-sm text-gray-600">Kurang</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-yellow-200 hover:bg-yellow-50">
-                                <input type="radio" name="kecepatan_pelayanan" value="2" class="hidden" {{ old('kecepatan_pelayanan') == '2' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-yellow-500 transition-colors">😐
-                                </div>
-                                <span class="text-sm text-gray-600">Cukup</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-green-200 hover:bg-green-50">
-                                <input type="radio" name="kecepatan_pelayanan" value="3" class="hidden" {{ old('kecepatan_pelayanan') == '3' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-green-500 transition-colors">😊</div>
-                                <span class="text-sm text-gray-600">Baik</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-green-200 hover:bg-green-50">
-                                <input type="radio" name="kecepatan_pelayanan" value="4" class="hidden" {{ old('kecepatan_pelayanan') == '4' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-green-600 transition-colors">😄</div>
-                                <span class="text-sm text-gray-600">Sangat Baik</span>
-                            </label>
-                        </div>
-                        @error('kecepatan_pelayanan')
-                            <p class="text-red-500 text-sm mt-2 text-center">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @forelse ($pertanyaans as $p)
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <p class="text-gray-700 font-medium mb-3">
+                                {{ $loop->iteration }}. {{ $p->pertanyaan }}
+                                @if ($p->wajib) <span class="text-red-500">*</span> @endif
+                            </p>
 
-                    <!-- Question 2 -->
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-gray-700 font-medium mb-3">2. Bagaimana penilaian Anda terhadap keramahan
-                            petugas? <span class="text-red-500">*</span></p>
-                        <div class="flex justify-center space-x-8">
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-red-200 hover:bg-red-50">
-                                <input type="radio" name="keramahan_petugas" value="1" class="hidden" required {{ old('keramahan_petugas') == '1' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-red-500 transition-colors">😞</div>
-                                <span class="text-sm text-gray-600">Kurang</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-yellow-200 hover:bg-yellow-50">
-                                <input type="radio" name="keramahan_petugas" value="2" class="hidden" {{ old('keramahan_petugas') == '2' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-yellow-500 transition-colors">😐
+                            @if ($p->tipe === 'emoji_rating')
+                                <div class="flex justify-center gap-3 flex-wrap">
+                                    @foreach ([1 => ['😞', 'Kurang'], 2 => ['😐', 'Cukup'], 3 => ['😊', 'Baik'], 4 => ['😄', 'Sangat Baik']] as $v => [$emo, $lbl])
+                                        <label class="opt-label flex flex-col items-center w-24 text-center">
+                                            <input type="radio" name="jawaban.{{ $p->id }}" value="{{ $v }}" class="hidden"
+                                                {{ $p->wajib ? 'required' : '' }} {{ old('jawaban.' . $p->id) == $v ? 'checked' : '' }}>
+                                            <div class="text-4xl mb-1">{{ $emo }}</div>
+                                            <span class="text-sm text-gray-600">{{ $lbl }}</span>
+                                        </label>
+                                    @endforeach
                                 </div>
-                                <span class="text-sm text-gray-600">Cukup</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-green-200 hover:bg-green-50">
-                                <input type="radio" name="keramahan_petugas" value="3" class="hidden" {{ old('keramahan_petugas') == '3' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-green-500 transition-colors">😊</div>
-                                <span class="text-sm text-gray-600">Baik</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-green-200 hover:bg-green-50">
-                                <input type="radio" name="keramahan_petugas" value="4" class="hidden" {{ old('keramahan_petugas') == '4' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-green-600 transition-colors">😄</div>
-                                <span class="text-sm text-gray-600">Sangat Baik</span>
-                            </label>
-                        </div>
-                        @error('keramahan_petugas')
-                            <p class="text-red-500 text-sm mt-2 text-center">{{ $message }}</p>
-                        @enderror
-                    </div>
 
-                    <!-- Question 3 -->
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-gray-700 font-medium mb-3">3. Bagaimana penilaian Anda terhadap kebersihan
-                            fasilitas? <span class="text-red-500">*</span></p>
-                        <div class="flex justify-center space-x-8">
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-red-200 hover:bg-red-50">
-                                <input type="radio" name="kebersihan_fasilitas" value="1" class="hidden" required {{ old('kebersihan_fasilitas') == '1' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-red-500 transition-colors">😞</div>
-                                <span class="text-sm text-gray-600">Kurang</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-yellow-200 hover:bg-yellow-50">
-                                <input type="radio" name="kebersihan_fasilitas" value="2" class="hidden" {{ old('kebersihan_fasilitas') == '2' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-yellow-500 transition-colors">😐
+                            @elseif ($p->tipe === 'skala')
+                                <div class="flex justify-center gap-3 flex-wrap">
+                                    @for ($v = 1; $v <= 5; $v++)
+                                        <label class="opt-label flex flex-col items-center w-16 text-center">
+                                            <input type="radio" name="jawaban.{{ $p->id }}" value="{{ $v }}" class="hidden"
+                                                {{ $p->wajib ? 'required' : '' }} {{ old('jawaban.' . $p->id) == $v ? 'checked' : '' }}>
+                                            <div class="w-11 h-11 rounded-full border-2 border-gray-300 flex items-center justify-center text-lg font-bold text-gray-700">{{ $v }}</div>
+                                        </label>
+                                    @endfor
                                 </div>
-                                <span class="text-sm text-gray-600">Cukup</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-green-200 hover:bg-green-50">
-                                <input type="radio" name="kebersihan_fasilitas" value="3" class="hidden" {{ old('kebersihan_fasilitas') == '3' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-green-500 transition-colors">😊</div>
-                                <span class="text-sm text-gray-600">Baik</span>
-                            </label>
-                            <label
-                                class="flex flex-col items-center cursor-pointer p-3 rounded-lg border-2 border-transparent transition-all duration-200 hover:border-green-200 hover:bg-green-50">
-                                <input type="radio" name="kebersihan_fasilitas" value="4" class="hidden" {{ old('kebersihan_fasilitas') == '4' ? 'checked' : '' }}>
-                                <div class="text-4xl mb-1 text-gray-400 hover:text-green-600 transition-colors">😄</div>
-                                <span class="text-sm text-gray-600">Sangat Baik</span>
-                            </label>
-                        </div>
-                        @error('kebersihan_fasilitas')
-                            <p class="text-red-500 text-sm mt-2 text-center">{{ $message }}</p>
-                        @enderror
-                    </div>
+                                <p class="text-xs text-gray-400 text-center mt-2">1 = paling rendah, 5 = paling tinggi</p>
 
-                    <!-- Feedback Text Area -->
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <label class="block text-gray-700 font-medium mb-2">Saran dan Masukan</label>
-                        <textarea name="saran_masukan" rows="4"
-                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('saran_masukan') border-red-500 @enderror"
-                            placeholder="Berikan saran atau masukan Anda untuk peningkatan layanan kami...">{{ old('saran_masukan') }}</textarea>
-                        @error('saran_masukan')
-                            <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
+                            @elseif ($p->tipe === 'pilihan_ganda')
+                                <div class="space-y-2">
+                                    @foreach ($p->opsi ?? [] as $i => $opsi)
+                                        <label class="opt-label flex items-center gap-3">
+                                            <input type="radio" name="jawaban.{{ $p->id }}" value="{{ $i + 1 }}" class="accent-blue-600"
+                                                {{ $p->wajib ? 'required' : '' }} {{ old('jawaban.' . $p->id) == ($i + 1) ? 'checked' : '' }}>
+                                            <span class="text-sm text-gray-700">{{ $opsi }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+
+                            @elseif ($p->tipe === 'text')
+                                <input type="text" name="jawaban.{{ $p->id }}" maxlength="255"
+                                    value="{{ old('jawaban.' . $p->id) }}" {{ $p->wajib ? 'required' : '' }}
+                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+
+                            @else
+                                <textarea name="jawaban.{{ $p->id }}" rows="4" maxlength="2000" {{ $p->wajib ? 'required' : '' }}
+                                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="Tulis jawaban Anda...">{{ old('jawaban.' . $p->id) }}</textarea>
+                            @endif
+
+                            @error('jawaban.' . $p->id)
+                                <p class="text-red-500 text-sm mt-2 text-center">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @empty
+                        <p class="text-center text-gray-500 py-4">Belum ada pertanyaan aktif. Hubungi admin UPT.</p>
+                    @endforelse
                 </div>
-
-                <!-- Submit Button -->
-                <div class="text-center">
-                    <button type="submit"
-                        class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">Kirim
-                        Penilaian</button>
+                    <!-- Submit Button -->
+                    <div class="text-center">
+                        <button type="submit" id="btnKirim" @disabled(!$buka)
+                            class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            Kirim Penilaian
+                        </button>
+                        <p class="text-xs text-gray-400 mt-2">
+                            Batas pengiriman wajar: 3x per menit. Formulir hanya melayani jam kerja 06.00–17.00 WIB.
+                        </p>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 
     <script>
-        // Add active state to rating options
-        document.querySelectorAll('input[type="radio"]').forEach(input => {
-            input.addEventListener('change', function () {
-                // Reset all in the same group
-                const name = this.getAttribute('name');
-                document.querySelectorAll(`input[name="${name}"]`).forEach(radio => {
-                    const label = radio.closest('label');
-                    const emoji = radio.nextElementSibling;
+        (function () {
+            const form = document.getElementById('formIkm');
+            const btn = document.getElementById('btnKirim');
+            const CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            let saving = false;
 
-                    // Reset label styling
-                    label.classList.remove('border-red-500', 'bg-red-100', 'border-yellow-500', 'bg-yellow-100', 'border-green-500', 'bg-green-100');
-                    label.classList.add('border-transparent');
-
-                    // Reset emoji color
-                    emoji.classList.add('text-gray-400');
-                    emoji.classList.remove('text-red-500', 'text-yellow-500', 'text-green-500', 'text-green-600');
+            // Styling opsi terpilih (radio)
+            function syncOptLabels() {
+                document.querySelectorAll('input[type="radio"]').forEach(r => {
+                    const label = r.closest('label');
+                    if (!label) return;
+                    label.classList.toggle('opt-active', r.checked);
                 });
+            }
+            document.addEventListener('change', (e) => {
+                if (e.target.matches('input[type="radio"]')) syncOptLabels();
+            });
+            syncOptLabels();
 
-                // Set active state for selected option
-                const value = parseInt(this.value);
-                const label = this.closest('label');
-                const emoji = this.nextElementSibling;
+            // Submit via fetch → notifikasi rapi + tangani 429/422
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                if (@json(!$buka)) return; // di luar jam kerja: server juga menolak
+                if (saving) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Sedang diproses',
+                        text: 'Jawaban Anda akan disimpan — mohon tunggu…',
+                        timer: 1800,
+                        showConfirmButton: false,
+                    });
+                    return;
+                }
+                saving = true;
+                const teksAsli = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Menyimpan jawaban…';
 
-                // Remove transparent border
-                label.classList.remove('border-transparent');
+                try {
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+                        body: new FormData(form),
+                    });
+                    let data = {};
+                    try { data = await res.json(); } catch (err) { /* non-JSON */ }
 
-                // Add selected styling based on value
-                switch (value) {
-                    case 1:
-                        label.classList.add('border-red-500', 'bg-red-100');
-                        emoji.classList.remove('text-gray-400');
-                        emoji.classList.add('text-red-500');
-                        break;
-                    case 2:
-                        label.classList.add('border-yellow-500', 'bg-yellow-100');
-                        emoji.classList.remove('text-gray-400');
-                        emoji.classList.add('text-yellow-500');
-                        break;
-                    case 3:
-                        label.classList.add('border-green-500', 'bg-green-100');
-                        emoji.classList.remove('text-gray-400');
-                        emoji.classList.add('text-green-500');
-                        break;
-                    case 4:
-                        label.classList.add('border-green-500', 'bg-green-100');
-                        emoji.classList.remove('text-gray-400');
-                        emoji.classList.add('text-green-600');
-                        break;
+                    if (res.status === 429) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Terlalu Sering Mengirim',
+                            text: 'Mohon tunggu ±1 menit sebelum mengirim ulang. Jawaban belum tersimpan.',
+                            confirmButtonColor: '#d97706',
+                        });
+                    } else if (data.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Berhasil!',
+                            text: data.message || 'Jawaban Anda telah disimpan.',
+                            confirmButtonColor: '#059669',
+                        });
+                        form.reset();
+                        syncOptLabels();
+                    } else {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Periksa Jawaban',
+                            text: data.message || 'Mohon lengkapi semua field yang diperlukan.',
+                            confirmButtonColor: '#dc2626',
+                        });
+                    }
+                } catch (err) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Koneksi Bermasalah',
+                        text: 'Jawaban belum tersimpan. Periksa koneksi lalu coba lagi.',
+                        confirmButtonColor: '#dc2626',
+                    });
+                } finally {
+                    saving = false;
+                    btn.disabled = @json(!$buka);
+                    btn.textContent = teksAsli;
                 }
             });
-        });
 
-        // Initialize active state for old values
-        document.addEventListener('DOMContentLoaded', function () {
-            document.querySelectorAll('input[type="radio"]:checked').forEach(input => {
-                input.dispatchEvent(new Event('change'));
-            });
-        });
-
-        // Show success message if exists
-        @if(session('success'))
-            Swal.fire({
-                title: 'Berhasil!',
-                text: '{{ session('success') }}',
-                icon: 'success',
-                confirmButtonColor: '#059669'
-            });
-        @endif
-
-        @if($errors->any())
-            Swal.fire({
-                title: 'Periksa Input!',
-                text: 'Mohon lengkapi semua field yang diperlukan dengan benar.',
-                icon: 'warning',
-                confirmButtonColor: '#dc2626'
-            });
-        @endif
+            // Flash non-fetch (fallback redirect) + validasi server
+            @if (session('success'))
+                Swal.fire({ title: 'Berhasil!', text: @json(session('success')), icon: 'success', confirmButtonColor: '#059669' });
+            @endif
+            @if (session('error'))
+                Swal.fire({ title: 'Perhatian!', text: @json(session('error')), icon: 'warning', confirmButtonColor: '#d97706' });
+            @endif
+            @if ($errors->any())
+                Swal.fire({ title: 'Periksa Input!', text: 'Mohon lengkapi semua field yang diperlukan dengan benar.', icon: 'warning', confirmButtonColor: '#dc2626' });
+            @endif
+        })();
     </script>
 </body>
 
