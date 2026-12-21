@@ -31,7 +31,8 @@ return new class extends Migration
             $t->string('tipe'); // masuk | keluar | koreksi
             $t->integer('qty');
             $t->integer('stok_sesudah');
-            $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $t->unsignedInteger('user_id')->nullable();
+            $t->foreign('user_id')->references('id')->on('users')->nullOnDelete();
             $t->date('tanggal');
             $t->string('catatan')->nullable();
             $t->timestamps();

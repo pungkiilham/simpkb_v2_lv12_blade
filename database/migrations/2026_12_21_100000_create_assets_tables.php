@@ -21,7 +21,9 @@ return new class extends Migration
             $t->decimal('harga_perolehan', 15, 2)->nullable();
             $t->string('kondisi')->default('baek'); // baek | kurang | rusak | hilang
             $t->string('status')->default('aktif'); // aktif | servis | pensiun
-            $t->foreignId('custodian_id')->nullable()->constrained('users')->nullOnDelete();
+            // users.id di project ini INT UNSIGNED (bukan bigint) -> FK harus unsignedInteger
+            $t->unsignedInteger('custodian_id')->nullable();
+            $t->foreign('custodian_id')->references('id')->on('users')->nullOnDelete();
             $t->string('foto')->nullable();
             $t->text('catatan')->nullable();
             $t->timestamps();
@@ -33,7 +35,8 @@ return new class extends Migration
             $t->uuid('asset_id');
             $t->string('aksi'); // created | updated | deleted | restored
             $t->json('snapshot')->nullable();
-            $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $t->unsignedInteger('user_id')->nullable();
+            $t->foreign('user_id')->references('id')->on('users')->nullOnDelete();
             $t->timestamps();
             $t->index(['asset_id', 'created_at']);
         });
