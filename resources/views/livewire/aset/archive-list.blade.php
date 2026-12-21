@@ -36,7 +36,13 @@
                                     @if ($this->canWrite(36))
                                         <button type="button" wire:click="restore('{{ $a->id }}')"
                                             wire:confirm="Restore {{ $a->kode_inventaris }} ke daftar aktif?"
-                                            class="inline-flex px-3 py-1 text-xs font-medium text-white bg-gradient-to-r from-emerald-600 to-emerald-700 rounded-lg hover:from-emerald-700 hover:to-emerald-800">Restore</button>
+                                            class="inline-flex items-center px-3 py-1 text-xs font-medium text-white bg-gradient-to-r from-emerald-600 to-emerald-700 rounded-lg hover:from-emerald-700 hover:to-emerald-800">
+                                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                                            </svg>
+                                            Restore
+                                        </button>
                                     @else
                                         <span class="text-xs text-gray-400">view-only</span>
                                     @endif

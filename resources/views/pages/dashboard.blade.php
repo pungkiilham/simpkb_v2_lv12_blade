@@ -2,167 +2,242 @@
 
 @section('content')
     <div class="p-1 md:p-3">
-        <!-- Header -->
-        <div class="mb-6 md:mb-8">
-            <div class="flex items-center mb-2">
+        {{-- ===== Header + aksi cepat ===== --}}
+        <div class="mb-4 md:mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center">
                 <div class="p-1.5 md:p-2 bg-gradient-to-r from-indigo-600 to-blue-500 rounded-lg mr-2 md:mr-3">
                     <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                     </svg>
                 </div>
-                <h1 class="text-xl md:text-2xl font-bold text-gray-800">Dashboard</h1>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">Dashboard</h1>
+                    <p class="text-xs md:text-sm text-gray-600">{{ now()->translatedFormat('l, d F Y') }}</p>
+                </div>
             </div>
-            <p class="text-xs md:text-sm text-gray-600 ml-10 md:ml-14">Selamat datang di Sistem Informasi Manajemen
-                Pengujian Kendaraan Bermotor</p>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('pendaftaran') }}"
+                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 shadow-sm">
+                    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Pendaftaran
+                </a>
+                <a href="{{ route('listpengujian') }}"
+                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg hover:from-emerald-600 hover:to-emerald-700 shadow-sm">
+                    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    Pengujian
+                </a>
+                <a href="{{ route('dashboardantrian') }}"
+                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-lg hover:from-indigo-600 hover:to-indigo-700 shadow-sm">
+                    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    Antrian
+                </a>
+            </div>
         </div>
 
-        <!-- Statistics Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
-            <!-- Total Kendaraan -->
-            <div
-                class="bg-gradient-to-br from-indigo-500 via-blue-500 to-blue-600 rounded-xl shadow-lg p-4 md:p-6 hover:shadow-xl transition-shadow">
-                <div class="flex items-center justify-between mb-3 md:mb-4">
+        {{-- ===== Kartu statistik ===== --}}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 mb-4 md:mb-6">
+            {{-- Total Kendaraan --}}
+            <div class="bg-gradient-to-br from-indigo-500 via-blue-500 to-blue-600 rounded-xl shadow-lg p-4 md:p-5 hover:shadow-xl transition-shadow">
+                <div class="flex items-center justify-between mb-3">
                     <div class="p-1.5 md:p-2 bg-white/20 rounded-lg backdrop-blur-lg">
                         <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
                         </svg>
                     </div>
-                    <span class="text-xs md:text-sm font-medium text-white/90">Total Kendaraan</span>
                 </div>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($totalKendaraan) }}</h3>
-                    </div>
-                </div>
+                <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($totalKendaraan) }}</h3>
+                <p class="text-xs md:text-sm text-white/80 mt-1">Total Kendaraan Aktif</p>
             </div>
 
-            <!-- Kendaraan Lulus Uji -->
-            <div
-                class="bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="p-2 bg-white/10 rounded-lg backdrop-blur-lg">
-                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            {{-- Pengujian Hari Ini --}}
+            <div class="bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-600 rounded-xl shadow-lg p-4 md:p-5 hover:shadow-xl transition-shadow">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="p-1.5 md:p-2 bg-white/20 rounded-lg backdrop-blur-lg">
+                        <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+                        </svg>
+                    </div>
+                    @php $deltaUji = $ujiHariIni - $ujiKemarin; @endphp
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full {{ $deltaUji >= 0 ? 'bg-white/25 text-white' : 'bg-white/25 text-white' }}">
+                        {{ $deltaUji >= 0 ? '+' : '' }}{{ $deltaUji }} vs kemarin
+                    </span>
+                </div>
+                <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($ujiHariIni) }}</h3>
+                <p class="text-xs md:text-sm text-white/80 mt-1">Pengujian Hari Ini <span class="opacity-75">(kemarin {{ number_format($ujiKemarin) }})</span></p>
+            </div>
+
+            {{-- Lulus Hari Ini --}}
+            <div class="bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-xl shadow-lg p-4 md:p-5 hover:shadow-xl transition-shadow">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="p-1.5 md:p-2 bg-white/20 rounded-lg backdrop-blur-lg">
+                        <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
-                    <span class="text-sm font-medium text-white/80">Lulus Uji</span>
                 </div>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-3xl font-bold text-white">{{ number_format($lulus) }}</h3>
-                    </div>
-                </div>
+                <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($lulusHariIni) }}</h3>
+                <p class="text-xs md:text-sm text-white/80 mt-1">Lulus Hari Ini</p>
+                <p class="text-[11px] md:text-xs text-white/70 mt-0.5">Bulan ini: {{ number_format($lulusBulanIni) }} ({{ $persenLulus }}% kelulusan)</p>
             </div>
 
-            <!-- Kendaraan Dalam Proses -->
-            <div
-                class="bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="p-2 bg-white/10 rounded-lg backdrop-blur-lg">
-                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                    </div>
-                    <span class="text-sm font-medium text-white/80">Dalam Proses</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-3xl font-bold text-white">{{ number_format($dalamProses) }}</h3>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Kendaraan Tidak Lulus -->
-            <div
-                class="bg-gradient-to-br from-rose-400 via-rose-500 to-red-600 rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="p-2 bg-white/10 rounded-lg backdrop-blur-lg">
-                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            {{-- Tidak Lulus Hari Ini --}}
+            <div class="bg-gradient-to-br from-rose-400 via-rose-500 to-red-600 rounded-xl shadow-lg p-4 md:p-5 hover:shadow-xl transition-shadow">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="p-1.5 md:p-2 bg-white/20 rounded-lg backdrop-blur-lg">
+                        <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
-                    <span class="text-sm font-medium text-white/80">Tidak Lulus</span>
                 </div>
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-3xl font-bold text-white">{{ number_format($tidakLulus) }}</h3>
-                    </div>
+                <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($tidakLulusHariIni) }}</h3>
+                <p class="text-xs md:text-sm text-white/80 mt-1">Tidak Lulus Hari Ini</p>
+                <p class="text-[11px] md:text-xs text-white/70 mt-0.5">Bulan ini: {{ number_format($tidakLulusBulanIni) }} dari {{ number_format($selesaiBulanIni) }} selesai</p>
+            </div>
+        </div>
+        {{-- ===== Chart: tren + distribusi ===== --}}
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5 mb-4 md:mb-6">
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-4 md:p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm md:text-base font-semibold text-gray-800">Tren Pengujian — 14 Hari Terakhir</h3>
+                    <span class="text-xs text-gray-500">per tanggal uji</span>
                 </div>
+                <div id="chartTren"></div>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-4 md:p-5">
+                <h3 class="text-sm md:text-base font-semibold text-gray-800 mb-3">Hasil Hari Ini</h3>
+                <div id="chartDonut"></div>
             </div>
         </div>
 
-        <!-- Recent Activity -->
-        <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 hover:shadow-xl transition-shadow">
-            <div class="flex items-center justify-between mb-4 md:mb-6">
-                <div class="flex items-center">
-                    <div class="p-1.5 md:p-2 bg-gradient-to-r from-indigo-100 to-blue-100 rounded-lg mr-2 md:mr-3">
-                        <svg class="w-4 h-4 md:w-5 md:h-5 text-indigo-600" fill="none" stroke="currentColor"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                    </div>
-                    <h3 class="text-base md:text-lg font-semibold text-gray-800">Aktivitas Terbaru</h3>
+        {{-- ===== Aktivitas terbaru + antrian ===== --}}
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5">
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-4 md:p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm md:text-base font-semibold text-gray-800">Aktivitas Terbaru</h3>
+                    <a href="{{ route('listpengujian') }}"
+                        class="text-xs md:text-sm font-medium text-indigo-600 hover:text-indigo-800">Lihat Semua →</a>
                 </div>
-                <button
-                    class="px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors">
-                    Lihat Semua
-                </button>
-            </div>
-            <div class="overflow-x-auto -mx-4 md:-mx-6">
-                <div class="inline-block min-w-full align-middle">
-                    <table class="min-w-full">
-                        <thead>
-                            <tr class="border-b border-gray-200">
-                                <th
-                                    class="px-4 md:px-6 py-2 md:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    No. Kendaraan</th>
-                                <th
-                                    class="px-4 md:px-6 py-2 md:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Pemilik</th>
-                                <th
-                                    class="px-4 md:px-6 py-2 md:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Status</th>
-                                <th
-                                    class="px-4 md:px-6 py-2 md:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Tanggal</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            @foreach($recentActivities as $activity)
-                                <tr class="hover:bg-gray-50 transition-colors">
-                                    <td class="px-4 md:px-6 py-3 md:py-4 whitespace-nowrap text-xs md:text-sm font-medium text-gray-900">
-                                        {{ $activity->kendaraan?->nomor_kendaraan ?? '-' }}
-                                    </td>
-                                    <td class="px-4 md:px-6 py-3 md:py-4 whitespace-nowrap text-xs md:text-sm text-gray-600">
-                                        {{ $activity->kendaraan?->nama_pemilik ?? '-' }}
-                                    </td>
-                                    <td class="px-4 md:px-6 py-3 md:py-4 whitespace-nowrap">
-                                        @php
-                                            $status = $activity->hasil_pengujian;
-                                        @endphp
-                                        @if($status == 2)
-                                            <span class="px-2 md:px-3 py-0.5 md:py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Lulus</span>
-                                        @elseif($status == 1)
-                                            <span class="px-2 md:px-3 py-0.5 md:py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">Tidak Lulus</span>
-                                        @elseif($status == 3)
-                                            <span class="px-2 md:px-3 py-0.5 md:py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Dalam Proses</span>
-                                        @else
-                                            <span class="px-2 md:px-3 py-0.5 md:py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">-</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-4 md:px-6 py-3 md:py-4 whitespace-nowrap text-xs md:text-sm text-gray-600">
-                                        {{ optional($activity->created_at)->format('Y-m-d') ?? '-' }}
-                                    </td>
+                <div class="overflow-x-auto -mx-4 md:-mx-5">
+                    <div class="inline-block min-w-full align-middle">
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="px-4 md:px-5 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">No. Kendaraan</th>
+                                    <th class="px-4 md:px-5 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Pemilik</th>
+                                    <th class="px-4 md:px-5 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-4 md:px-5 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Tanggal</th>
+                                    <th class="px-4 md:px-5 py-2 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Aksi</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                @forelse($recentActivities as $activity)
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="px-4 md:px-5 py-2.5 whitespace-nowrap text-xs md:text-sm font-medium text-gray-900">
+                                            {{ $activity->kendaraan?->nomor_kendaraan ?? '-' }}
+                                        </td>
+                                        <td class="px-4 md:px-5 py-2.5 whitespace-nowrap text-xs md:text-sm text-gray-600">
+                                            {{ $activity->kendaraan?->nama_pemilik ?? '-' }}
+                                        </td>
+                                        <td class="px-4 md:px-5 py-2.5 whitespace-nowrap">
+                                            @if($activity->hasil_pengujian == 2)
+                                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Lulus</span>
+                                            @elseif($activity->hasil_pengujian == 1)
+                                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">Tidak Lulus</span>
+                                            @elseif($activity->hasil_pengujian == 3)
+                                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Dalam Proses</span>
+                                            @else
+                                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">Belum Uji</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 md:px-5 py-2.5 whitespace-nowrap text-xs md:text-sm text-gray-600">
+                                            {{ optional($activity->created_at)->format('d/m/Y H:i') ?? '-' }}
+                                        </td>
+                                        <td class="px-4 md:px-5 py-2.5 text-center whitespace-nowrap">
+                                            <a href="{{ route('pengujian.show', $activity->id) }}"
+                                                class="text-blue-600 hover:text-blue-800 inline-flex" title="Lihat">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                </svg>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-4 md:px-5 py-6 text-center text-sm text-gray-500">Belum ada aktivitas.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3 md:space-y-5">
+                {{-- Antrian hari ini --}}
+                <div class="bg-white rounded-xl shadow-lg p-4 md:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm md:text-base font-semibold text-gray-800">Antrian Hari Ini</h3>
+                        <span class="text-xs text-gray-500">{{ $antrian['total'] }} tiket</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        @foreach (['A' => 'blue', 'B' => 'emerald'] as $t => $warna)
+                            <div class="rounded-lg border border-{{ $warna }}-100 bg-{{ $warna }}-50 p-3 text-center">
+                                <p class="text-xs font-semibold text-{{ $warna }}-700 uppercase tracking-wider">Antrian {{ $t }}</p>
+                                <p class="text-3xl font-bold text-{{ $warna }}-600 my-1">{{ $antrian[$t]['last'] ?? '—' }}</p>
+                                <p class="text-[11px] text-gray-500">
+                                    @if ($antrian[$t]['lastAt'])
+                                        dipanggil {{ $antrian[$t]['lastAt'] }}
+                                    @else
+                                        belum ada panggilan
+                                    @endif
+                                </p>
+                                <p class="text-[11px] font-medium text-{{ $warna }}-700 mt-1">{{ $antrian[$t]['waiting'] }} menunggu</p>
+                            </div>
+                        @endforeach
+                    </div>
+                    <a href="{{ route('dashboardantrian') }}"
+                        class="mt-3 inline-flex w-full items-center justify-center px-3 py-2 text-xs md:text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors">
+                        Buka Dashboard Antrian →
+                    </a>
+                </div>
+
+                {{-- Rekap bulan ini --}}
+                <div class="bg-white rounded-xl shadow-lg p-4 md:p-5">
+                    <h3 class="text-sm md:text-base font-semibold text-gray-800 mb-3">Rekap Bulan Ini</h3>
+                    <div class="flex items-center justify-between text-xs md:text-sm mb-1">
+                        <span class="text-gray-600">Tingkat kelulusan</span>
+                        <span class="font-bold text-emerald-600">{{ $persenLulus }}%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden mb-3">
+                        <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full"
+                            style="width: {{ min(100, $persenLulus) }}%"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-center">
+                        <div class="rounded-lg bg-green-50 py-2">
+                            <p class="text-lg font-bold text-green-700">{{ number_format($lulusBulanIni) }}</p>
+                            <p class="text-[11px] text-gray-500">Lulus</p>
+                        </div>
+                        <div class="rounded-lg bg-red-50 py-2">
+                            <p class="text-lg font-bold text-red-700">{{ number_format($tidakLulusBulanIni) }}</p>
+                            <p class="text-[11px] text-gray-500">Tidak Lulus</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -172,43 +247,46 @@
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const statisticsEl = document.querySelector('#statisticsChart');
-            if (statisticsEl) {
-                var statisticsOptions = {
-                    chart: {
-                        type: 'line',
-                        height: 320,
-                        toolbar: { show: false }
-                    },
+        document.addEventListener('DOMContentLoaded', function () {
+            // Tren 14 hari (data riil dari controller)
+            const trenEl = document.querySelector('#chartTren');
+            if (trenEl) {
+                new ApexCharts(trenEl, {
+                    chart: { type: 'area', height: 260, toolbar: { show: false } },
                     series: [{
                         name: 'Pengujian',
-                        data: [30, 40, 35, 50, 49, 60, 70, 91, 125]
+                        data: @json($trendData),
                     }],
-                    xaxis: {
-                        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep']
+                    xaxis: { categories: @json($trendLabels), labels: { style: { fontSize: '11px' } } },
+                    dataLabels: { enabled: false },
+                    stroke: { curve: 'smooth', width: 3 },
+                    colors: ['#4F46E5'],
+                    fill: {
+                        type: 'gradient',
+                        gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05 },
                     },
-                    stroke: {
-                        curve: 'smooth'
-                    }
-                };
-
-                new ApexCharts(statisticsEl, statisticsOptions).render();
+                    grid: { strokeDashArray: 4 },
+                }).render();
             }
 
-            const distributionEl = document.querySelector('#distributionChart');
-            if (distributionEl) {
-                var distributionOptions = {
-                    chart: {
-                        type: 'donut',
-                        height: 320
-                    },
-                    series: [44, 55, 13, 33],
-                    labels: ['Lulus', 'Dalam Proses', 'Tidak Lulus', 'Pending'],
-                    colors: ['#10B981', '#F59E0B', '#EF4444', '#6B7280']
-                };
-
-                new ApexCharts(distributionEl, distributionOptions).render();
+            // Donut distribusi hasil hari ini
+            const donutEl = document.querySelector('#chartDonut');
+            if (donutEl) {
+                new ApexCharts(donutEl, {
+                    chart: { type: 'donut', height: 260 },
+                    series: [
+                        @json($distribusi['menunggu']),
+                        @json($distribusi['dalamProses']),
+                        @json($distribusi['lulus']),
+                        @json($distribusi['tidakLulus']),
+                    ],
+                    labels: ['Menunggu', 'Dalam Proses', 'Lulus', 'Tidak Lulus'],
+                    colors: ['#9CA3AF', '#F59E0B', '#10B981', '#EF4444'],
+                    legend: { position: 'bottom', fontSize: '12px' },
+                    stroke: { width: 2 },
+                    plotOptions: { pie: { donut: { size: '68%' } } },
+                    dataLabels: { enabled: false },
+                }).render();
             }
         });
     </script>
