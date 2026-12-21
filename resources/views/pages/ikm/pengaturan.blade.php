@@ -189,7 +189,7 @@
                     <form :action="isEdit ? '{{ url('/pengaturanikm/pertanyaan') }}/' + form.id : '{{ route('pengaturanikm.store') }}'"
                         method="POST">
                         @csrf
-                        <input x-show="isEdit" type="hidden" name="_method" value="PUT">
+                        <input type="hidden" name="_method" :value="isEdit ? 'PUT' : 'POST'">
                         <div class="px-5 py-4 space-y-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">
