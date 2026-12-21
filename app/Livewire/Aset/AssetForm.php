@@ -131,9 +131,11 @@ class AssetForm extends Component
         $this->message = $this->assetId ? 'Aset diperbarui.' : 'Aset ' . $asset->kode_inventaris . ' ditambahkan.';
         $this->messageType = 'success';
         $this->reset('foto');
-        $this->fotoLama = (string) $asset->foto;
 
-        return redirect()->route('aset.index')->with('success', $this->message);
+        // Redirect resmi Livewire (bukan return RedirectResponse dari action, yang
+        // di Livewire 4 memicu render page-component dengan layout default 'app').
+        session()->flash('success', $this->message);
+        return $this->redirect(route('aset.index'));
     }
 
     private function generateKode(): string

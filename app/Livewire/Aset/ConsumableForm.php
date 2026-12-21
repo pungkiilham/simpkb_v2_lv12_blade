@@ -77,7 +77,8 @@ class ConsumableForm extends Component
             $item->save();
         }
 
-        return redirect()->route('consumable.index')->with('success', 'Barang habis pakai tersimpan.');
+        session()->flash('success', 'Barang habis pakai tersimpan.');
+        return $this->redirect(route('consumable.index'));
     }
 
     private function generateKode(): string
