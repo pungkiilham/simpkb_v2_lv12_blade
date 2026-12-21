@@ -19,6 +19,7 @@
     <input id="{{ $name }}" name="{{ $name }}" type="file" accept="{{ $accept }}"
         @if ($required) required @endif
         @if ($disabled) disabled @endif
+        {{ $attributes }}
         class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50
                focus:outline-none focus:ring-2 focus:ring-blue-500/20
                {{ $error ? 'border-red-400 bg-red-50' : '' }}">

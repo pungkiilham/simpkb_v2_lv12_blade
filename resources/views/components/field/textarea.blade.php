@@ -22,6 +22,7 @@
         @if ($required) required @endif
         @if ($placeholder) placeholder="{{ $placeholder }}" @endif
         @if ($disabled) disabled @endif
+        {{ $attributes }}
         class="w-full text-sm border rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20
                {{ $error ? 'border-red-400 bg-red-50' : 'border-gray-300 bg-white' }}
                {{ $disabled ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : '' }}">{{ $value }}</textarea>
