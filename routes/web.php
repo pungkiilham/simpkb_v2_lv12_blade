@@ -184,27 +184,28 @@ Route::get('/ikm', [SurveyController::class, 'index'])->name('ikm');
 Route::post('/ikm/submit', [SurveyController::class, 'store'])->name('ikm.submit');
 
 // Queue/Antrian routes
-// Layar TV publik (tanpa login) — nomor terakhir dipanggil + jumlah menunggu.
+// === PUBLIK (TV ruang tunggu, tanpa login) ===
+// /antrian = layar display penuh; /dashboardantrian = tab Status + preview Layar TV.
 Route::get('/antrian', [QueueController::class, 'display'])->name('antrian');
 Route::get('/api/queue/current', [QueueController::class, 'getCurrentQueue'])->name('queue.current');
+Route::get('/dashboardantrian', [QueueController::class, 'dashboardAntrian'])->name('dashboardantrian');
+Route::get('/api/antrian/today', [QueueController::class, 'antrianToday'])->name('antrian.today');
 
-// Panel operasional antrian (staff, login wajib) — 21 Des 2026 digabung jadi
-// satu halaman 3 tab: Status | Panggil & Cetak | Layar TV.
+// === STAFF (wajib login) — panggilan & cetak tiket ===
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboardantrian', [QueueController::class, 'dashboardAntrian'])->name('dashboardantrian');
-    Route::get('/api/antrian/today', [QueueController::class, 'antrianToday'])->name('antrian.today');
+    Route::get('/pendaftaran/antrian', [QueueController::class, 'staffPanel'])->name('pendaftaran.antrian');
     Route::get('/api/queue/today-list', [QueueController::class, 'todayList'])->name('queue.todayList');
-    // Panggil antrian berikutnya (FIFO) — dulu endpoint publik /api/queue/test
-    // bisa dipanggil siapa saja; sekarang auth + called_at dicatat.
+    // Panggil antrian berikutnya (FIFO) — endpoint publik /api/queue/test LAMA
+    // dihapus (dulu bisa dipanggil siapa saja tanpa login).
     Route::post('/api/queue/call/{type}', [QueueController::class, 'callQueue'])->name('queue.call');
 });
 
-// URL lama di-redirect ke halaman terpadu (menu 4/5/6 dinonaktifkan via migrasi)
+// URL lama di-redirect ke panel staff (menu 4/5/6 dinonaktifkan via migrasi)
 Route::get('/cetakantrian', function () {
-    return redirect()->to(route('dashboardantrian') . '#panggil-cetak');
+    return redirect()->to(route('pendaftaran.antrian'));
 })->name('cetakantrian');
 Route::get('/panggilantrian', function () {
-    return redirect()->to(route('dashboardantrian') . '#panggil-cetak');
+    return redirect()->to(route('pendaftaran.antrian'));
 })->name('panggildantrian');
 
 

@@ -13,19 +13,19 @@
                 </div>
                 <div>
                     <h1 class="text-xl md:text-2xl font-bold text-gray-800">Dashboard</h1>
-                    <p class="text-xs md:text-sm text-gray-600">{{ now()->translatedFormat('l, d F Y') }}</p>
+                    <p class="text-xs md:text-sm text-gray-500">{{ now()->translatedFormat('l, d F Y') }}</p>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('pendaftaran') }}"
-                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 shadow-sm">
+                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm">
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
                     Pendaftaran
                 </a>
                 <a href="{{ route('listpengujian') }}"
-                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg hover:from-emerald-600 hover:to-emerald-700 shadow-sm">
+                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 shadow-sm">
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -33,7 +33,7 @@
                     Pengujian
                 </a>
                 <a href="{{ route('dashboardantrian') }}"
-                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-lg hover:from-indigo-600 hover:to-indigo-700 shadow-sm">
+                    class="inline-flex items-center px-3 py-2 text-xs md:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm">
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -43,88 +43,99 @@
             </div>
         </div>
 
-        {{-- ===== Kartu statistik ===== --}}
+        {{-- ===== Kartu statistik (minimalis: putih + border halus) ===== --}}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 mb-4 md:mb-6">
             {{-- Total Kendaraan --}}
-            <div class="bg-gradient-to-br from-indigo-500 via-blue-500 to-blue-600 rounded-xl shadow-lg p-4 md:p-5 hover:shadow-xl transition-shadow">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-1.5 md:p-2 bg-white/20 rounded-lg backdrop-blur-lg">
-                        <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
                         </svg>
                     </div>
+                    <span class="text-xs md:text-sm font-medium text-gray-500">Total Kendaraan</span>
                 </div>
-                <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($totalKendaraan) }}</h3>
-                <p class="text-xs md:text-sm text-white/80 mt-1">Total Kendaraan Aktif</p>
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($totalKendaraan) }}</h3>
+                <p class="text-xs text-gray-400 mt-1">kendaraan aktif terdaftar</p>
             </div>
 
             {{-- Pengujian Hari Ini --}}
-            <div class="bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-600 rounded-xl shadow-lg p-4 md:p-5 hover:shadow-xl transition-shadow">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
                 <div class="flex items-center justify-between mb-3">
-                    <div class="p-1.5 md:p-2 bg-white/20 rounded-lg backdrop-blur-lg">
-                        <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
-                        </svg>
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+                            </svg>
+                        </div>
+                        <span class="text-xs md:text-sm font-medium text-gray-500">Pengujian Hari Ini</span>
                     </div>
                     @php $deltaUji = $ujiHariIni - $ujiKemarin; @endphp
-                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full {{ $deltaUji >= 0 ? 'bg-white/25 text-white' : 'bg-white/25 text-white' }}">
-                        {{ $deltaUji >= 0 ? '+' : '' }}{{ $deltaUji }} vs kemarin
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full {{ $deltaUji >= 0 ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700' }}">
+                        {{ $deltaUji >= 0 ? '+' : '' }}{{ $deltaUji }}
                     </span>
                 </div>
-                <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($ujiHariIni) }}</h3>
-                <p class="text-xs md:text-sm text-white/80 mt-1">Pengujian Hari Ini <span class="opacity-75">(kemarin {{ number_format($ujiKemarin) }})</span></p>
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($ujiHariIni) }}</h3>
+                <p class="text-xs text-gray-400 mt-1">vs kemarin {{ number_format($ujiKemarin) }}</p>
             </div>
 
             {{-- Lulus Hari Ini --}}
-            <div class="bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-xl shadow-lg p-4 md:p-5 hover:shadow-xl transition-shadow">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-1.5 md:p-2 bg-white/20 rounded-lg backdrop-blur-lg">
-                        <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
+                    <span class="text-xs md:text-sm font-medium text-gray-500">Lulus Hari Ini</span>
                 </div>
-                <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($lulusHariIni) }}</h3>
-                <p class="text-xs md:text-sm text-white/80 mt-1">Lulus Hari Ini</p>
-                <p class="text-[11px] md:text-xs text-white/70 mt-0.5">Bulan ini: {{ number_format($lulusBulanIni) }} ({{ $persenLulus }}% kelulusan)</p>
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($lulusHariIni) }}</h3>
+                <p class="text-xs text-gray-400 mt-1">bulan ini {{ number_format($lulusBulanIni) }} ({{ $persenLulus }}%)</p>
             </div>
 
             {{-- Tidak Lulus Hari Ini --}}
-            <div class="bg-gradient-to-br from-rose-400 via-rose-500 to-red-600 rounded-xl shadow-lg p-4 md:p-5 hover:shadow-xl transition-shadow">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="p-1.5 md:p-2 bg-white/20 rounded-lg backdrop-blur-lg">
-                        <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="p-2 bg-rose-50 text-rose-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
+                    <span class="text-xs md:text-sm font-medium text-gray-500">Tidak Lulus Hari Ini</span>
                 </div>
-                <h3 class="text-2xl md:text-3xl font-bold text-white">{{ number_format($tidakLulusHariIni) }}</h3>
-                <p class="text-xs md:text-sm text-white/80 mt-1">Tidak Lulus Hari Ini</p>
-                <p class="text-[11px] md:text-xs text-white/70 mt-0.5">Bulan ini: {{ number_format($tidakLulusBulanIni) }} dari {{ number_format($selesaiBulanIni) }} selesai</p>
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($tidakLulusHariIni) }}</h3>
+                <p class="text-xs text-gray-400 mt-1">bulan ini {{ number_format($tidakLulusBulanIni) }}</p>
             </div>
         </div>
-        {{-- ===== Chart: tren + distribusi ===== --}}
+
+        {{-- ===== Chart tren (3 mode) + donut ===== --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5 mb-4 md:mb-6">
-            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-4 md:p-5">
-                <div class="flex items-center justify-between mb-3">
+            <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                     <h3 class="text-sm md:text-base font-semibold text-gray-800">Tren Pengujian — 14 Hari Terakhir</h3>
-                    <span class="text-xs text-gray-500">per tanggal uji</span>
+                    <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden" id="chartModes">
+                        <button data-mode="total" type="button"
+                            class="px-3 py-1.5 text-xs font-semibold transition-colors">Total</button>
+                        <button data-mode="jenis" type="button"
+                            class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">Per Jenis Layanan</button>
+                        <button data-mode="hasil" type="button"
+                            class="px-3 py-1.5 text-xs font-semibold transition-colors border-l border-gray-200">Hasil Pengujian</button>
+                    </div>
                 </div>
                 <div id="chartTren"></div>
             </div>
-            <div class="bg-white rounded-xl shadow-lg p-4 md:p-5">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
                 <h3 class="text-sm md:text-base font-semibold text-gray-800 mb-3">Hasil Hari Ini</h3>
                 <div id="chartDonut"></div>
             </div>
         </div>
-
-        {{-- ===== Aktivitas terbaru + antrian ===== --}}
+        {{-- ===== Aktivitas terbaru + sidebar kanan ===== --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5">
-            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-4 md:p-5">
+            <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-sm md:text-base font-semibold text-gray-800">Aktivitas Terbaru</h3>
                     <a href="{{ route('listpengujian') }}"
@@ -190,10 +201,10 @@
 
             <div class="space-y-3 md:space-y-5">
                 {{-- Antrian hari ini --}}
-                <div class="bg-white rounded-xl shadow-lg p-4 md:p-5">
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-sm md:text-base font-semibold text-gray-800">Antrian Hari Ini</h3>
-                        <span class="text-xs text-gray-500">{{ $antrian['total'] }} tiket</span>
+                        <span class="text-xs text-gray-400">{{ $antrian['total'] }} tiket</span>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         @foreach (['A' => 'blue', 'B' => 'emerald'] as $t => $warna)
@@ -211,22 +222,33 @@
                             </div>
                         @endforeach
                     </div>
-                    <a href="{{ route('dashboardantrian') }}"
-                        class="mt-3 inline-flex w-full items-center justify-center px-3 py-2 text-xs md:text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors">
-                        Buka Dashboard Antrian →
-                    </a>
+                </div>
+
+                {{-- Total pelayanan --}}
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                    <h3 class="text-sm md:text-base font-semibold text-gray-800 mb-3">Total Pelayanan</h3>
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="rounded-lg bg-gray-50 py-3">
+                            <p class="text-2xl font-bold text-gray-800">{{ number_format($pelayananBulanIni) }}</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Bulan Ini</p>
+                        </div>
+                        <div class="rounded-lg bg-gray-50 py-3">
+                            <p class="text-2xl font-bold text-gray-800">{{ number_format($pelayananTahunIni) }}</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Tahun Ini</p>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-2">Pelayanan kendaraan wilayah Kota Batu — semua jenis layanan.</p>
                 </div>
 
                 {{-- Rekap bulan ini --}}
-                <div class="bg-white rounded-xl shadow-lg p-4 md:p-5">
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
                     <h3 class="text-sm md:text-base font-semibold text-gray-800 mb-3">Rekap Bulan Ini</h3>
                     <div class="flex items-center justify-between text-xs md:text-sm mb-1">
                         <span class="text-gray-600">Tingkat kelulusan</span>
                         <span class="font-bold text-emerald-600">{{ $persenLulus }}%</span>
                     </div>
                     <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden mb-3">
-                        <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full"
-                            style="width: {{ min(100, $persenLulus) }}%"></div>
+                        <div class="h-full bg-emerald-500 rounded-full" style="width: {{ min(100, $persenLulus) }}%"></div>
                     </div>
                     <div class="grid grid-cols-2 gap-2 text-center">
                         <div class="rounded-lg bg-green-50 py-2">
@@ -248,32 +270,50 @@
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // Tren 14 hari (data riil dari controller)
+            const CHARTS = @json($charts);
             const trenEl = document.querySelector('#chartTren');
-            if (trenEl) {
-                new ApexCharts(trenEl, {
-                    chart: { type: 'area', height: 260, toolbar: { show: false } },
-                    series: [{
-                        name: 'Pengujian',
-                        data: @json($trendData),
-                    }],
-                    xaxis: { categories: @json($trendLabels), labels: { style: { fontSize: '11px' } } },
+            let trenChart = null;
+            let modeAktif = 'total';
+
+            function gambarTren(mode) {
+                if (!trenEl || !CHARTS[mode]) return;
+                modeAktif = mode;
+                const cfg = CHARTS[mode];
+                const opts = {
+                    chart: { type: mode === 'total' ? 'area' : 'line', height: 280, toolbar: { show: false } },
+                    series: cfg.series,
+                    colors: cfg.colors,
+                    xaxis: { categories: CHARTS.labels, labels: { style: { fontSize: '11px' } } },
                     dataLabels: { enabled: false },
-                    stroke: { curve: 'smooth', width: 3 },
-                    colors: ['#4F46E5'],
-                    fill: {
-                        type: 'gradient',
-                        gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05 },
-                    },
+                    stroke: { curve: 'smooth', width: mode === 'total' ? 3 : 2 },
+                    fill: mode === 'total'
+                        ? { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.25, opacityTo: 0.03 } }
+                        : undefined,
                     grid: { strokeDashArray: 4 },
-                }).render();
+                    legend: mode === 'total' ? { show: false } : { position: 'bottom', fontSize: '12px' },
+                };
+                if (trenChart) { trenChart.destroy(); trenEl.innerHTML = ''; }
+                trenChart = new ApexCharts(trenEl, opts);
+                trenChart.render();
+
+                // styling tombol mode
+                document.querySelectorAll('#chartModes [data-mode]').forEach(b => {
+                    const on = b.dataset.mode === mode;
+                    b.className = 'px-3 py-1.5 text-xs font-semibold transition-colors'
+                        + (b.previousElementSibling ? ' border-l border-gray-200' : '')
+                        + (on ? ' bg-indigo-600 text-white' : ' bg-white text-gray-600 hover:bg-gray-50');
+                });
             }
+
+            document.querySelectorAll('#chartModes [data-mode]').forEach(b =>
+                b.addEventListener('click', () => gambarTren(b.dataset.mode)));
+            gambarTren('total');
 
             // Donut distribusi hasil hari ini
             const donutEl = document.querySelector('#chartDonut');
             if (donutEl) {
                 new ApexCharts(donutEl, {
-                    chart: { type: 'donut', height: 260 },
+                    chart: { type: 'donut', height: 280 },
                     series: [
                         @json($distribusi['menunggu']),
                         @json($distribusi['dalamProses']),

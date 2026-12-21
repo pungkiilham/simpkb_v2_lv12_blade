@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\DB;
 class DashboardController extends Controller
 {
     /**
-     * Dashboard utama — statistik hari ini + tren 14 hari + distribusi hasil
-     * + kondisi antrian + aktivitas terbaru (redesign 21 Des 2026).
+     * Dashboard utama — redesign 21 Des 2026 (batch 2):
+     * kartu minimalist + chart tren dengan 3 mode (Total / Per Jenis Layanan /
+     * Hasil Pengujian) + card Total Pelayanan (bulan & tahun).
      *
      * Semantik "hari ini" sama dengan Dashboard Antrian:
      * pengujians yang pendaftarannya punya tanggal_uji = hari ini.
@@ -20,11 +21,11 @@ class DashboardController extends Controller
      */
     public function index(Request $request)
     {
-        $today     = now()->startOfDay();
-        $yesterday = $today->copy()->subDay();
+        $today      = now()->startOfDay();
+        $yesterday  = $today->copy()->subDay();
         $monthStart = $today->copy()->startOfMonth();
+        $yearStart  = $today->copy()->startOfYear();
 
-        // Query pengujian per tanggal_uji (helper closure)
         $ujiOn = function ($date) {
             return Pengujian::whereHas('pendaftaran', function ($q) use ($date) {
                 $q->whereDate('tanggal_uji', $date);
@@ -32,39 +33,100 @@ class DashboardController extends Controller
         };
 
         // === Kartu hari ini (+ delta vs kemarin) ===
-        $totalKendaraan = Kendaraan::where('active', 1)->count();
-
-        $ujiHariIni   = $ujiOn($today)->count();
-        $ujiKemarin   = $ujiOn($yesterday)->count();
-        $lulusHariIni = $ujiOn($today)->where('hasil_pengujian', 2)->count();
+        $totalKendaraan   = Kendaraan::where('active', 1)->count();
+        $ujiHariIni       = $ujiOn($today)->count();
+        $ujiKemarin       = $ujiOn($yesterday)->count();
+        $lulusHariIni     = $ujiOn($today)->where('hasil_pengujian', 2)->count();
         $tidakLulusHariIni = $ujiOn($today)->where('hasil_pengujian', 1)->count();
 
         // === Rekap bulan ini ===
-        $lulusBulanIni = Pengujian::where('hasil_pengujian', 2)
-            ->where('created_at', '>=', $monthStart)->count();
-        $tidakLulusBulanIni = Pengujian::where('hasil_pengujian', 1)
-            ->where('created_at', '>=', $monthStart)->count();
-        $selesaiBulanIni = $lulusBulanIni + $tidakLulusBulanIni;
-        $persenLulus = $selesaiBulanIni > 0
-            ? round($lulusBulanIni / $selesaiBulanIni * 100)
-            : 0;
+        $lulusBulanIni     = Pengujian::where('hasil_pengujian', 2)->where('created_at', '>=', $monthStart)->count();
+        $tidakLulusBulanIni = Pengujian::where('hasil_pengujian', 1)->where('created_at', '>=', $monthStart)->count();
+        $selesaiBulanIni   = $lulusBulanIni + $tidakLulusBulanIni;
+        $persenLulus       = $selesaiBulanIni > 0 ? round($lulusBulanIni / $selesaiBulanIni * 100) : 0;
 
-        // === Tren 14 hari terakhir (jumlah pengujian per hari) ===
+        // === Total pelayanan (bulan & tahun) — kendaraan wilayah Batu ===
+        $pelayananBulanIni = Pengujian::where('created_at', '>=', $monthStart)->count();
+        $pelayananTahunIni = Pengujian::where('created_at', '>=', $yearStart)->count();
+
+        // === Chart tren 14 hari: 3 mode ===
         $start = $today->copy()->subDays(13);
-        $perHari = Pengujian::join('pendaftarans', 'pendaftarans.id', '=', 'pengujians.pendaftaran_id')
-            ->whereDate('pendaftarans.tanggal_uji', '>=', $start->toDateString())
-            ->groupBy(DB::raw('DATE(pendaftarans.tanggal_uji)'))
+        $labels = [];
+        for ($i = 13; $i >= 0; $i--) {
+            $labels[] = $today->copy()->subDays($i)->translatedFormat('d M');
+        }
+        $dates = [];
+        for ($i = 13; $i >= 0; $i--) {
+            $dates[] = $today->copy()->subDays($i)->toDateString();
+        }
+
+        $base = function () use ($start) {
+            return Pengujian::join('pendaftarans', 'pendaftarans.id', '=', 'pengujians.pendaftaran_id')
+                ->whereDate('pendaftarans.tanggal_uji', '>=', $start->toDateString());
+        };
+
+        // mode 1: total
+        $perHari = $base()->groupBy(DB::raw('DATE(pendaftarans.tanggal_uji)'))
             ->select(DB::raw('DATE(pendaftarans.tanggal_uji) as d'), DB::raw('COUNT(*) as total'))
             ->pluck('total', 'd');
+        $trendTotal = array_map(fn ($d) => (int) ($perHari[$d] ?? 0), $dates);
 
-        $trendLabels = [];
-        $trendData   = [];
-        for ($i = 13; $i >= 0; $i--) {
-            $d = $today->copy()->subDays($i);
-            $key = $d->toDateString();
-            $trendLabels[] = $d->translatedFormat('d M');
-            $trendData[]   = (int) ($perHari[$key] ?? 0);
+        // mode 2: per jenis layanan
+        $perJenis = $base()
+            ->join('jenis_pengujians', 'jenis_pengujians.id', '=', 'pendaftarans.jenis_pengujian_id')
+            ->groupBy(DB::raw('DATE(pendaftarans.tanggal_uji)'), 'jenis_pengujians.name')
+            ->select(
+                DB::raw('DATE(pendaftarans.tanggal_uji) as d'),
+                'jenis_pengujians.name as jenis',
+                DB::raw('COUNT(*) as total')
+            )->get();
+        $jenisMap = [];   // nama => [tanggal => total]
+        foreach ($perJenis as $r) {
+            $jenisMap[$r->jenis][$r->d] = (int) $r->total;
         }
+        // urut jenis berdasarkan total terbanyak, maksimal 8 seri agar chart tidak sesak
+        arsort(array_map(fn ($m) => array_sum($m), $jenisMap));
+        $topJenis = array_slice(array_keys($jenisMap), 0, 8);
+        $trendJenis = [
+            'series' => array_map(fn ($nama) => [
+                'name' => $nama,
+                'data' => array_map(fn ($d) => (int) ($jenisMap[$nama][$d] ?? 0), $dates),
+            ], $topJenis),
+            'colors' => ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#14B8A6', '#F97316'],
+        ];
+
+        // mode 3: hasil pengujian (Lulus / Tidak Lulus / Proses-Belum)
+        $perHasil = $base()
+            ->groupBy(DB::raw('DATE(pendaftarans.tanggal_uji)'), 'hasil_pengujian')
+            ->select(
+                DB::raw('DATE(pendaftarans.tanggal_uji) as d'),
+                'hasil_pengujian as h',
+                DB::raw('COUNT(*) as total')
+            )->get();
+        $hasilMap = ['lulus' => [], 'tidak' => [], 'proses' => []];
+        foreach ($perHasil as $r) {
+            $key = ((int) $r->h === 2) ? 'lulus' : (((int) $r->h === 1) ? 'tidak' : 'proses');
+            $hasilMap[$key][$r->d] = (int) $r->total;
+        }
+        $fill = fn (array $m) => array_map(fn ($d) => (int) ($m[$d] ?? 0), $dates);
+        $trendHasil = [
+            'series' => [
+                ['name' => 'Lulus',        'data' => $fill($hasilMap['lulus'])],
+                ['name' => 'Tidak Lulus',  'data' => $fill($hasilMap['tidak'])],
+                ['name' => 'Proses/Belum', 'data' => $fill($hasilMap['proses'])],
+            ],
+            'colors' => ['#10B981', '#EF4444', '#9CA3AF'],
+        ];
+
+        $charts = [
+            'labels' => $labels,
+            'total'  => [
+                'series' => [['name' => 'Total Pengujian', 'data' => $trendTotal]],
+                'colors' => ['#4F46E5'],
+            ],
+            'jenis'  => $trendJenis,
+            'hasil'  => $trendHasil,
+        ];
 
         // === Distribusi hasil hari ini (donut) ===
         $picCols = [
@@ -100,8 +162,8 @@ class DashboardController extends Controller
             ];
         };
         $antrian = [
-            'A' => $queueStat('A'),
-            'B' => $queueStat('B'),
+            'A'     => $queueStat('A'),
+            'B'     => $queueStat('B'),
             'total' => Queue::whereDate('created_at', $today)->count(),
         ];
 
@@ -115,10 +177,8 @@ class DashboardController extends Controller
             'totalKendaraan',
             'ujiHariIni', 'ujiKemarin', 'lulusHariIni', 'tidakLulusHariIni',
             'lulusBulanIni', 'tidakLulusBulanIni', 'selesaiBulanIni', 'persenLulus',
-            'trendLabels', 'trendData',
-            'distribusi',
-            'antrian',
-            'recentActivities'
+            'pelayananBulanIni', 'pelayananTahunIni',
+            'charts', 'distribusi', 'antrian', 'recentActivities'
         ));
     }
 }

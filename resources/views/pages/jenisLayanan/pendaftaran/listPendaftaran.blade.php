@@ -42,6 +42,30 @@
             </div>
         </div>
 
+        @if(session('queue_number'))
+            {{-- Banner cetak antrian setelah pendaftaran berhasil disimpan --}}
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 md:p-4 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <svg class="w-7 h-7 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div>
+                        <p class="text-sm font-semibold">
+                            Pendaftaran tersimpan — nomor antrian
+                            <span class="text-lg font-bold text-emerald-700">{{ session('queue_number') }}</span>
+                        </p>
+                        <p class="text-xs text-emerald-700/80">{{ session('queue_service', '-') }} · {{ session('queue_loket', '-') }}</p>
+                    </div>
+                </div>
+                <button type="button"
+                    onclick='printTicket({{ json_encode(["no" => session("queue_number"), "svc" => session("queue_service", "-"), "lk" => session("queue_loket", "-")]) }})'
+                    class="inline-flex items-center px-4 py-2 text-sm font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 shadow-sm">
+                    🖨 Cetak Nomor Antrian
+                </button>
+            </div>
+        @endif
+
         <!-- Main Content -->
         <div class="bg-white rounded-xl shadow-lg p-3 md:p-4">
             <!-- Tools Section -->
@@ -231,6 +255,15 @@
                                                 </svg>
                                             </a>
 
+                                            @if ($pendaftaran->queue)
+                                                <button type="button" class="text-indigo-600 hover:text-indigo-800" title="Cetak Nomor Antrian"
+                                                    onclick="printTicketRow('{{ $pendaftaran->id }}')">
+                                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+                                                    </svg>
+                                                </button>
+                                            @endif
+
                                             @php
     // Determine the created_at value for both array and model items
     if (is_array($pendaftaran)) {
@@ -321,7 +354,57 @@
     </div>
 </div> --}}
 
+{{-- Template tiket thermal pendek (hanya tercetak saat print) --}}
+<div id="ticketPrint">
+    <div style="text-align:center;">
+        <p style="font-size:10px;font-weight:bold;margin:0;">UPT PENGUJIAN KENDARAAN BERMOTOR</p>
+        <p style="font-size:9px;margin:0 0 3px;">DISHUB KOTA BATU</p>
+        <p style="border-top:1px dashed #000;margin:0;"></p>
+        <p id="tkNumber" style="font-size:34px;font-weight:bold;margin:2px 0;letter-spacing:2px;">A001</p>
+        <p id="tkService" style="font-size:11px;margin:0;">Uji Berkala</p>
+        <p id="tkLoket" style="font-size:10px;margin:0;">Loket 1</p>
+        <p id="tkTime" style="font-size:9px;margin:2px 0 0;">&nbsp;</p>
+        <p style="border-top:1px dashed #000;margin:3px 0 0;"></p>
+        <p style="font-size:9px;margin:2px 0 0;">Menunggu dipanggil — terima kasih.</p>
+    </div>
+</div>
+<style>
+    #ticketPrint { display: none; }
+    @media print {
+        body * { visibility: hidden; }
+        #ticketPrint, #ticketPrint * { visibility: visible; }
+        #ticketPrint {
+            display: block; position: absolute; left: 0; top: 0;
+            width: 72mm; font-family: Arial, Helvetica, sans-serif; color: #000;
+        }
+        @page { margin: 3mm; size: 80mm auto; }
+    }
+</style>
+
 @push('scripts')
+    <script>
+        // Map tiket per baris pendaftaran (untuk tombol Cetak Nomor Antrian)
+        const ROW_TICKETS = @json($pendaftarans->mapWithKeys(fn ($p) => [
+            $p->id => [
+                'no'  => $p->queue?->queue_number,
+                'svc' => $p->jenisPengujian?->name ?? '-',
+                'lk'  => $p->jenisPengujian?->loket?->name ?? '-',
+            ],
+        ])->filter(fn ($t) => !empty($t['no'])));
+
+        function printTicket(t) {
+            if (!t || !t.no) return;
+            document.getElementById('tkNumber').textContent = t.no;
+            document.getElementById('tkService').textContent = t.svc ?? '-';
+            document.getElementById('tkLoket').textContent = t.lk ?? '-';
+            document.getElementById('tkTime').textContent =
+                new Date().toLocaleDateString('id-ID') + ' ' + new Date().toLocaleTimeString('id-ID', { hour12: false });
+            window.print();
+        }
+        function printTicketRow(id) {
+            if (ROW_TICKETS[id]) printTicket(ROW_TICKETS[id]);
+        }
+    </script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             // Show flash messages (success / error) using SweetAlert2 when present in session

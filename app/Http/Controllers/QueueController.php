@@ -138,11 +138,23 @@ class QueueController extends Controller
     }
 
     /**
-     * Dashboard antrian — halaman terpadu (tab Status / Panggil & Cetak / Layar TV).
+     * Dashboard antrian — halaman PUBLIK untuk TV ruang tunggu:
+     * tab Status (progres pengujian hari ini) + Layar TV (preview display).
+     * Panggil & Cetak = halaman staff terpisah (menu Pendaftaran).
      */
     public function dashboardAntrian()
     {
         return view('pages.antrian.dashboard');
+    }
+
+    /**
+     * Panel Panggil & Cetak Antrian — STAFF (wajib login), diakses dari
+     * menu "Panggil & Cetak Antrian" di grup Pendaftaran. Alur: kendaraan
+     * didaftarkan dulu → cetak nomor antrian → panggil saat giliran.
+     */
+    public function staffPanel()
+    {
+        return view('pages.antrian.staff');
     }
 
     /**

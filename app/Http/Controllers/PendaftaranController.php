@@ -106,7 +106,7 @@ class PendaftaranController extends Controller
         // Order by latest pendaftaran first
         // Note: Kendaraan model doesn't define a 'pemilik' relation; many fields are stored on the
         // kendaraan record itself (e.g., nama_pemilik). Eager-load only existing relations.
-        $query = Pendaftaran::with(['kendaraan', 'jenisKendaraan', 'jenisPengujian'])->orderBy('created_at', 'desc');
+        $query = Pendaftaran::with(['kendaraan', 'jenisKendaraan', 'jenisPengujian', 'queue'])->orderBy('created_at', 'desc');
 
         // Apply filters from query string
         $layanan = $request->query('layanan', 'all');
@@ -352,6 +352,7 @@ class PendaftaranController extends Controller
                 $pendaftaran->save();
 
                 // 5. Generate queue number automatically
+                $queueNumber = null;
                 try {
                     $queueData = Queue::generateQueueNumber($pendaftaran->jenis_pengujian_id);
 
@@ -363,6 +364,7 @@ class PendaftaranController extends Controller
                         'is_active' => true
                     ]);
                     $queue->save();
+                    $queueNumber = $queue->queue_number;
 
                     \Log::info('Queue number generated successfully', [
                         'pendaftaran_id' => $pendaftaran->id,
@@ -386,6 +388,14 @@ class PendaftaranController extends Controller
             $redirect = redirect('/pendaftaran')->with('success', 'Pendaftaran berhasil disimpan.');
             if (!empty($duplicateWarning)) {
                 $redirect->with('warning', $duplicateWarning);
+            }
+            if (!empty($queueNumber)) {
+                // untuk tombol "Cetak Nomor Antrian" di halaman list (alur:
+                // daftarkan dulu → baru cetak nomor antrian)
+                $jp = \App\Models\JenisPengujian::with('loket')->find($pendaftaran->jenis_pengujian_id);
+                $redirect->with('queue_number', $queueNumber)
+                    ->with('queue_service', $jp?->name ?? '-')
+                    ->with('queue_loket', $jp?->loket?->name ?? '-');
             }
             return $redirect;
         } catch (ValidationException $e) {

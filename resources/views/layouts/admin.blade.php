@@ -121,13 +121,11 @@
                                 <details class="mb-2 border border-gray-200 rounded-lg">
                                     <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">1. Antrian Kendaraan</summary>
                                     <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
-                                        <li>Pendaftaran masuk → nomor antrean otomatis (awalan AA/BB).</li>
-                                        <li>Semua operasi di satu halaman <b>Dashboard Antrian</b>, 3 tab:
-                                            <b>Status</b> (progres pengujian hari ini),
-                                            <b>Panggil &amp; Cetak</b> (panggil nomor berikutnya + cetak tiket thermal pendek),
-                                            <b>Layar TV</b> (pratinjau display ruang tunggu).</li>
-                                        <li>Tiket cetak singkat &amp; hemat kertas; cetak ulang per tiket dari daftar "Tiket Antrian Hari Ini".</li>
-                                        <li>Layar TV ruang tunggu: buka <code>/antrian</code> di browser TV (nomor + suara ikut ter-update saat dipanggil).</li>
+                                        <li>Alur: kendaraan <b>didaftarkan</b> → <b>cetak nomor antrian</b> → <b>panggil</b> saat giliran.</li>
+                                        <li>Cetak: tombol 🖨 di list Pendaftaran (per baris) atau banner "Cetak Nomor Antrian" setelah simpan; tiket thermal pendek &amp; hemat kertas.</li>
+                                        <li><b>Panggil &amp; Cetak Antrian</b> (menu Pendaftaran, perlu login): panggil nomor berikutnya FIFO + daftar tiket hari ini.</li>
+                                        <li><b>Dashboard Antrian</b> (tanpa login, untuk TV ruang tunggu): tab Status pengujian + preview Layar TV.</li>
+                                        <li>Layar TV ruang tunggu: buka <code>/antrian</code> — nomor + suara ikut ter-update saat dipanggil petugas.</li>
                                     </ul>
                                 </details>
 
