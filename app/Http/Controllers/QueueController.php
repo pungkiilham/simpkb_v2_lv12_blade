@@ -53,32 +53,31 @@ class QueueController extends Controller
     }
 
     /**
-     * Panggil antrian berikutnya (FIFO) — endpoint auth (dipakai halaman
-     * Dashboard Antrian tab "Panggil & Cetak"). Menandai is_active=0 +
-     * called_at=now, lalu kembalikan nomor untuk popup + pengumuman suara.
+     * Panggil nomor antrian MILIK SATU pendaftaran (tombol "Panggil" di kolom
+     * aksi List Pendaftaran — keputusan owner 22 Des 2026: fitur panggil &
+     * cetak hidup di aksi pendaftaran, nomor mengikuti urutan/id pendaftaran).
+     * Menandai is_active=0 + called_at=now, kembalikan nomor untuk popup+suara.
      */
-    public function callQueue(Request $request, string $type)
+    public function panggil(Request $request, Pendaftaran $pendaftaran)
     {
-        $type = strtoupper($type);
-        if (!in_array($type, ['A', 'B'], true)) {
-            return response()->json(['success' => false, 'message' => 'Tipe antrian tidak valid.'], 422);
-        }
-
-        $today = Carbon::today()->toDateString();
-
-        // FIFO: nomor terkecil yang masih menunggu hari ini
-        $queue = Queue::where('type', $type)
-            ->whereDate('created_at', $today)
-            ->where('is_active', 1)
-            ->whereNull('called_at')
-            ->orderBy('queue_number')
+        $queue = Queue::with(['jenisPengujian.loket'])
+            ->where('pendaftaran_id', $pendaftaran->id)
             ->first();
 
         if (!$queue) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tidak ada antrian menunggu untuk tipe ' . $type . ' hari ini.',
+                'message' => 'Pendaftaran ini tidak punya nomor antrian.',
             ], 404);
+        }
+
+        if ($queue->called_at) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nomor ' . $queue->queue_number . ' sudah dipanggil pukul '
+                    . $queue->called_at->format('H:i') . '.',
+                'queue_number' => $queue->queue_number,
+            ], 409);
         }
 
         $queue->is_active = false;
@@ -88,41 +87,11 @@ class QueueController extends Controller
         return response()->json([
             'success'      => true,
             'queue_number' => $queue->queue_number,
-            'service'      => $this->getServiceName($queue, $type),
+            'type'         => $queue->type,
+            'service'      => $this->getServiceName($queue, $queue->type),
             'loket'        => $queue->jenisPengujian?->loket?->name,
-            'type'         => $type,
             'calledAt'     => $queue->called_at->format('H:i:s'),
         ]);
-    }
-
-    /**
-     * Daftar tiket antrian hari ini (tab "Panggil & Cetak"):
-     * nomor, tipe, pemilik, no polisi, layanan, loket, status, waktu.
-     */
-    public function todayList()
-    {
-        $today = Carbon::today()->toDateString();
-
-        $rows = Queue::with(['jenisPengujian.loket', 'pendaftaran.kendaraan'])
-            ->whereDate('created_at', $today)
-            ->orderByDesc('id')
-            ->get()
-            ->map(function ($q) {
-                return [
-                    'id'               => $q->id,
-                    'queue_number'     => $q->queue_number,
-                    'type'             => $q->type,
-                    'service'          => $this->getServiceName($q, $q->type),
-                    'loket'            => $q->jenisPengujian?->loket?->name ?? '-',
-                    'nama_pemilik'     => $q->pendaftaran?->kendaraan?->nama_pemilik ?? '-',
-                    'nomor_kendaraan'  => $q->pendaftaran?->kendaraan?->nomor_kendaraan ?? '-',
-                    'created_at'       => $q->created_at->format('H:i'),
-                    'called'           => !is_null($q->called_at),
-                    'called_at'        => $q->called_at?->format('H:i'),
-                ];
-            });
-
-        return response()->json($rows);
     }
 
     /**
@@ -140,21 +109,11 @@ class QueueController extends Controller
     /**
      * Dashboard antrian — halaman PUBLIK untuk TV ruang tunggu:
      * tab Status (progres pengujian hari ini) + Layar TV (preview display).
-     * Panggil & Cetak = halaman staff terpisah (menu Pendaftaran).
+     * Operasi Cetak & Panggil antrian hidup di kolom aksi List Pendaftaran.
      */
     public function dashboardAntrian()
     {
         return view('pages.antrian.dashboard');
-    }
-
-    /**
-     * Panel Panggil & Cetak Antrian — STAFF (wajib login), diakses dari
-     * menu "Panggil & Cetak Antrian" di grup Pendaftaran. Alur: kendaraan
-     * didaftarkan dulu → cetak nomor antrian → panggil saat giliran.
-     */
-    public function staffPanel()
-    {
-        return view('pages.antrian.staff');
     }
 
     /**

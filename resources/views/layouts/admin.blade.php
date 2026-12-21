@@ -122,10 +122,9 @@
                                     <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-50 rounded-lg">1. Antrian Kendaraan</summary>
                                     <ul class="px-4 py-2 text-xs text-gray-600 space-y-1 list-disc list-inside">
                                         <li>Alur: kendaraan <b>didaftarkan</b> → <b>cetak nomor antrian</b> → <b>panggil</b> saat giliran.</li>
-                                        <li>Cetak: tombol 🖨 di list Pendaftaran (per baris) atau banner "Cetak Nomor Antrian" setelah simpan; tiket thermal pendek &amp; hemat kertas.</li>
-                                        <li><b>Panggil &amp; Cetak Antrian</b> (menu Pendaftaran, perlu login): panggil nomor berikutnya FIFO + daftar tiket hari ini.</li>
-                                        <li><b>Dashboard Antrian</b> (tanpa login, untuk TV ruang tunggu): tab Status pengujian + preview Layar TV.</li>
-                                        <li>Layar TV ruang tunggu: buka <code>/antrian</code> — nomor + suara ikut ter-update saat dipanggil petugas.</li>
+                                        <li>Cetak &amp; Panggil ada di <b>kolom aksi List Pendaftaran</b> per baris (ikon printer = cetak tiket thermal pendek; ikon speaker = panggil — nomor mengikuti urutan/id pendaftaran).</li>
+                                        <li>Setelah simpan pendaftaran muncul banner <b>"Cetak Nomor Antrian"</b> untuk cetak langsung.</li>
+                                        <li><b>Status Pengujian</b> (/dashboardantrian) &amp; <b>Display Antrian</b> (/antrian): halaman terpisah, <b>publik tanpa login</b> — untuk layar operasional &amp; TV ruang tunggu (nomor + suara ter-update saat dipanggil).</li>
                                     </ul>
                                 </details>
 

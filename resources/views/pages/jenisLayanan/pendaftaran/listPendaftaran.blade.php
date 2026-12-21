@@ -262,6 +262,13 @@
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
                                                     </svg>
                                                 </button>
+                                                <button type="button" class="text-blue-600 hover:text-blue-800" title="Panggil Antrian"
+                                                    onclick="callRow('{{ $pendaftaran->id }}', this)">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                            d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
+                                                    </svg>
+                                                </button>
                                             @endif
 
                                             @php
@@ -368,6 +375,19 @@
         <p style="font-size:9px;margin:2px 0 0;">Menunggu dipanggil — terima kasih.</p>
     </div>
 </div>
+
+{{-- Modal panggilan antrian (popup besar + suara) --}}
+<div id="callModal" class="hidden fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center">
+        <p class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Nomor Antrian Dipanggil</p>
+        <div id="callModalNumber" class="text-7xl font-extrabold my-3">A001</div>
+        <p id="callModalService" class="text-lg text-gray-700 font-medium">&nbsp;</p>
+        <p id="callModalLoket" class="text-base text-gray-600 mt-1">&nbsp;</p>
+        <p class="text-sm text-gray-500 mt-3">Silahkan menuju loket pelayanan</p>
+        <button type="button" onclick="document.getElementById('callModal').classList.add('hidden')"
+            class="mt-5 px-6 py-2 text-sm font-bold text-white bg-gray-800 rounded-lg hover:bg-gray-900">Tutup</button>
+    </div>
+</div>
 <style>
     #ticketPrint { display: none; }
     @media print {
@@ -384,13 +404,18 @@
 @push('scripts')
     <script>
         // Map tiket per baris pendaftaran (untuk tombol Cetak Nomor Antrian)
-        const ROW_TICKETS = @json($pendaftarans->mapWithKeys(fn ($p) => [
-            $p->id => [
-                'no'  => $p->queue?->queue_number,
-                'svc' => $p->jenisPengujian?->name ?? '-',
-                'lk'  => $p->jenisPengujian?->loket?->name ?? '-',
-            ],
-        ])->filter(fn ($t) => !empty($t['no'])));
+        @php
+            $rowTickets = $pendaftarans->mapWithKeys(function ($p) {
+                return [$p->id => [
+                    'no'  => $p->queue?->queue_number,
+                    'svc' => $p->jenisPengujian?->name ?? '-',
+                    'lk'  => $p->jenisPengujian?->loket?->name ?? '-',
+                ]];
+            })->filter(function ($t) {
+                return !empty($t['no']);
+            });
+        @endphp
+        const ROW_TICKETS = @json($rowTickets);
 
         function printTicket(t) {
             if (!t || !t.no) return;
@@ -403,6 +428,58 @@
         }
         function printTicketRow(id) {
             if (ROW_TICKETS[id]) printTicket(ROW_TICKETS[id]);
+        }
+
+        // ===== Panggil antrian per pendaftaran (kolom aksi) =====
+        const CSRF = '{{ csrf_token() }}';
+
+        function showCallPopup(d) {
+            document.getElementById('callModalNumber').textContent = d.queue_number;
+            document.getElementById('callModalNumber').className =
+                'text-7xl font-extrabold my-3 ' + (d.type === 'A' ? 'text-blue-600' : 'text-emerald-600');
+            document.getElementById('callModalService').textContent = d.service ?? '';
+            document.getElementById('callModalLoket').textContent = d.loket ? '→ ' + d.loket : '';
+            document.getElementById('callModal').classList.remove('hidden');
+        }
+
+        function announceQueue(queueNumber, service) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                const u = new SpeechSynthesisUtterance(
+                    `Nomor antrian ${queueNumber}. ${service ?? ''}. Silahkan menuju loket pelayanan.`);
+                u.lang = 'id-ID'; u.rate = 0.85;
+                speechSynthesis.cancel();
+                speechSynthesis.speak(u);
+            } catch (e) { /* diamkan */ }
+        }
+
+        async function callRow(id, btn) {
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            try {
+                const res = await fetch(`/api/queue/panggil/${id}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    showCallPopup(data);
+                    announceQueue(data.queue_number, data.service);
+                    const badge = document.createElement('span');
+                    badge.className = 'inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800';
+                    badge.title = 'Sudah dipanggil pukul ' + (data.calledAt ?? '');
+                    badge.textContent = 'Dipanggil';
+                    btn.replaceWith(badge);
+                } else {
+                    alert(data.message || 'Gagal memanggil antrian.');
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50');
+                }
+            } catch (e) {
+                alert('Terjadi kesalahan koneksi.');
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+            }
         }
     </script>
     <script>

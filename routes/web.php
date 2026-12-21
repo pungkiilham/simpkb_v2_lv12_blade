@@ -195,21 +195,19 @@ Route::get('/api/queue/current', [QueueController::class, 'getCurrentQueue'])->n
 Route::get('/dashboardantrian', [QueueController::class, 'dashboardAntrian'])->name('dashboardantrian');
 Route::get('/api/antrian/today', [QueueController::class, 'antrianToday'])->name('antrian.today');
 
-// === STAFF (wajib login) — panggilan & cetak tiket ===
+// === STAFF (wajib login) ===
 Route::middleware('auth')->group(function () {
-    Route::get('/pendaftaran/antrian', [QueueController::class, 'staffPanel'])->name('pendaftaran.antrian');
-    Route::get('/api/queue/today-list', [QueueController::class, 'todayList'])->name('queue.todayList');
-    // Panggil antrian berikutnya (FIFO) — endpoint publik /api/queue/test LAMA
-    // dihapus (dulu bisa dipanggil siapa saja tanpa login).
-    Route::post('/api/queue/call/{type}', [QueueController::class, 'callQueue'])->name('queue.call');
+    // Panggil nomor antrian milik satu pendaftaran — tombol "Panggil" di
+    // kolom aksi List Pendaftaran (nomor mengikuti urutan/id pendaftaran).
+    Route::post('/api/queue/panggil/{pendaftaran}', [QueueController::class, 'panggil'])->name('queue.panggil');
 });
 
-// URL lama di-redirect ke panel staff (menu 4/5/6 dinonaktifkan via migrasi)
+// URL lama di-redirect ke List Pendaftaran (kolom aksi: Cetak + Panggil)
 Route::get('/cetakantrian', function () {
-    return redirect()->to(route('pendaftaran.antrian'));
+    return redirect()->route('pendaftaran.index');
 })->name('cetakantrian');
 Route::get('/panggilantrian', function () {
-    return redirect()->to(route('pendaftaran.antrian'));
+    return redirect()->route('pendaftaran.index');
 })->name('panggildantrian');
 
 
