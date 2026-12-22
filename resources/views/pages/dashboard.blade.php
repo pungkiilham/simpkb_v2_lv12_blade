@@ -233,6 +233,34 @@
                     <p class="text-[11px] text-gray-400 mt-2">Pelayanan kendaraan wilayah Kota Batu — semua jenis layanan.</p>
                 </div>
 
+                {{-- Perawatan aset perlu tindakan --}}
+                @if (auth()->user()->canView(39))
+                    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm md:text-base font-semibold text-gray-800">Perawatan Aset</h3>
+                            <a href="{{ route('aset.perawatan') }}"
+                                class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Buka →</a>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <a href="{{ route('aset.index', ['perawatanFilter' => 'terlambat']) }}"
+                                class="rounded-lg bg-red-50 py-2 hover:bg-red-100 transition-colors">
+                                <p class="text-lg font-bold text-red-700">{{ $perawatan['terlambat'] }}</p>
+                                <p class="text-[11px] text-gray-500">Terlambat</p>
+                            </a>
+                            <a href="{{ route('aset.index', ['perawatanFilter' => 'jatuh_tempo']) }}"
+                                class="rounded-lg bg-amber-50 py-2 hover:bg-amber-100 transition-colors">
+                                <p class="text-lg font-bold text-amber-600">{{ $perawatan['jatuh_tempo'] }}</p>
+                                <p class="text-[11px] text-gray-500">Jatuh tempo ≤7hr</p>
+                            </a>
+                            <a href="{{ route('aset.index', ['perawatanFilter' => 'rusak']) }}"
+                                class="rounded-lg bg-orange-50 py-2 hover:bg-orange-100 transition-colors">
+                                <p class="text-lg font-bold text-orange-700">{{ $perawatan['rusak'] }}</p>
+                                <p class="text-[11px] text-gray-500">Rusak/Servis</p>
+                            </a>
+                        </div>
+                    </div>
+                @endif
+
                 {{-- Rekap bulan ini --}}
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
                     <h3 class="text-sm md:text-base font-semibold text-gray-800 mb-3">Rekap Bulan Ini</h3>

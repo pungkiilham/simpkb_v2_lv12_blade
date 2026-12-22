@@ -221,6 +221,7 @@
                         <li><b>Aset</b>: Tambah Aset → isi data + upload foto (maks 10 per aset, otomatis dikompres ≤600px) → simpan → cetak <b>stiker QR</b> untuk ditempel di barang → scan/membuka detail menampilkan semua info + riwayat.</li>
                         <li>Menghapus aset = <b>soft delete</b>: masuk ke menu <b>Archive & Riwayat</b>, masih bisa di-restore; setiap tambah/ubah/hapus/restore tercatat di riwayat audit.</li>
                         <li><b>Barang habis pakai</b>: tambah item → stok dikelola lewat <b>Mutasi Stok</b> (masuk/keluar/koreksi) sehingga saldo selalu bisa diaudit.</li>
+                        <li><b>Perawatan Aset</b>: jadwal time-based (Rutin/Perbaikan/Inspeksi) dengan catatan rencana; saat <b>Tandai Selesai</b> diisi laporan pelaksanaan + boleh upload dokumentasi foto (maks 5, auto ≤600px). Jika <b>interval bulan</b> diisi, jadwal berikutnya otomatis dibuat saat selesai. List aset punya badge kondisi (Terlambat / Jatuh Tempo ≤7 hari / Rusak-Servis / Aman) + filter, dan dashboard utama punya widget perhitungannya. Riwayat permanen: record selesai tidak bisa dihapus.</li>
                         <li>Hak akses: admin, superadmin, dan vendor dapat menulis; role lain view-only — dapat diubah lewat Pengaturan Role.</li>
                     </ol>
                 </div>

@@ -79,6 +79,75 @@
             @endif
         </div>
 
+        @php
+            $jadwalan = $asset->maintenances->where('status', 'terjadwal')->sortBy('tanggal_jadwal')->values();
+            $berikutnya = $jadwalan->first();
+            $riwayatPerawatan = $asset->maintenances->whereIn('status', ['selesai', 'batal'])
+                ->sortByDesc(fn ($m) => $m->tanggal_selesai ?? $m->tanggal_jadwal)->take(8)->values();
+        @endphp
+        <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wider">
+                    Perawatan ({{ $asset->maintenances->count() }})
+                </h2>
+                <a href="{{ route('aset.perawatan', ['asset' => $asset->id]) }}"
+                    class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Halaman perawatan →</a>
+            </div>
+
+            @if ($berikutnya)
+                @php $over = $berikutnya->isOverdue(); @endphp
+                <div class="rounded-lg border p-4 mb-4 {{ $over ? 'bg-red-50 border-red-200' : 'bg-indigo-50 border-indigo-100' }}">
+                    <p class="text-xs font-bold uppercase tracking-wider {{ $over ? 'text-red-700' : 'text-indigo-700' }}">
+                        {{ $over ? '⚠ Perawatan Terlambat' : 'Perawatan Berikutnya' }}
+                    </p>
+                    <p class="text-lg font-bold text-gray-800 mt-1">{{ $berikutnya->judul }}</p>
+                    <p class="text-sm text-gray-600 mt-0.5">
+                        {{ $berikutnya->jenis_label }} · Jadwal <b>{{ $berikutnya->tanggal_jadwal->translatedFormat('d M Y') }}</b>
+                        @if ($berikutnya->pelaksana) · {{ $berikutnya->pelaksana }} @endif
+                        @if ($berikutnya->interval_bulan > 0) · berulang tiap {{ $berikutnya->interval_bulan }} bulan @endif
+                    </p>
+                    @if ($berikutnya->catatan_rencana)
+                        <p class="text-sm text-gray-700 mt-2 whitespace-pre-line">📝 {{ $berikutnya->catatan_rencana }}</p>
+                    @endif
+                </div>
+            @else
+                <p class="text-sm text-gray-500 mb-4">Tidak ada jadwal perawatan mendatang.</p>
+            @endif
+
+            @if ($riwayatPerawatan->count())
+                <p class="text-xs font-semibold text-gray-500 uppercase mb-2">Riwayat Terakhir</p>
+                <div class="space-y-2">
+                    @foreach ($riwayatPerawatan as $m)
+                        <div class="flex items-start gap-3 border-b border-gray-100 pb-2 text-sm">
+                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium shrink-0
+                                {{ $m->status === 'selesai' ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700' }}">{{ $m->status_label }}</span>
+                            <div class="flex-1">
+                                <p class="font-medium text-gray-800">{{ $m->judul }} <span class="text-xs text-gray-400">({{ $m->jenis_label }})</span></p>
+                                <p class="text-xs text-gray-500">
+                                    {{ $m->tanggal_selesai ? 'Selesai ' . $m->tanggal_selesai->translatedFormat('d M Y') : 'Dibatalkan — jadwal ' . $m->tanggal_jadwal->translatedFormat('d M Y') }}
+                                    @if ($m->pelaksana) · {{ $m->pelaksana }} @endif
+                                </p>
+                                @if ($m->catatan_pelaksanaan)
+                                    <p class="text-xs text-gray-600 mt-0.5 whitespace-pre-line">📝 {{ $m->catatan_pelaksanaan }}</p>
+                                @endif
+                                @if ($m->photos->count())
+                                    <div class="flex gap-1.5 mt-1.5 flex-wrap">
+                                        @foreach ($m->photos as $f)
+                                            <a href="{{ Storage::url($f->path) }}" target="_blank">
+                                                <img src="{{ Storage::url($f->path) }}" class="w-12 h-12 object-cover rounded border" alt="Dokumentasi perawatan">
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="text-sm text-gray-400">Belum ada riwayat perawatan.</p>
+            @endif
+        </div>
+
         <div class="bg-white rounded-xl shadow-lg p-4 md:p-6">
             <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Riwayat Perubahan</h2>
             <div class="space-y-2 text-sm">

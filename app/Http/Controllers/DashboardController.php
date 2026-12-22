@@ -190,6 +190,16 @@ class DashboardController extends Controller
         $distribusi['menunggu'] = max(0, $ujiHariIni - $distribusi['lulus']
             - $distribusi['tidakLulus'] - $distribusi['dalamProses']);
 
+        // === Perawatan aset perlu tindakan (widget; privilege menu 39) ===
+        $perawatan = [
+            'terlambat' => \App\Models\AssetMaintenance::where('status', 'terjadwal')
+                ->whereDate('tanggal_jadwal', '<', $today->toDateString())->count(),
+            'jatuh_tempo' => \App\Models\AssetMaintenance::where('status', 'terjadwal')
+                ->whereDate('tanggal_jadwal', '>=', $today->toDateString())
+                ->whereDate('tanggal_jadwal', '<=', $today->copy()->addDays(7)->toDateString())->count(),
+            'rusak' => \App\Models\Asset::where(fn ($w) => $w->where('kondisi', 'rusak')->orWhere('status', 'servis'))->count(),
+        ];
+
         // === Aktivitas terbaru ===
         $recentActivities = Pengujian::with('kendaraan')
             ->orderBy('created_at', 'desc')
@@ -201,7 +211,7 @@ class DashboardController extends Controller
             'ujiHariIni', 'ujiKemarin', 'lulusHariIni', 'tidakLulusHariIni',
             'lulusBulanIni', 'tidakLulusBulanIni', 'selesaiBulanIni', 'persenLulus',
             'pelayananBulanIni', 'pelayananTahunIni',
-            'charts', 'distribusi', 'recentActivities'
+            'charts', 'distribusi', 'perawatan', 'recentActivities'
         ));
     }
 }

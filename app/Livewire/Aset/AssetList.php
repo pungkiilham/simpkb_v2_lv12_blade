@@ -20,8 +20,9 @@ class AssetList extends Component
     public string $kategori = '';
     public string $kondisi = '';
     public string $status = '';
+    public string $perawatanFilter = ''; // '', perlu, terlambat, jatuh_tempo, rusak
 
-    protected $queryString = ['search', 'kategori', 'kondisi', 'status'];
+    protected $queryString = ['search', 'kategori', 'kondisi', 'status', 'perawatanFilter'];
 
     public function updated($p)
     {
@@ -54,7 +55,33 @@ class AssetList extends Component
 
     public function render()
     {
-        $q = Asset::query()->with(['custodian', 'photos']);
+        $q = Asset::query()->with(['custodian', 'photos'])
+            ->with(['maintenances' => fn ($w) => $w->where('status', 'terjadwal')]);
+
+        // Filter kondisi perawatan (badge): perlu tindakan / terlambat / jatuh tempo / rusak
+        $today = now()->startOfDay();
+        switch ($this->perawatanFilter) {
+            case 'perlu':
+                $q->where(function ($w) use ($today) {
+                    $w->where('kondisi', 'rusak')
+                        ->orWhere('status', 'servis')
+                        ->orWhereHas('maintenances', fn ($m) => $m->where('status', 'terjadwal')
+                            ->whereDate('tanggal_jadwal', '<=', $today->copy()->addDays(7)->toDateString()));
+                });
+                break;
+            case 'terlambat':
+                $q->whereHas('maintenances', fn ($m) => $m->where('status', 'terjadwal')
+                    ->whereDate('tanggal_jadwal', '<', $today->toDateString()));
+                break;
+            case 'jatuh_tempo':
+                $q->whereHas('maintenances', fn ($m) => $m->where('status', 'terjadwal')
+                    ->whereDate('tanggal_jadwal', '>=', $today->toDateString())
+                    ->whereDate('tanggal_jadwal', '<=', $today->copy()->addDays(7)->toDateString()));
+                break;
+            case 'rusak':
+                $q->where(fn ($w) => $w->where('kondisi', 'rusak')->orWhere('status', 'servis'));
+                break;
+        }
 
         if ($this->search !== '') {
             $s = $this->search;

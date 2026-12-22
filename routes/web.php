@@ -94,6 +94,9 @@ Route::group(['middleware' => ['auth', 'jamkerja']], function () {
         Route::get('/consumable/{consumable}/edit', [\App\Http\Controllers\AsetController::class, 'consumableEdit'])->name('consumable.edit');
         Route::get('/mutasi', [\App\Http\Controllers\AsetController::class, 'mutasi'])->name('mutasi');
         Route::get('/archive', [\App\Http\Controllers\AsetController::class, 'archive'])->name('archive');
+        // Perawatan Aset (jadwal time-based + riwayat + dokumentasi foto)
+        Route::get('/perawatan', [\App\Http\Controllers\AsetController::class, 'maintenance'])->name('perawatan');
+        Route::get('/perawatan/export', [\App\Http\Controllers\AsetController::class, 'maintenanceExport'])->name('perawatan.export');
     });
 
     // Menu entry for pengujian -> redirect to list

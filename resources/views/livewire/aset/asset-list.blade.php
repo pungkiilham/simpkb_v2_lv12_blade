@@ -53,6 +53,16 @@
                     @endforeach
                 </select>
             </div>
+            <div class="space-y-1">
+                <label class="block text-sm font-medium text-gray-700">Perawatan</label>
+                <select wire:model.live="perawatanFilter" class="text-sm border border-gray-300 rounded-lg py-2 px-3 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    <option value="">Semua</option>
+                    <option value="perlu">Perlu tindakan</option>
+                    <option value="terlambat">Jadwal terlambat</option>
+                    <option value="jatuh_tempo">Jatuh tempo ≤7 hari</option>
+                    <option value="rusak">Rusak / servis</option>
+                </select>
+            </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -65,6 +75,7 @@
                         <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase text-left">Lokasi</th>
                         <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase text-center">Kondisi</th>
                         <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase text-center">Status</th>
+                        <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase text-center">Perawatan</th>
                         <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase text-left">PIC</th>
                         <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase text-center">Aksi</th>
                     </tr>
@@ -90,6 +101,12 @@
                             <td class="px-2 py-2 text-sm text-center">
                                 @php $sc = ['aktif' => 'bg-blue-100 text-blue-800', 'servis' => 'bg-orange-100 text-orange-800', 'pensiun' => 'bg-gray-200 text-gray-700'][$a->status] ?? 'bg-gray-100 text-gray-800'; @endphp
                                 <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium {{ $sc }}">{{ \App\Models\Asset::STATUS[$a->status] ?? $a->status }}</span>
+                            </td>
+                            <td class="px-2 py-2 text-sm text-center">
+                                @php $pb = $a->perawatan_badge; @endphp
+                                <a href="{{ route('aset.perawatan', ['asset' => $a->id]) }}" title="Lihat riwayat perawatan aset ini">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium {{ $pb['class'] }}">{{ $pb['label'] }}</span>
+                                </a>
                             </td>
                             <td class="px-2 py-2 text-sm">{{ $a->custodian->nama_lengkap ?? '-' }}</td>
                             <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
@@ -128,7 +145,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-6 text-center text-sm text-gray-500">Belum ada aset yang cocok dengan filter.</td>
+                            <td colspan="9" class="px-4 py-6 text-center text-sm text-gray-500">Belum ada aset yang cocok dengan filter.</td>
                         </tr>
                     @endforelse
                 </tbody>

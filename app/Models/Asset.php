@@ -39,6 +39,33 @@ class Asset extends Model
         return $this->hasMany(AssetPhoto::class, 'asset_id')->orderBy('position');
     }
 
+    public function maintenances()
+    {
+        return $this->hasMany(AssetMaintenance::class, 'asset_id');
+    }
+
+    /**
+     * Badge kondisi perawatan ringkas untuk list/detail:
+     * rusak | terlambat | jatuh_tempo | aman (prioritas seperti urutan ini).
+     */
+    public function getPerawatanBadgeAttribute(): array
+    {
+        $jadwal = $this->relationLoaded('maintenances')
+            ? $this->maintenances->where('status', 'terjadwal')->values()
+            : $this->maintenances()->where('status', 'terjadwal')->get();
+
+        if ($this->kondisi === 'rusak' || $this->status === 'servis') {
+            return ['key' => 'rusak', 'label' => 'Rusak/Servis', 'class' => 'bg-red-100 text-red-800'];
+        }
+        if ($jadwal->contains(fn ($m) => $m->isOverdue())) {
+            return ['key' => 'terlambat', 'label' => 'Terlambat', 'class' => 'bg-red-100 text-red-800'];
+        }
+        if ($jadwal->contains(fn ($m) => $m->isDueSoon(7))) {
+            return ['key' => 'jatuh_tempo', 'label' => 'Jatuh Tempo', 'class' => 'bg-yellow-100 text-yellow-800'];
+        }
+        return ['key' => 'aman', 'label' => 'Aman', 'class' => 'bg-green-100 text-green-800'];
+    }
+
     public function histories()
     {
         return $this->hasMany(AssetHistory::class, 'asset_id')->orderByDesc('created_at');
