@@ -201,7 +201,7 @@ class ActivityText
      */
     public static function humanizeCollection($logs): void
     {
-        $pat = '/^([A-Z]\w+) (diubah|dibuat|dihapus) \(id: ([^)]+)\)(?:\. Field berubah: ([^.]+)\.)?\.$/';
+        $pat = '/^([A-Z]\w+) (?:baru )?(diubah|dibuat|dihapus) \(id: ([^)]+)\)(?:\. Field berubah: (.+?))?\s*\.?$/';
 
         // Kumpulkan id per model utk lookup massal
         $need = [];
