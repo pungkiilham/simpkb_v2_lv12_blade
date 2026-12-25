@@ -218,7 +218,10 @@ class ActivityText
         $refs = self::resolveRefs($need);
 
         foreach ($rows as $i => $m) {
-            [, $verb, $id, $fields] = $m;
+            // Group: 1=model, 2=verb, 3=id, 4=field list
+            $verb = $m[2];
+            $id = $m[3];
+            $fields = $m[4] ?? null;
             $label = self::MODEL_LABELS[$m[1]] ?? $m[1];
             $ref = $refs[$m[1]][$id] ?? null;
             $who = $ref ?? '(id: ' . $id . ')';
