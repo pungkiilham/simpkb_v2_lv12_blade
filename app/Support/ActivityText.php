@@ -160,6 +160,7 @@ class ActivityText
     /** Null bila tidak ada perubahan nyata (updated_at saja). */
     public static function buildUpdated(Model $model): ?string
     {
+        // getChanges() = [field => nilai BARU]; nilai lama dari getOriginal().
         $changes = $model->getChanges();
         unset($changes['updated_at']);
 
@@ -168,8 +169,8 @@ class ActivityText
         }
 
         $parts = [];
-        foreach ($changes as $field => $pair) {
-            [$old, $new] = $pair;
+        foreach ($changes as $field => $new) {
+            $old = $model->getOriginal($field);
             $parts[] = self::fieldLabel((string) $field) . ': '
                 . self::humanValue($old) . ' → ' . self::humanValue($new);
         }
