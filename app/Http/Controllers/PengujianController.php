@@ -222,6 +222,34 @@ class PengujianController extends Controller
     }
 
     /**
+     * Preview Hasil Uji — partial modal (25 Des 2026): hasil akhir + hasil
+     * sub-uji + angka penting + alasan tidak lulus. Dipanggil AJAX dari
+     * halaman Riwayat Uji per kendaraan; TIDAK merute ke halaman pengujian.
+     */
+    public function previewHasil($pengujian)
+    {
+        $p = DB::table('pengujians')
+            ->leftJoin('pendaftarans', 'pengujians.pendaftaran_id', '=', 'pendaftarans.id')
+            ->leftJoin('jenis_pengujians', 'pendaftarans.jenis_pengujian_id', '=', 'jenis_pengujians.id')
+            ->leftJoin('users as verifikator', 'pengujians.pic_verifikator', '=', 'verifikator.id')
+            ->leftJoin('kendaraans', 'pengujians.kendaraan_id', '=', 'kendaraans.id')
+            ->where('pengujians.id', $pengujian)
+            ->select(
+                'pengujians.*',
+                'pendaftarans.tanggal_uji',
+                'jenis_pengujians.name as jenis_layanan',
+                'verifikator.nama_lengkap as nama_verifikator',
+                'kendaraans.nomor_uji',
+                'kendaraans.nomor_kendaraan'
+            )
+            ->first();
+
+        abort_if(!$p, 404, 'Pengujian tidak ditemukan.');
+
+        return view('pages.pengujian.previewHasil', ['p' => $p]);
+    }
+
+    /**
      * Show the specified Pengujian in read-only mode.
      */
     public function show(\App\Models\Pengujian $pengujian)

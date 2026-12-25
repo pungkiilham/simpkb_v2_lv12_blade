@@ -53,7 +53,8 @@ Route::group(['middleware' => ['auth', 'jamkerja']], function () {
     Route::get('/kendaraan/export/all-csv', [KendaraanController::class, 'exportAllKendaraanData'])->name('kendaraan.exportAllCsv');
     Route::get('/kendaraan/{kendaraanId}/export-pdf', [KendaraanController::class, 'exportSpecificKendaraanToPdf'])->name('kendaraan.exportPdf');
     Route::get('/kendaraan/{kendaraanId}/export-excel', [KendaraanController::class, 'exportKartuIndukExcel'])->name('kendaraan.exportExcel');
-    // Riwayat Uji per kendaraan (modal popup, di-fetch AJAX) — pindah dari halaman "Riwayat Layanan" lama (25 Des 2026)
+    // Riwayat Uji per kendaraan (halaman penuh + foto; preview hasil per baris = modal) —
+    // pindah dari halaman "Riwayat Layanan" lama (25 Des 2026)
     Route::get('/kendaraan/{kendaraanId}/riwayat-uji', [KendaraanController::class, 'riwayatUji'])->name('kendaraan.riwayatUji');
 
     Route::get('/pendaftaran', [PendaftaranController::class, 'index'])->name('pendaftaran.index');
@@ -108,6 +109,8 @@ Route::group(['middleware' => ['auth', 'jamkerja']], function () {
     Route::get('/pengujian/{pengujian}/edit', [PengujianController::class, 'edit'])->name('pengujian.edit');
     // Show pengujian (view-only)
     Route::get('/pengujian/{pengujian}', [PengujianController::class, 'show'])->name('pengujian.show');
+    // Preview hasil uji — partial modal (25 Des 2026), dipanggil AJAX dari Riwayat Uji
+    Route::get('/pengujian/{pengujian}/preview-hasil', [PengujianController::class, 'previewHasil'])->name('pengujian.previewHasil');
     // P0 fix 15-12-2026: server-side privilege gate for pengujian mutations
     // (was UI-only gating; any authenticated user could POST via curl)
     Route::group(['middleware' => ['menuPrivilege:12,edit']], function () {

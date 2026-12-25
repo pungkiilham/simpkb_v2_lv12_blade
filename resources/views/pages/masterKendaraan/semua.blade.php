@@ -256,13 +256,13 @@
                                                             d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                                     </svg>
                                                 </a>
-                                                <button type="button" onclick="openRiwayatUji('{{ $kendaraan->kendaraan_id }}')"
+                                                <a href="{{ route('kendaraan.riwayatUji', $kendaraan->kendaraan_id) }}"
                                                     class="text-cyan-600 hover:text-cyan-800" title="Riwayat Uji">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                             d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                     </svg>
-                                                </button>
+                                                </a>
                                                 @menuPrivilege(8, 'edit')
                                                 <a href="{{ route('kendaraan.edit', $kendaraan->kendaraan_id) }}"
                                                     class="text-emerald-600 hover:text-emerald-800" title="Ubah Data">
@@ -351,28 +351,5 @@
                 {{ $kendaraanData->links() }}
             </div>
         </div>
-
-        {{-- Root popup Riwayat Uji: konten modal di-fetch per kendaraan (25 Des 2026) --}}
-        <div id="riwayatUjiModalRoot"></div>
-        <script>
-            function openRiwayatUji(id) {
-                var root = document.getElementById('riwayatUjiModalRoot');
-                root.innerHTML = '<div class="fixed inset-0 z-50 flex items-center justify-center" style="background-color:rgba(0,0,0,.5);"><div class="bg-white rounded-lg px-6 py-4 text-sm text-gray-600 shadow-xl">Memuat riwayat uji…</div></div>';
-                document.body.style.overflow = 'hidden';
-                fetch('{{ url("kendaraan") }}/' + encodeURIComponent(id) + '/riwayat-uji', {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
-                })
-                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-                    .then(function (html) { root.innerHTML = html; })
-                    .catch(function () {
-                        root.innerHTML = '<div class="fixed inset-0 z-50 flex items-center justify-center" style="background-color:rgba(0,0,0,.5);"><div class="bg-white rounded-lg px-6 py-4 text-sm text-red-600 shadow-xl">Gagal memuat riwayat uji.</div></div>';
-                    });
-            }
-            function closeRiwayatUji() {
-                document.getElementById('riwayatUjiModalRoot').innerHTML = '';
-                document.body.style.overflow = '';
-            }
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeRiwayatUji(); });
-        </script>
         {{-- <p>Type of $kendaraanData: {{ dd($kendaraanData) }}</p> --}}
 @endsection
