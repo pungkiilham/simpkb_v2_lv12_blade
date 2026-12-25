@@ -97,6 +97,11 @@ class KendaraanController extends Controller
     {
         $perPage = $request->input('per_page', 10);
         $asalFilter = $request->input('asal_filter');
+        // Filter Asal (25 Des 2026): all | Kota Batu | Luar Kota.
+        // 'Batu' (opsi lama) dipetakan ke 'Kota Batu' utk kompatibilitas URL.
+        if ($asalFilter === 'Batu') {
+            $asalFilter = 'Kota Batu';
+        }
         $statusFilter = $request->input('status_filter');
         $searchTerm = $request->input('search'); // Ambil nilai pencarian
         $filterNama = $request->input('filter_nama');
@@ -123,7 +128,14 @@ class KendaraanController extends Controller
 
         // Terapkan filter 'Asal' (kabupaten)
         if ($asalFilter && $asalFilter !== 'all') {
-            $query->where('kendaraans.kabupaten', $asalFilter);
+            if ($asalFilter === 'Luar Kota') {
+                $query->where(function ($q) {
+                    $q->where('kendaraans.kabupaten', '!=', 'Kota Batu')
+                        ->orWhereNull('kendaraans.kabupaten');
+                });
+            } else {
+                $query->where('kendaraans.kabupaten', $asalFilter);
+            }
         }
 
         // Terapkan filter 'Status'
@@ -168,7 +180,14 @@ class KendaraanController extends Controller
         $countQuery = DB::table('kendaraans');
 
         if ($asalFilter && $asalFilter !== 'all') {
-            $countQuery->where('kabupaten', $asalFilter);
+            if ($asalFilter === 'Luar Kota') {
+                $countQuery->where(function ($q) {
+                    $q->where('kabupaten', '!=', 'Kota Batu')
+                        ->orWhereNull('kabupaten');
+                });
+            } else {
+                $countQuery->where('kabupaten', $asalFilter);
+            }
         }
 
         if ($statusFilter && $statusFilter !== 'all') {

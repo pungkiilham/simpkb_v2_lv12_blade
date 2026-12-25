@@ -92,9 +92,8 @@
                             <select name="asal_filter" id="asal_filter" onchange="this.form.submit()"
                                 class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                                 <option value="all" {{ $asalFilter == 'all' ? 'selected' : '' }}>Semua</option>
-                                <option value="Batu" {{ $asalFilter == 'Batu' ? 'selected' : '' }}>Batu</option>
-                                <option value="Numpang" {{ $asalFilter == 'Numpang' ? 'selected' : '' }}>Numpang</option>
-                                <option value="Mutasi" {{ $asalFilter == 'Mutasi' ? 'selected' : '' }}>Mutasi</option>
+                                <option value="Kota Batu" {{ $asalFilter == 'Kota Batu' ? 'selected' : '' }}>Kota Batu</option>
+                                <option value="Luar Kota" {{ $asalFilter == 'Luar Kota' ? 'selected' : '' }}>Luar Kota</option>
                             </select>
                         </div>
 
