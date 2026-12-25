@@ -332,6 +332,9 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:31,edit']], function () {
 Route::get('/monitor-server', [\App\Http\Controllers\SystemController::class, 'monitor'])
     ->name('monitor.server')
     ->middleware(['auth', 'menuPrivilege:40,view']);
+Route::get('/monitor-server/data', [\App\Http\Controllers\SystemController::class, 'data'])
+    ->name('monitor.server.data')
+    ->middleware(['auth', 'menuPrivilege:40,view']);
 Route::get('/monitor-server/export', [\App\Http\Controllers\SystemController::class, 'export'])
     ->name('monitor.server.export')
     ->middleware(['auth', 'menuPrivilege:40,view']);
