@@ -246,7 +246,19 @@ class PengujianController extends Controller
 
         abort_if(!$p, 404, 'Pengujian tidak ditemukan.');
 
-        return view('pages.pengujian.previewHasil', ['p' => $p]);
+        // Foto kendaraan pada record ini (hanya file yang benar-benar ada)
+        $labels = ['foto_depan' => 'Depan', 'foto_belakang' => 'Belakang', 'foto_kanan' => 'Kanan', 'foto_kiri' => 'Kiri'];
+        $fotoUrls = [];
+        foreach ($labels as $field => $label) {
+            $stored = $p->$field ?? null;
+            if (empty($stored) || !file_exists(public_path($stored))) {
+                continue;
+            }
+            $rel = ltrim(str_replace(public_path(), '', public_path($stored)), '/\\');
+            $fotoUrls[] = ['label' => $label, 'url' => asset($rel)];
+        }
+
+        return view('pages.pengujian.previewHasil', ['p' => $p, 'fotoUrls' => $fotoUrls]);
     }
 
     /**
