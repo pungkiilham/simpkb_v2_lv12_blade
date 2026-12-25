@@ -327,5 +327,10 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:31,edit']], function () {
     Route::get('/pengaturanvendor/last-syncs', [VendorSettingController::class, 'getLastSyncs'])->name('pengaturanvendor.getLastSyncs');
 });
 
+// Monitor Server (v2.1, menu 40) — resource usage read-only; role 1/4/5 (migrasi 2026_12_25_170000)
+Route::get('/monitor-server', [\App\Http\Controllers\SystemController::class, 'monitor'])
+    ->name('monitor.server')
+    ->middleware(['auth', 'menuPrivilege:40,view']);
+
 // P0 fix 15-12-2026: /debug-edit and /test-edit removed (unauthenticated info leak)
 

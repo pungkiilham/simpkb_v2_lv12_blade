@@ -197,6 +197,7 @@
                         <li><b>Manajemen User</b>: buat akun, tetapkan role, tentukan penguji PIC, reset password bila lupa.</li>
                         <li><b>Pengaturan Role</b>: centang hak per menu (view/add/edit/delete/export) per role — misalnya role penguji hanya view+edit di menu pengujian.</li>
                         <li><b>Halaman Vendor</b>: sinkron master referensi (merek, tipe, varian, bahan bakar, kelas jalan, area, pegawai, dll.) dari sistem vendor; jalankan sinkron berkala agar data pendaftaran lengkap.</li>
+                        <li><b>Monitor Server</b>: pemakaian resource VPS real-time (CPU, RAM, disk, uptime, MySQL, OPcache, queue) — refresh otomatis tiap 10 detik; akses: admin, superadmin, vendor (menu grup Pengaturan).</li>
                         <li>Setiap perubahan dicatat di Log Aktivitas (menu Laporan).</li>
                     </ol>
                 </div>
