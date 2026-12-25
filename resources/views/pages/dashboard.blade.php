@@ -64,17 +64,6 @@
                 </div>
                 <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($totalKendaraan) }}</h3>
                 <p class="text-xs text-gray-400 mt-1">kendaraan aktif terdaftar</p>
-                {{-- Breakdown asal (sama dgn filter Asal di master kendaraan, 25 Des 2026) --}}
-                <div class="mt-2 pt-2 border-t border-gray-100 grid grid-cols-2 gap-2 text-center">
-                    <div class="rounded-lg bg-indigo-50 px-2 py-1.5">
-                        <p class="text-sm font-bold text-indigo-700">{{ number_format($kendaraanKotaBatu) }}</p>
-                        <p class="text-[11px] text-gray-500">Kota Batu</p>
-                    </div>
-                    <div class="rounded-lg bg-gray-100 px-2 py-1.5">
-                        <p class="text-sm font-bold text-gray-700">{{ number_format($kendaraanLuarKota) }}</p>
-                        <p class="text-[11px] text-gray-500">Luar Kota</p>
-                    </div>
-                </div>
             </div>
 
             {{-- Pengujian Hari Ini --}}
