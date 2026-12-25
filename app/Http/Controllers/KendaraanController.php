@@ -1082,7 +1082,7 @@ class KendaraanController extends Controller
                 $tglIn = $request->input('tanggal_habis_uji');
                 if ($tglIn) {
                     try {
-                        $ketParts[] = 'Status: Habis Uji per ' . Carbon::parse($tglIn)->translatedFormat('d F Y');
+                        $ketParts[] = 'Status: Habis Uji per ' . Carbon::parse($tglIn)->locale('id')->translatedFormat('d F Y');
                     } catch (\Throwable $e) {
                         $ketParts[] = 'Status: Habis Uji per ' . $tglIn;
                     }
