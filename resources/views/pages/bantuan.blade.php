@@ -76,7 +76,7 @@
                         <li>Tambah kendaraan lewat menu <b>Tambah Kendaraan</b> — nomor rangka bersifat unik; jika sudah terdaftar, sistem menolak duplikat.</li>
                         <li>Data yang ada dapat dilihat/diperbarui dari menu <b>Semua Kendaraan</b> (pencarian nopol/nomor rangka/nama pemilik).</li>
                         <li>Dari halaman detail kendaraan, <b>Kartu Induk</b> dapat dicetak sebagai arsip fisik kendaraan.</li>
-                        <li><b>Riwayat Uji</b>: di kolom aksi <b>Semua Kendaraan</b> klik <b>ikon jam (cyan)</b> → semua record pengujian + hasilnya (Lulus / Tidak Lulus / Dalam Proses / Belum) untuk kendaraan itu, urut terbaru. (Halaman "Riwayat Layanan" lama dihapus 25 Des 2026 — fungsinya per kendaraan pindah ke sini.)</li>
+                        <li><b>Riwayat Uji</b>: di kolom aksi <b>Semua Kendaraan</b> klik <b>ikon jam (cyan)</b> → muncul <b>popup (modal)</b> berisi semua record pengujian + hasilnya (Lulus / Tidak Lulus / Dalam Proses / Belum) untuk kendaraan itu, urut terbaru, plus <b>foto kendaraan</b> bila ada. (Halaman "Riwayat Layanan" lama dihapus 25 Des 2026 — fungsinya per kendaraan pindah ke sini.)</li>
                         <li>Semua record pendaftaran &amp; pengujian merujuk ke master ini — perbaiki data di sini bila ada yang salah, bukan membuat data baru.</li>
                     </ol>
                 </div>
@@ -175,7 +175,7 @@
                         <li>Pilih menu laporan (Laporan Pelayanan / Laporan IKM / Log Aktivitas).</li>
                         <li>Filter tanggal, jenis layanan, atau status → rekap tampil sesuai filter.</li>
                         <li>Bila perlu arsip/presentasi → <b>Ekspor Excel</b>.</li>
-                        <li>Untuk investigasi per kendaraan: buka <b>Master Data → Semua Kendaraan → ikon jam (Riwayat Uji)</b> — fungsi ini pindah dari halaman "Riwayat Layanan" lama (dihapus 25 Des 2026).</li>
+                        <li>Untuk investigasi per kendaraan: buka <b>Master Data → Semua Kendaraan → ikon jam (Riwayat Uji)</b> → popup riwayat + foto kendaraan — fungsi ini pindah dari halaman "Riwayat Layanan" lama (dihapus 25 Des 2026).</li>
                     </ol>
                 </div>
             </div>

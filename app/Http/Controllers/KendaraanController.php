@@ -1813,8 +1813,10 @@ class KendaraanController extends Controller
     }
 
     /**
-     * Riwayat Uji per kendaraan — pindah dari halaman "Riwayat Layanan" lama
-     * (menu 24 dihapus 25 Des 2026). Hanya menampilkan record PENGUJIAN + hasilnya.
+     * Riwayat Uji per kendaraan — popup modal dari "Semua Kendaraan"
+     * (halaman "Riwayat Layanan" lama dihapus 25 Des 2026). Mengembalikan
+     * PARTIAL modal (di-fetch AJAX oleh semua.blade.php) berisi riwayat
+     * pengujian + hasil + foto kendaraan (jika ada).
      */
     public function riwayatUji($kendaraanId)
     {
@@ -1835,17 +1837,30 @@ class KendaraanController extends Controller
                 'jenis_pengujians.name as jenis_layanan',
                 'verifikator.nama_lengkap as nama_verifikator'
             )
-            ->paginate(25);
+            ->limit(25)
+            ->get();
 
         $agg = DB::table('pengujians')
             ->selectRaw('COUNT(*) as total, SUM(hasil_pengujian = 2) as lulus, SUM(hasil_pengujian = 1) as tidak_lulus, SUM(hasil_pengujian IS NULL OR hasil_pengujian = 3) as proses')
             ->where('kendaraan_id', $kendaraanId)
             ->first();
 
-        return view('pages.masterKendaraan.riwayatUji', [
+        // Foto kendaraan dari pengujian terakhir yang punya foto — tampil di modal kalau ada
+        $labels = ['foto_depan' => 'Depan', 'foto_belakang' => 'Belakang', 'foto_kanan' => 'Kanan', 'foto_kiri' => 'Kiri'];
+        $fotoUrls = [];
+        foreach ($this->getKendaraanPhotoPaths($kendaraanId) as $field => $realPath) {
+            if (!$realPath) {
+                continue;
+            }
+            $rel = ltrim(str_replace(public_path(), '', $realPath), '/\\');
+            $fotoUrls[] = ['label' => $labels[$field], 'url' => asset($rel)];
+        }
+
+        return view('pages.masterKendaraan.riwayatUjiModal', [
             'kendaraan' => $kendaraan,
             'pengujians' => $pengujians,
             'ringkasan' => $agg,
+            'fotoUrls' => $fotoUrls,
         ]);
     }
 }

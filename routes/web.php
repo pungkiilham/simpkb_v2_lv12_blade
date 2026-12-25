@@ -53,7 +53,7 @@ Route::group(['middleware' => ['auth', 'jamkerja']], function () {
     Route::get('/kendaraan/export/all-csv', [KendaraanController::class, 'exportAllKendaraanData'])->name('kendaraan.exportAllCsv');
     Route::get('/kendaraan/{kendaraanId}/export-pdf', [KendaraanController::class, 'exportSpecificKendaraanToPdf'])->name('kendaraan.exportPdf');
     Route::get('/kendaraan/{kendaraanId}/export-excel', [KendaraanController::class, 'exportKartuIndukExcel'])->name('kendaraan.exportExcel');
-    // Riwayat Uji per kendaraan — pindah dari halaman "Riwayat Layanan" lama (25 Des 2026)
+    // Riwayat Uji per kendaraan (modal popup, di-fetch AJAX) — pindah dari halaman "Riwayat Layanan" lama (25 Des 2026)
     Route::get('/kendaraan/{kendaraanId}/riwayat-uji', [KendaraanController::class, 'riwayatUji'])->name('kendaraan.riwayatUji');
 
     Route::get('/pendaftaran', [PendaftaranController::class, 'index'])->name('pendaftaran.index');
