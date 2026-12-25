@@ -117,7 +117,8 @@
                         <div class="flex items-center gap-2">
                             <label for="search" class="sr-only">Cari kendaraan</label>
                             <div class="relative">
-                                <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                <svg class="w-4 h-4 text-gray-400 pointer-events-none"
+                                    style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"
                                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />

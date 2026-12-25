@@ -1844,7 +1844,9 @@ class KendaraanController extends Controller
             ->where('kendaraan_id', $kendaraanId)
             ->first();
 
-        // Foto kendaraan dari pengujian terakhir yang punya foto — tampil di halaman kalau ada
+        // Foto kendaraan: HANYA foto terakhir (pengujian terakhir yang punya foto,
+        // urutan prioritas depan→belakang→kanan→kiri, tampil 1 thumbnail di halaman).
+        // Foto lengkap per record dilihat lewat modal preview hasil uji.
         $labels = ['foto_depan' => 'Depan', 'foto_belakang' => 'Belakang', 'foto_kanan' => 'Kanan', 'foto_kiri' => 'Kiri'];
         $fotoUrls = [];
         foreach ($this->getKendaraanPhotoPaths($kendaraanId) as $field => $realPath) {
@@ -1853,6 +1855,7 @@ class KendaraanController extends Controller
             }
             $rel = ltrim(str_replace(public_path(), '', $realPath), '/\\');
             $fotoUrls[] = ['label' => $labels[$field], 'url' => asset($rel)];
+            break; // hanya foto terakhir (satu)
         }
 
         return view('pages.masterKendaraan.riwayatUji', [
