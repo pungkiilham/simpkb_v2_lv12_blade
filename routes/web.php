@@ -332,6 +332,9 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:31,edit']], function () {
 Route::get('/monitor-server', [\App\Http\Controllers\SystemController::class, 'monitor'])
     ->name('monitor.server')
     ->middleware(['auth', 'menuPrivilege:40,view']);
+Route::get('/monitor-server/export', [\App\Http\Controllers\SystemController::class, 'export'])
+    ->name('monitor.server.export')
+    ->middleware(['auth', 'menuPrivilege:40,view']);
 
 // P0 fix 15-12-2026: /debug-edit and /test-edit removed (unauthenticated info leak)
 

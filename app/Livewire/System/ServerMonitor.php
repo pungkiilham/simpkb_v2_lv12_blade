@@ -2,27 +2,47 @@
 
 namespace App\Livewire\System;
 
+use App\Models\ServerMonitorLog;
+use App\Support\SystemStats;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 /**
- * Monitor Server — pemakaian resource VPS read-only (menu 40).
- * TANPA exec(): CPU/RAM/uptime dari /proc, disk dari fungsi PHP, MySQL/opcache/queue
- * dari query — semua degrade gracefully bila privilege/ekstensi tidak tersedia.
- * Auto-refresh wire:poll.visible 10d; history 60 sampel disimpan di property
- * Livewire (persist antar poll) untuk sparkline.
+ * Monitor Server — pemakaian resource VPS read-only (menu 40, KHUSUS vendor).
+ * Real-time (wire:poll 10d) + histori per menit dari server_monitor_logs
+ * (logging cron monitor:sample) dengan grafik harian + ringkasan avg/peak.
+ * TANPA exec(): /proc + fungsi PHP + query DB (degrade gracefully).
  */
 class ServerMonitor extends Component
 {
     public array $cpuHistory = [];
     public array $ramHistory = [];
+    public string $tanggal = '';
+
+    public function mount(): void
+    {
+        $this->tanggal = now()->format('Y-m-d');
+    }
+
+    public function geserTanggal(int $hari): void
+    {
+        try {
+            $ts = strtotime($this->tanggal . ' ' . $hari . ' day');
+            $this->tanggal = $ts ? date('Y-m-d', $ts) : now()->format('Y-m-d');
+        } catch (\Throwable $e) {
+            $this->tanggal = now()->format('Y-m-d');
+        }
+        if ($this->tanggal > now()->format('Y-m-d')) {
+            $this->tanggal = now()->format('Y-m-d'); // tak ada masa depan
+        }
+    }
 
     public function render()
     {
         abort_unless(auth()->user()->canView(40), 403, 'Tidak punya hak akses monitor server.');
 
-        $cpu = $this->cpuStats();
-        $mem = $this->memStats();
+        $cpu = SystemStats::cpu();
+        $mem = SystemStats::mem();
 
         $this->cpuHistory[] = $cpu['pct'];
         $this->ramHistory[] = $mem['pct'];
@@ -33,143 +53,90 @@ class ServerMonitor extends Component
             array_shift($this->ramHistory);
         }
 
+        [$hist, $summary] = $this->historiHarian();
+
         return view('livewire.system.server-monitor', [
             's' => [
                 'cpu' => $cpu,
                 'mem' => $mem,
-                'disk' => $this->diskStats(),
-                'uptime' => $this->uptime(),
+                'disk' => SystemStats::disk(),
+                'uptime' => SystemStats::uptime(),
                 'mysql' => $this->mysqlStats(),
                 'opcache' => $this->opcacheStats(),
                 'queue' => $this->queueStats(),
                 'app' => $this->appInfo(),
             ],
+            'hist' => $hist,
+            'summary' => $summary,
             'ts' => now()->format('d/m/Y H:i:s'),
         ]);
     }
 
-    // ===== CPU =====
-
-    private function cpuStats(): array
+    /**
+     * Data grafik per menit utk tanggal terpilih (downdsample <= 720 titik)
+     * + ringkasan avg/peak. Return [hist, summary].
+     */
+    private function historiHarian(): array
     {
-        $cores = 1;
-        $c = @file_get_contents('/proc/cpuinfo');
-        if ($c !== false) {
-            $n = preg_match_all('/^processor\s*:/m', $c);
-            if ($n > 0) {
-                $cores = $n;
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->tanggal)) {
+            $this->tanggal = now()->format('Y-m-d');
+        }
+        $rows = ServerMonitorLog::query()
+            ->whereDate('sampled_at', $this->tanggal)
+            ->orderBy('sampled_at')
+            ->get(['sampled_at', 'cpu_pct', 'ram_pct', 'sessions']);
+
+        $n = $rows->count();
+        if ($n === 0) {
+            return [[], null];
+        }
+
+        // downsample merata bila > 720 sampel
+        $step = $n > 720 ? (int) ceil($n / 720) : 1;
+        $labels = $cpu = $ram = $ses = [];
+        $sumCpu = $sumRam = $sumSes = 0.0;
+        $maxCpu = $maxRam = $maxSes = 0.0;
+        $cntCpu = $cntRam = $cntSes = 0;
+
+        foreach ($rows as $i => $r) {
+            $c = $r->cpu_pct !== null ? (float) $r->cpu_pct : null;
+            $m = $r->ram_pct !== null ? (float) $r->ram_pct : null;
+            $sc = $r->sessions !== null ? (int) $r->sessions : null;
+
+            // ringkasan dihitung dari SEMUA sampel (bukan yang ter-downsample)
+            if ($c !== null) { $sumCpu += $c; $cntCpu++; $maxCpu = max($maxCpu, $c); }
+            if ($m !== null) { $sumRam += $m; $cntRam++; $maxRam = max($maxRam, $m); }
+            if ($sc !== null) { $sumSes += $sc; $cntSes++; $maxSes = max($maxSes, (float) $sc); }
+
+            if ($i % $step === 0) {
+                $labels[] = $r->sampled_at->format('H:i');
+                $cpu[] = $c;
+                $ram[] = $m;
+                $ses[] = $sc;
             }
         }
 
-        $load = [null, null, null];
-        $la = @file_get_contents('/proc/loadavg');
-        if ($la !== false) {
-            $p = explode(' ', trim($la));
-            $load = [floatval($p[0] ?? 0), floatval($p[1] ?? 0), floatval($p[2] ?? 0)];
-        }
-
-        $pct = null;
-        $s1 = $this->readCpuStat();
-        if ($s1 !== null) {
-            usleep(250000); // sampel 250ms untuk hitung % nyata
-            $s2 = $this->readCpuStat();
-            if ($s2 !== null) {
-                $dTotal = $s2[0] - $s1[0];
-                $dIdle = $s2[1] - $s1[1];
-                if ($dTotal > 0) {
-                    $pct = round(max(0, min(100, (1 - $dIdle / $dTotal) * 100)), 1);
-                }
-            }
-        }
-
-        return [
-            'cores' => $cores,
-            'load1' => $load[0],
-            'load5' => $load[1],
-            'load15' => $load[2],
-            'pct' => $pct,
-            'per_core' => $pct !== null ? round($pct / max(1, $cores), 1) : null,
+        $summary = [
+            'n' => $n,
+            'avg_cpu' => $cntCpu ? round($sumCpu / $cntCpu, 1) : null,
+            'max_cpu' => $cntCpu ? round($maxCpu, 1) : null,
+            'avg_ram' => $cntRam ? round($sumRam / $cntRam, 1) : null,
+            'max_ram' => $cntRam ? round($maxRam, 1) : null,
+            'avg_ses' => $cntSes ? round($sumSes / $cntSes, 1) : null,
+            'max_ses' => (int) $maxSes,
         ];
+
+        return [[
+            'labels' => $labels,
+            'cpu' => $cpu,
+            'ram' => $ram,
+            'ses' => $ses,
+            'jam_pertama' => $rows->first()->sampled_at->format('H:i'),
+            'jam_terakhir' => $rows->last()->sampled_at->format('H:i'),
+        ], $summary];
     }
 
-    /** @return array{0:int,1:int}|null [total, idle] dari baris "cpu" /proc/stat */
-    private function readCpuStat(): ?array
-    {
-        $stat = @file_get_contents('/proc/stat');
-        if ($stat === false) {
-            return null;
-        }
-        if (preg_match('/^cpu\s+(.+)$/m', $stat, $m)) {
-            $v = array_map('intval', preg_split('/\s+/', trim($m[1])));
-            $idle = ($v[3] ?? 0) + ($v[4] ?? 0); // idle + iowait
-            return [array_sum($v), $idle];
-        }
-        return null;
-    }
-
-    // ===== MEMORI =====
-
-    private function memStats(): array
-    {
-        $info = [];
-        $mi = @file_get_contents('/proc/meminfo');
-        if ($mi !== false) {
-            foreach (explode("\n", $mi) as $line) {
-                if (preg_match('/^(MemTotal|MemFree|MemAvailable|SwapTotal|SwapFree):\s+(\d+)/', $line, $m)) {
-                    $info[$m[1]] = (int) $m[2]; // kB
-                }
-            }
-        }
-        $total = $info['MemTotal'] ?? 0;
-        $avail = $info['MemAvailable'] ?? ($info['MemFree'] ?? 0);
-        $used = max(0, $total - $avail);
-        $swapT = $info['SwapTotal'] ?? 0;
-        $swapF = $info['SwapFree'] ?? 0;
-
-        return [
-            'total_kb' => $total,
-            'used_kb' => $used,
-            'avail_kb' => $avail,
-            'pct' => $total > 0 ? round($used / $total * 100, 1) : 0,
-            'swap_total_kb' => $swapT,
-            'swap_used_kb' => max(0, $swapT - $swapF),
-            'swap_pct' => $swapT > 0 ? round(($swapT - $swapF) / $swapT * 100, 1) : 0,
-        ];
-    }
-
-    // ===== DISK =====
-
-    private function diskStats(): array
-    {
-        $path = storage_path('app');
-        $total = @disk_total_space($path) ?: (@disk_total_space('/') ?: 0);
-        $free = @disk_free_space($path) ?: (@disk_free_space('/') ?: 0);
-        $used = max(0, $total - $free);
-        return [
-            'total' => $total,
-            'used' => $used,
-            'free' => $free,
-            'pct' => $total > 0 ? round($used / $total * 100, 1) : 0,
-        ];
-    }
-
-    // ===== UPTIME =====
-
-    private function uptime(): array
-    {
-        $sec = 0;
-        $u = @file_get_contents('/proc/uptime');
-        if ($u !== false) {
-            $sec = (int) explode(' ', trim($u))[0];
-        }
-        $d = intdiv($sec, 86400);
-        $h = intdiv($sec % 86400, 3600);
-        $m = intdiv($sec % 3600, 60);
-        $label = ($d > 0 ? $d . 'd ' : '') . $h . 'j ' . $m . 'm';
-        return ['sec' => $sec, 'label' => $label];
-    }
-
-    // ===== MYSQL =====
+    // ===== MySQL =====
 
     private function mysqlStats(): array
     {
