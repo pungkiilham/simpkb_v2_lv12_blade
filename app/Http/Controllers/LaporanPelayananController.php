@@ -12,6 +12,7 @@ use App\Models\Pendaftaran;
 use App\Models\Pengujian;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -57,73 +58,81 @@ class LaporanPelayananController extends Controller
 
     private function getSummary($bulan, $tahun)
     {
-        // PENDAFTARAN
-        $pendaftaran = Pendaftaran::whereRaw("MONTH(created_at) = ? AND YEAR(created_at) = ?", [$bulan, $tahun])->get();
+        // PERF 25 Des 2026 (Phase 1): cache 5 menit per (bulan,tahun) — summary ini
+        // hydrate full bulan utk hitungan; whereRaw MONTH()/YEAR() = full scan,
+        // diganti whereBetween (range, index-friendly) semantik identik.
+        return Cache::remember("laporan:summary:{$bulan}:{$tahun}", 300, function () use ($bulan, $tahun) {
+            $start = Carbon::create((int) $tahun, max(1, min(12, (int) $bulan)), 1)->startOfDay();
+            $end = $start->copy()->endOfMonth();
 
-        $pendaftaran_total = $pendaftaran->count();
-        $pendaftaran_diterima = $pendaftaran->where('status_pendaftaran', 1)->count();
-        $pendaftaran_ditolak = $pendaftaran->where('status_pendaftaran', '!=', 1)->count();
+            // PENDAFTARAN
+            $pendaftaran = Pendaftaran::whereBetween('created_at', [$start, $end])->get();
 
-        // Hitung per jenis pengujian
-        $baru = 0;
-        $berkala = 0;
-        $mutasi = 0;
-        $numpang_uji = 0;
-        $lain = 0;
+            $pendaftaran_total = $pendaftaran->count();
+            $pendaftaran_diterima = $pendaftaran->where('status_pendaftaran', 1)->count();
+            $pendaftaran_ditolak = $pendaftaran->where('status_pendaftaran', '!=', 1)->count();
 
-        $pengujianBaru = JenisPengujian::where('group', Constant::PENGUJIAN)
-            ->where('name', 'LIKE', '%BARU%')
-            ->pluck('id')
-            ->toArray();
+            // Hitung per jenis pengujian
+            $baru = 0;
+            $berkala = 0;
+            $mutasi = 0;
+            $numpang_uji = 0;
+            $lain = 0;
 
-        $pengujianBerkala = JenisPengujian::where('group', Constant::PENGUJIAN)
-            ->where('name', 'LIKE', '%BERKALA%')
-            ->pluck('id')
-            ->toArray();
+            $pengujianBaru = JenisPengujian::where('group', Constant::PENGUJIAN)
+                ->where('name', 'LIKE', '%BARU%')
+                ->pluck('id')
+                ->toArray();
 
-        $pengujianMutasi = JenisPengujian::where('group', Constant::MUTASI)->pluck('id')->toArray();
-        $pengujianNumpang = JenisPengujian::where('group', Constant::NUMPANG_KELUAR)->pluck('id')->toArray();
+            $pengujianBerkala = JenisPengujian::where('group', Constant::PENGUJIAN)
+                ->where('name', 'LIKE', '%BERKALA%')
+                ->pluck('id')
+                ->toArray();
 
-        foreach ($pendaftaran as $p) {
-            if (in_array($p->jenis_pengujian_id, $pengujianBaru)) {
-                $baru++;
-            } elseif (in_array($p->jenis_pengujian_id, $pengujianBerkala)) {
-                $berkala++;
-            } elseif (in_array($p->jenis_pengujian_id, $pengujianMutasi)) {
-                $mutasi++;
-            } elseif (in_array($p->jenis_pengujian_id, $pengujianNumpang)) {
-                $numpang_uji++;
-            } else {
-                $lain++;
+            $pengujianMutasi = JenisPengujian::where('group', Constant::MUTASI)->pluck('id')->toArray();
+            $pengujianNumpang = JenisPengujian::where('group', Constant::NUMPANG_KELUAR)->pluck('id')->toArray();
+
+            foreach ($pendaftaran as $p) {
+                if (in_array($p->jenis_pengujian_id, $pengujianBaru)) {
+                    $baru++;
+                } elseif (in_array($p->jenis_pengujian_id, $pengujianBerkala)) {
+                    $berkala++;
+                } elseif (in_array($p->jenis_pengujian_id, $pengujianMutasi)) {
+                    $mutasi++;
+                } elseif (in_array($p->jenis_pengujian_id, $pengujianNumpang)) {
+                    $numpang_uji++;
+                } else {
+                    $lain++;
+                }
             }
-        }
 
-        // PENGUJIAN
-        $pengujian = Pengujian::whereRaw("MONTH(created_at) = ? AND YEAR(created_at) = ?", [$bulan, $tahun])->get();
+            // PENGUJIAN
+            $pengujian = Pengujian::whereBetween('created_at', [$start, $end])->get();
 
-        $lulus = $pengujian->where('hasil_pengujian', 1)->count();
-        $tidak_lulus = $pengujian->where('hasil_pengujian', 2)->count();
-        $belum_uji = $pengujian->whereNull('hasil_pengujian')->count() + $pengujian->where('hasil_pengujian', 3)->count();
+            $lulus = $pengujian->where('hasil_pengujian', 1)->count();
+            $tidak_lulus = $pengujian->where('hasil_pengujian', 2)->count();
+            $belum_uji = $pengujian->whereNull('hasil_pengujian')->count() + $pengujian->where('hasil_pengujian', 3)->count();
 
-        return [
-            'pendaftaran' => [
-                'total' => $pendaftaran_total,
-                'diterima' => $pendaftaran_diterima,
-                'ditolak' => $pendaftaran_ditolak,
-            ],
-            'jenis_pengujian' => [
-                'baru' => $baru,
-                'berkala' => $berkala,
-                'mutasi' => $mutasi,
-                'numpang_uji' => $numpang_uji,
-                'lain' => $lain,
-            ],
-            'hasil_uji' => [
-                'lulus' => $lulus,
-                'tidak_lulus' => $tidak_lulus,
-                'belum_uji' => $belum_uji,
-            ],
-        ];
+            return [
+                'pendaftaran' => [
+                    'total' => $pendaftaran_total,
+                    'diterima' => $pendaftaran_diterima,
+                    'ditolak' => $pendaftaran_ditolak,
+                ],
+                'jenis_pengujian' => [
+                    'baru' => $baru,
+                    'berkala' => $berkala,
+                    'mutasi' => $mutasi,
+                    'numpang_uji' => $numpang_uji,
+                    'lain' => $lain,
+                ],
+                'hasil_uji' => [
+                    'lulus' => $lulus,
+                    'tidak_lulus' => $tidak_lulus,
+                    'belum_uji' => $belum_uji,
+                ],
+            ];
+        });
     }
 
     private function getDetails(Request $request, $bulan, $tahun, $search, $perPage)
@@ -135,7 +144,9 @@ class LaporanPelayananController extends Controller
             'pendaftaran.kendaraan.spesifikasiKendaraan'
         ])
             ->whereHas('pendaftaran', function ($q) use ($bulan, $tahun) {
-                $q->whereRaw("MONTH(created_at) = ? AND YEAR(created_at) = ?", [$bulan, $tahun]);
+                // PERF 25 Des: range instead of function-on-column (index-friendly)
+                $start = Carbon::create((int) $tahun, max(1, min(12, (int) $bulan)), 1)->startOfDay();
+                $q->whereBetween('created_at', [$start, $start->copy()->endOfMonth()]);
             })
             ->orderBy('created_at', 'desc');
 
@@ -231,7 +242,9 @@ class LaporanPelayananController extends Controller
             'pendaftaran.kendaraan.spesifikasiKendaraan'
         ])
             ->whereHas('pendaftaran', function ($q) use ($bulan, $tahun) {
-                $q->whereRaw("MONTH(created_at) = ? AND YEAR(created_at) = ?", [$bulan, $tahun]);
+                // PERF 25 Des: range instead of function-on-column (index-friendly)
+                $start = Carbon::create((int) $tahun, max(1, min(12, (int) $bulan)), 1)->startOfDay();
+                $q->whereBetween('created_at', [$start, $start->copy()->endOfMonth()]);
             })
             ->orderBy('created_at', 'desc');
 

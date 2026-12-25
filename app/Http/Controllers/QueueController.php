@@ -6,6 +6,7 @@ use App\Models\Pendaftaran;
 use App\Models\Queue;
 use App\Models\Pengujian;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 
 class QueueController extends Controller
@@ -24,33 +25,37 @@ class QueueController extends Controller
      */
     public function getCurrentQueue()
     {
-        $today = Carbon::today()->toDateString();
+        // PERF 25 Des 2026 (Phase 1): micro-cache 2 dtk — layar TV polling terus-menerus;
+        // popup "dipanggil" max telat 2 dtk (accept). Panggil nomor = tulis DB langsung.
+        return response()->json(Cache::remember('queue:current', 2, function () {
+            $today = Carbon::today()->toDateString();
 
-        $stat = function (string $type) use ($today) {
-            $called = Queue::where('type', $type)
-                ->whereDate('created_at', $today)
-                ->whereNotNull('called_at')
-                ->orderByDesc('called_at')
-                ->first();
+            $stat = function (string $type) use ($today) {
+                $called = Queue::where('type', $type)
+                    ->whereDate('created_at', $today)
+                    ->whereNotNull('called_at')
+                    ->orderByDesc('called_at')
+                    ->first();
 
-            $waiting = Queue::where('type', $type)
-                ->whereDate('created_at', $today)
-                ->where('is_active', 1)
-                ->whereNull('called_at')
-                ->count();
+                $waiting = Queue::where('type', $type)
+                    ->whereDate('created_at', $today)
+                    ->where('is_active', 1)
+                    ->whereNull('called_at')
+                    ->count();
+
+                return [
+                    'number'   => $called?->queue_number,
+                    'calledAt' => $called?->called_at?->format('H:i:s'),
+                    'waiting'  => $waiting,
+                ];
+            };
 
             return [
-                'number'   => $called?->queue_number,
-                'calledAt' => $called?->called_at?->format('H:i:s'),
-                'waiting'  => $waiting,
+                'queueA'   => $stat('A'),
+                'queueB'   => $stat('B'),
+                'serverTime' => now()->format('H:i:s'),
             ];
-        };
-
-        return response()->json([
-            'queueA'   => $stat('A'),
-            'queueB'   => $stat('B'),
-            'serverTime' => now()->format('H:i:s'),
-        ]);
+        }));
     }
 
     /**
@@ -122,53 +127,59 @@ class QueueController extends Controller
      */
     public function antrianToday()
     {
-        $today = Carbon::today()->toDateString();
+        // PERF 25 Des 2026 (Phase 1): micro-cache 3 dtk — tab Status di-/dashboardantrian
+        // di-refresh AJAX; progres pengujian terlihat max telat 3 dtk (accept).
+        return response()->json(Cache::remember('queue:today', 3, function () {
+            $today = Carbon::today()->toDateString();
 
-        $rows = Pengujian::with([
-                'kendaraan.jenisKendaraan',
-                'pendaftaran',
-            ])
-            ->whereHas('pendaftaran', function ($q) use ($today) {
-                $q->where('tanggal_uji', $today);
-            })
-            ->orderBy('updated_at', 'desc')
-            ->get()
-            ->map(function ($p, $i) {
-                $k = $p->kendaraan;
-                $jk = $k?->jenisKendaraan?->name ?? ($p->pendaftaran?->jenisKendaraan?->name ?? '-');
+            $rows = Pengujian::with([
+                    'kendaraan.jenisKendaraan',
+                    'pendaftaran',
+                ])
+                ->whereHas('pendaftaran', function ($q) use ($today) {
+                    $q->where('tanggal_uji', $today);
+                })
+                ->orderBy('updated_at', 'desc')
+                ->get()
+                ->map(function ($p, $i) {
+                    $k = $p->kendaraan;
+                    $jk = $k?->jenisKendaraan?->name ?? ($p->pendaftaran?->jenisKendaraan?->name ?? '-');
 
-                // Determine status
-                $hasilPengujian  = $p->hasil_pengujian;
-                $picVerifikator  = $p->pic_verifikator;
-                $hasPic = !is_null($p->pic_pra_uji)
-                    || !is_null($p->pic_uji_emisi)
-                    || !is_null($p->pic_uji_pit_lift)
-                    || !is_null($p->pic_uji_lampu)
-                    || !is_null($p->pic_uji_rem)
-                    || !is_null($p->pic_uji_kuncup)
-                    || !is_null($p->pic_uji_speedo);
+                    // Determine status
+                    $hasilPengujian  = $p->hasil_pengujian;
+                    $picVerifikator  = $p->pic_verifikator;
+                    $hasPic = !is_null($p->pic_pra_uji)
+                        || !is_null($p->pic_uji_emisi)
+                        || !is_null($p->pic_uji_pit_lift)
+                        || !is_null($p->pic_uji_lampu)
+                        || !is_null($p->pic_uji_rem)
+                        || !is_null($p->pic_uji_kuncup)
+                        || !is_null($p->pic_uji_speedo);
 
-                if (!is_null($hasilPengujian) && !is_null($picVerifikator)) {
-                    $status = 'Cetak Kartu';
-                } elseif (is_null($hasilPengujian) && $hasPic) {
-                    $status = 'Dalam Proses';
-                } elseif (!is_null($hasilPengujian) && is_null($picVerifikator)) {
-                    // Sudah ada hasil tapi belum diverifikasi → masih dalam proses
-                    $status = 'Dalam Proses';
-                } else {
-                    $status = 'Tunggu';
-                }
+                    if (!is_null($hasilPengujian) && !is_null($picVerifikator)) {
+                        $status = 'Cetak Kartu';
+                    } elseif (is_null($hasilPengujian) && $hasPic) {
+                        $status = 'Dalam Proses';
+                    } elseif (!is_null($hasilPengujian) && is_null($picVerifikator)) {
+                        // Sudah ada hasil tapi belum diverifikasi → masih dalam proses
+                        $status = 'Dalam Proses';
+                    } else {
+                        $status = 'Tunggu';
+                    }
 
-                return [
-                    'no'              => $i + 1,
-                    'status'          => $status,
-                    'nama_pemilik'    => $k?->nama_pemilik ?? '-',
-                    'nomor_kendaraan' => $k?->nomor_kendaraan ?? '-',
-                    'nomor_uji'       => $k?->nomor_uji ?? '-',
-                    'jenis_kendaraan' => $jk,
-                ];
-            });
+                    return [
+                        'no'              => $i + 1,
+                        'status'          => $status,
+                        'nama_pemilik'    => $k?->nama_pemilik ?? '-',
+                        'nomor_kendaraan' => $k?->nomor_kendaraan ?? '-',
+                        'nomor_uji'       => $k?->nomor_uji ?? '-',
+                        'jenis_kendaraan' => $jk,
+                    ];
+                })
+                ->values()
+                ->toArray();
 
-        return response()->json($rows);
+            return $rows;
+        }));
     }
 }
