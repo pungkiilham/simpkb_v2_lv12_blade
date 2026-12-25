@@ -42,7 +42,7 @@ class DashboardController extends Controller
             'pic_pra_uji', 'pic_uji_emisi', 'pic_uji_pit_lift', 'pic_uji_lampu',
             'pic_uji_rem', 'pic_uji_kuncup', 'pic_uji_speedo',
         ];
-        $counters = Cache::remember('dash:counters:' . $todayStr, 60, function () use ($today, $yesterday, $monthStart, $yearStart, $ujiOn, $picCols) {
+        $counters = Cache::remember('dash:counters2:' . $todayStr, 60, function () use ($today, $yesterday, $monthStart, $yearStart, $ujiOn, $picCols) {
             $ujiHariIni        = $ujiOn($today)->count();
             $ujiKemarin        = $ujiOn($yesterday)->count();
             $lulusHariIni      = $ujiOn($today)->where('hasil_pengujian', 2)->count();
@@ -75,8 +75,16 @@ class DashboardController extends Controller
             $distribusi['menunggu'] = max(0, $ujiHariIni - $distribusi['lulus']
                 - $distribusi['tidakLulus'] - $distribusi['dalamProses']);
 
+            // Asal kendaraan — klasifikasi sama dgn filter "Asal" master (25 Des 2026):
+            // Kota Batu = kabupaten 'Kota Batu'; Luar Kota = sisanya (termasuk NULL).
+            $kendaraanAktif = Kendaraan::where('active', 1);
+
             return [
-                'totalKendaraan'    => Kendaraan::where('active', 1)->count(),
+                'totalKendaraan'    => (clone $kendaraanAktif)->count(),
+                'kendaraanKotaBatu' => (clone $kendaraanAktif)->where('kabupaten', 'Kota Batu')->count(),
+                'kendaraanLuarKota' => (clone $kendaraanAktif)->where(function ($q) {
+                    $q->where('kabupaten', '!=', 'Kota Batu')->orWhereNull('kabupaten');
+                })->count(),
                 'ujiHariIni'        => $ujiHariIni,
                 'ujiKemarin'        => $ujiKemarin,
                 'lulusHariIni'      => $lulusHariIni,
