@@ -114,20 +114,16 @@
                         </div>
 
                         {{-- Pencarian terpadu: nama pemilik / no uji / nopol dalam 1 field (25 Des 2026) --}}
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 w-56 md:w-64 focus-within:ring-2 focus-within:ring-blue-500/20">
+                            <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
                             <label for="search" class="sr-only">Cari kendaraan</label>
-                            <div class="relative">
-                                <svg class="w-4 h-4 text-gray-400 pointer-events-none"
-                                    style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"
-                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                                <input type="text" name="search" id="search"
-                                    value="{{ $searchTerm ?? '' }}"
-                                    placeholder="Cari nama, no uji, atau nopol..."
-                                    class="text-sm border border-gray-200 rounded-lg py-2 pl-9 pr-3 w-56 md:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
-                            </div>
+                            <input type="text" name="search" id="search"
+                                value="{{ $searchTerm ?? '' }}"
+                                placeholder="Cari nama, no uji, atau nopol..."
+                                class="w-full text-sm bg-transparent border-0 p-0 focus:outline-none focus:ring-0" />
                         </div>
 
                         {{-- Filter Jenis Kendaraan (hidden) --}}
@@ -146,6 +142,10 @@
                             <a href="{{ route('kendaraan.index') }}"
                                 class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
                                 title="Hapus semua filter & pencarian">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
                                 Reset
                             </a>
                         </div>

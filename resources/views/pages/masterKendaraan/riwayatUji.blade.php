@@ -43,29 +43,37 @@
         </div>
     </div>
 
-    {{-- Foto kendaraan (dari pengujian terakhir yang punya foto) --}}
-    @if (count($fotoUrls))
+    {{-- Kartu gabungan: Foto pengujian terakhir (kiri, grid 2x2) + Summary riwayat (kanan) --}}
+    @php $adaFoto = count($fotoUrls) > 0; @endphp
+    @if ($adaFoto || (int) ($ringkasan->total ?? 0) > 0)
         <div class="bg-white rounded-xl shadow-lg p-3 md:p-4 mb-4">
-            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Foto Kendaraan</p>
-            <div class="flex flex-wrap gap-3">
-                @foreach ($fotoUrls as $f)
-                    <figure class="text-center">
-                        <img src="{{ $f['url'] }}" alt="Foto {{ $f['label'] }}" loading="lazy"
-                            class="w-24 h-24 md:w-28 md:h-28 object-cover rounded-lg border border-gray-200">
-                        <figcaption class="text-[11px] text-gray-500 mt-1">{{ $f['label'] }}</figcaption>
-                    </figure>
-                @endforeach
+            <div class="grid md:grid-cols-2 gap-4 items-center">
+                @if ($adaFoto)
+                    <div>
+                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Foto Pengujian Terakhir</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            @foreach ($fotoUrls as $f)
+                                <figure>
+                                    <img src="{{ $f['url'] }}" alt="Foto {{ $f['label'] }}" loading="lazy"
+                                        class="w-full h-24 md:h-28 object-cover rounded-lg border border-gray-200">
+                                    <figcaption class="text-[11px] text-gray-500 mt-0.5 text-center">{{ $f['label'] }}</figcaption>
+                                </figure>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+                @if ((int) ($ringkasan->total ?? 0) > 0)
+                    <div class="{{ $adaFoto ? '' : 'md:col-span-2' }}">
+                        <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Summary Riwayat</p>
+                        <div class="grid grid-cols-2 {{ $adaFoto ? '' : 'md:grid-cols-4' }} gap-2 text-center">
+                            <div class="rounded-lg bg-gray-50 border border-gray-200 py-2"><p class="text-xs text-gray-500">Total Pengujian</p><p class="text-lg font-bold text-gray-800">{{ (int) $ringkasan->total }}</p></div>
+                            <div class="rounded-lg bg-gray-50 border border-gray-200 py-2"><p class="text-xs text-gray-500">Lulus</p><p class="text-lg font-bold text-green-600">{{ (int) $ringkasan->lulus }}</p></div>
+                            <div class="rounded-lg bg-gray-50 border border-gray-200 py-2"><p class="text-xs text-gray-500">Tidak Lulus</p><p class="text-lg font-bold text-red-600">{{ (int) $ringkasan->tidak_lulus }}</p></div>
+                            <div class="rounded-lg bg-gray-50 border border-gray-200 py-2"><p class="text-xs text-gray-500">Proses/Belum</p><p class="text-lg font-bold text-amber-600">{{ (int) $ringkasan->proses }}</p></div>
+                        </div>
+                    </div>
+                @endif
             </div>
-        </div>
-    @endif
-
-    {{-- Ringkasan --}}
-    @if ((int) ($ringkasan->total ?? 0) > 0)
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 text-center">
-            <div class="bg-white rounded-xl border border-gray-200 shadow-sm py-3"><p class="text-xs text-gray-500">Total Pengujian</p><p class="text-xl font-bold text-gray-800">{{ (int) $ringkasan->total }}</p></div>
-            <div class="bg-white rounded-xl border border-gray-200 shadow-sm py-3"><p class="text-xs text-gray-500">Lulus</p><p class="text-xl font-bold text-green-600">{{ (int) $ringkasan->lulus }}</p></div>
-            <div class="bg-white rounded-xl border border-gray-200 shadow-sm py-3"><p class="text-xs text-gray-500">Tidak Lulus</p><p class="text-xl font-bold text-red-600">{{ (int) $ringkasan->tidak_lulus }}</p></div>
-            <div class="bg-white rounded-xl border border-gray-200 shadow-sm py-3"><p class="text-xs text-gray-500">Proses/Belum</p><p class="text-xl font-bold text-amber-600">{{ (int) $ringkasan->proses }}</p></div>
         </div>
     @endif
 
