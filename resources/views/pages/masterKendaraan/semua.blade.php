@@ -41,7 +41,7 @@
                     </a>
                     @endmenuPrivilege
                     @menuPrivilege(8, 'export')
-                        <a href="{{ route('kendaraan.exportAllCsv') }}"
+                        <a href="{{ route('kendaraan.exportAllCsv') }}{{ request()->query() ? '?' . http_build_query(request()->query()) : '' }}"
                             class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all shadow-sm">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

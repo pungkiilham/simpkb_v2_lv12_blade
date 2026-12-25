@@ -104,13 +104,12 @@ class KendaraanController extends Controller
         }
         $statusFilter = $request->input('status_filter');
         $searchTerm = $request->input('search'); // Ambil nilai pencarian
-        // Tanggal acuan "Habis Uji" (25 Des 2026): kalau diisi, habis-uji dihitung
-        // per akhir tanggal tsb (per 1 Des 2025 = mati_uji <= 2025-12-01); kosong = hari ini.
+        // Tanggal acuan "Habis Uji" (25 Des 2026) — logika filter ditangani
+        // applyListFilters(); di sini hanya untuk re-tampil di view.
         $tanggalHabisUji = $request->input('tanggal_habis_uji');
-        $tglRef = null;
         if ($tanggalHabisUji) {
             try {
-                $tglRef = Carbon::parse($tanggalHabisUji);
+                Carbon::parse($tanggalHabisUji);
             } catch (\Throwable $e) {
                 $tanggalHabisUji = null;
             }
@@ -138,42 +137,9 @@ class KendaraanController extends Controller
             );
 
         // Terapkan filter 'Asal' (kabupaten)
-        if ($asalFilter && $asalFilter !== 'all') {
-            if ($asalFilter === 'Luar Kota') {
-                $query->where(function ($q) {
-                    $q->where('kendaraans.kabupaten', '!=', 'Kota Batu')
-                        ->orWhereNull('kendaraans.kabupaten');
-                });
-            } else {
-                $query->where('kendaraans.kabupaten', $asalFilter);
-            }
-        }
-
-        // Terapkan filter 'Status'
-        if ($statusFilter && $statusFilter !== 'all') {
-            if ($statusFilter === 'Habis Uji') {
-                if ($tglRef) {
-                    $query->whereDate('kendaraans.tanggal_mati_uji', '<=', $tglRef);
-                } else {
-                    $query->where('kendaraans.tanggal_mati_uji', '<', Carbon::now());
-                }
-            } else if ($statusFilter === 'Aktif') {
-                $query->where('kendaraans.tanggal_mati_uji', '>=', Carbon::now());
-            } else if ($statusFilter === 'Non-aktif') {
-                $query->where('kendaraans.status', 'Non-aktif');
-            }
-        }
-
-        // Terapkan filter pencarian
-        if ($searchTerm) {
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where('kendaraans.nomor_uji', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('kendaraans.nomor_kendaraan', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('kendaraans.nama_pemilik', 'like', '%' . $searchTerm . '%');
-                //   ->orWhere('kendaraans.merk', 'like', '%' . $searchTerm . '%')
-                //   ->orWhere('kendaraans.tipe', 'like', '%' . $searchTerm . '%');
-            });
-        }
+        // Filter terpadu (Asal / Status+tanggal / pencarian) — helper yang sama
+        // dipakai export CSV agar hasil unduhan = hasil filter di layar (25 Des 2026)
+        $this->applyListFilters($query, $request);
 
         // Terapkan filter tambahan per kolom
         if ($filterNama) {
@@ -194,38 +160,8 @@ class KendaraanController extends Controller
         // This avoids running COUNT(*) on the large joined query which can be slow.
         $countQuery = DB::table('kendaraans');
 
-        if ($asalFilter && $asalFilter !== 'all') {
-            if ($asalFilter === 'Luar Kota') {
-                $countQuery->where(function ($q) {
-                    $q->where('kabupaten', '!=', 'Kota Batu')
-                        ->orWhereNull('kabupaten');
-                });
-            } else {
-                $countQuery->where('kabupaten', $asalFilter);
-            }
-        }
-
-        if ($statusFilter && $statusFilter !== 'all') {
-            if ($statusFilter === 'Habis Uji') {
-                if ($tglRef) {
-                    $countQuery->whereDate('tanggal_mati_uji', '<=', $tglRef);
-                } else {
-                    $countQuery->where('tanggal_mati_uji', '<', Carbon::now());
-                }
-            } else if ($statusFilter === 'Aktif') {
-                $countQuery->where('tanggal_mati_uji', '>=', Carbon::now());
-            } else if ($statusFilter === 'Non-aktif') {
-                $countQuery->where('status', 'Non-aktif');
-            }
-        }
-
-        if ($searchTerm) {
-            $countQuery->where(function ($q) use ($searchTerm) {
-                $q->where('nomor_uji', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('nomor_kendaraan', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('nama_pemilik', 'like', '%' . $searchTerm . '%');
-            });
-        }
+        // Filter terpadu yang sama dengan query utama (helper bersama, 25 Des 2026)
+        $this->applyListFilters($countQuery, $request, '');
 
         if ($filterNama) {
             $countQuery->where('nama_pemilik', 'like', '%' . $filterNama . '%');
@@ -1126,9 +1062,43 @@ class KendaraanController extends Controller
      *
      * @return \Symfony\Component\HttpFoundation\StreamedResponse
      */
-    public function exportAllKendaraanData()
+    public function exportAllKendaraanData(Request $request)
     {
         $this->authorizeExport();
+
+        // Keterangan filter yang dipakai + waktu penarikan (25 Des 2026) —
+        // dicetak sebagai baris meta di atas header CSV.
+        $ketParts = [];
+        $asalIn = $request->input('asal_filter');
+        if ($asalIn === 'Batu') {
+            $asalIn = 'Kota Batu';
+        }
+        if ($asalIn && $asalIn !== 'all') {
+            $ketParts[] = 'Asal: ' . $asalIn;
+        }
+        $statusIn = $request->input('status_filter');
+        if ($statusIn && $statusIn !== 'all') {
+            if ($statusIn === 'Habis Uji') {
+                $tglIn = $request->input('tanggal_habis_uji');
+                if ($tglIn) {
+                    try {
+                        $ketParts[] = 'Status: Habis Uji per ' . Carbon::parse($tglIn)->translatedFormat('d F Y');
+                    } catch (\Throwable $e) {
+                        $ketParts[] = 'Status: Habis Uji per ' . $tglIn;
+                    }
+                } else {
+                    $ketParts[] = 'Status: Habis Uji (per hari ini)';
+                }
+            } else {
+                $ketParts[] = 'Status: ' . $statusIn;
+            }
+        }
+        $searchIn = $request->input('search');
+        if ($searchIn) {
+            $ketParts[] = 'Pencarian: "' . $searchIn . '"';
+        }
+        $keteranganFilter = $ketParts ? implode(' | ', $ketParts) : 'Tanpa filter (seluruh data kendaraan)';
+        $ditarik = now()->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB';
 
         $fileName = 'data_kendaraan_' . now()->format('Ymd_His') . '.csv';
 
@@ -1332,18 +1302,28 @@ class KendaraanController extends Controller
             'uraian_sumbu_kendaraans.daya_sumbu_6'
         ];
 
-        $callback = function () use ($csvHeaders, $selectColumns) {
+        $callback = function () use ($csvHeaders, $selectColumns, $request, $keteranganFilter, $ditarik) {
             $file = fopen('php://output', 'w');
+
+            // Baris meta: filter yang dipakai + kapan data ditarik (25 Des 2026)
+            fputcsv($file, ['Keterangan filter: ' . $keteranganFilter]);
+            fputcsv($file, ['Ditarik: ' . $ditarik]);
+            fputcsv($file, []);
             fputcsv($file, $csvHeaders);
 
             try {
                 // Gunakan method 'chunk' untuk memproses data dalam batch.
                 // Ini mencegah memori habis saat memproses data dalam jumlah besar.
-                DB::table('kendaraans')
+                $exportQuery = DB::table('kendaraans')
                     ->leftJoin('sertifikasi_kendaraans', 'kendaraans.id', '=', 'sertifikasi_kendaraans.kendaraan_id')
                     ->leftJoin('spesifikasi_kendaraans', 'kendaraans.id', '=', 'spesifikasi_kendaraans.kendaraan_id')
                     ->leftJoin('uraian_sumbu_kendaraans', 'kendaraans.id', '=', 'uraian_sumbu_kendaraans.kendaraan_id')
-                    ->select($selectColumns)
+                    ->select($selectColumns);
+
+                // Export mengikuti filter yang aktif di layar (helper bersama)
+                $this->applyListFilters($exportQuery, $request);
+
+                $exportQuery
                     ->orderBy('kendaraans.id') // Urutkan data untuk memastikan konsistensi
                     ->chunk(2000, function ($kendaraanData) use ($file, $selectColumns) {
                         foreach ($kendaraanData as $data) {
@@ -1849,6 +1829,66 @@ class KendaraanController extends Controller
         }
 
         return $fallbackId;
+    }
+
+    /**
+     * Terapkan filter terpadu daftar "Semua Kendaraan" (asal, status + tanggal
+     * acuan "Habis Uji", pencarian) ke query tabel kendaraans. Dipakai bersama
+     * oleh showCombinedKendaraanData (list & count) dan export CSV kendaraan
+     * (25 Des 2026) agar data unduhan = filter di layar.
+     * $prefix: 'kendaraans.' untuk query bergabung (join), '' untuk single-table.
+     */
+    private function applyListFilters($query, Request $request, string $prefix = 'kendaraans.')
+    {
+        $asal = $request->input('asal_filter');
+        if ($asal === 'Batu') {
+            $asal = 'Kota Batu'; // opsi lama → ternormalisasi
+        }
+        $status = $request->input('status_filter');
+        $search = $request->input('search');
+
+        $tglRef = null;
+        $tglHabis = $request->input('tanggal_habis_uji');
+        if ($tglHabis) {
+            try {
+                $tglRef = Carbon::parse($tglHabis);
+            } catch (\Throwable $e) {
+                $tglRef = null;
+            }
+        }
+
+        if ($asal && $asal !== 'all') {
+            if ($asal === 'Luar Kota') {
+                $query->where(function ($q) use ($prefix) {
+                    $q->where($prefix . 'kabupaten', '!=', 'Kota Batu')
+                        ->orWhereNull($prefix . 'kabupaten');
+                });
+            } else {
+                $query->where($prefix . 'kabupaten', $asal);
+            }
+        }
+
+        if ($status && $status !== 'all') {
+            if ($status === 'Habis Uji') {
+                if ($tglRef) {
+                    $query->whereDate($prefix . 'tanggal_mati_uji', '<=', $tglRef);
+                } else {
+                    $query->where($prefix . 'tanggal_mati_uji', '<', Carbon::now());
+                }
+            } else if ($status === 'Aktif') {
+                $query->where($prefix . 'tanggal_mati_uji', '>=', Carbon::now());
+            } else if ($status === 'Non-aktif') {
+                $query->where($prefix . 'status', 'Non-aktif');
+            }
+        }
+
+        if ($search) {
+            $query->where(function ($q) use ($search, $prefix) {
+                $q->where($prefix . 'nomor_uji', 'like', '%' . $search . '%')
+                    ->orWhere($prefix . 'nomor_kendaraan', 'like', '%' . $search . '%')
+                    ->orWhere($prefix . 'nama_pemilik', 'like', '%' . $search . '%');
+            });
+        }
     }
 
     /**
