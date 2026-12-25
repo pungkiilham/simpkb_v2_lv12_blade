@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\ActivityText;
 use Illuminate\Http\Request;
 
 class LogAktivitasController extends Controller
@@ -34,6 +35,11 @@ class LogAktivitasController extends Controller
         }
 
         $logs = $query->paginate(25)->withQueryString();
+
+        // Log lama (bahasa mesin: id UUID + nama kolom) ditampilkan sebagai
+        // teks mudah dibaca — transformasi in-memory, DB tidak diubah.
+        ActivityText::humanizeCollection($logs);
+
         $users = User::where('active', 1)->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'username']);
 
         return view('pages.laporan.logaktivitas', compact('logs', 'users'));
