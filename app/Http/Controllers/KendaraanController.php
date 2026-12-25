@@ -210,6 +210,19 @@ class KendaraanController extends Controller
 
         $items = $query->offset($offset)->limit($perPage)->get();
 
+        // Jumlah pengujian per kendaraan di halaman ini — untuk tombol "Riwayat Uji" (25 Des 2026)
+        $idsPage = collect($items)->pluck('kendaraan_id')->filter()->unique()->values();
+        $riwayatCounts = [];
+        if ($idsPage->isNotEmpty()) {
+            foreach (DB::table('pengujians')->selectRaw('kendaraan_id, COUNT(*) as c')
+                ->whereIn('kendaraan_id', $idsPage)->groupBy('kendaraan_id')->get() as $r) {
+                $riwayatCounts[$r->kendaraan_id] = (int) $r->c;
+            }
+        }
+        foreach ($items as $it) {
+            $it->riwayat_count = $riwayatCounts[$it->kendaraan_id] ?? 0;
+        }
+
         // Create a LengthAwarePaginator so view can use ->total() and numbered links
         $dataKendaraan = new LengthAwarePaginator(
             $items,
@@ -1797,5 +1810,42 @@ class KendaraanController extends Controller
         }
 
         return $fallbackId;
+    }
+
+    /**
+     * Riwayat Uji per kendaraan — pindah dari halaman "Riwayat Layanan" lama
+     * (menu 24 dihapus 25 Des 2026). Hanya menampilkan record PENGUJIAN + hasilnya.
+     */
+    public function riwayatUji($kendaraanId)
+    {
+        $kendaraan = DB::table('kendaraans')->where('id', $kendaraanId)->first();
+        abort_if(!$kendaraan, 404, 'Kendaraan tidak ditemukan.');
+
+        $pengujians = DB::table('pengujians')
+            ->leftJoin('pendaftarans', 'pengujians.pendaftaran_id', '=', 'pendaftarans.id')
+            ->leftJoin('jenis_pengujians', 'pendaftarans.jenis_pengujian_id', '=', 'jenis_pengujians.id')
+            ->leftJoin('users as verifikator', 'pengujians.pic_verifikator', '=', 'verifikator.id')
+            ->where('pengujians.kendaraan_id', $kendaraanId)
+            ->orderByDesc('pengujians.created_at')
+            ->select(
+                'pengujians.id',
+                'pengujians.hasil_pengujian',
+                'pengujians.created_at',
+                'pendaftarans.tanggal_uji',
+                'jenis_pengujians.name as jenis_layanan',
+                'verifikator.nama_lengkap as nama_verifikator'
+            )
+            ->paginate(25);
+
+        $agg = DB::table('pengujians')
+            ->selectRaw('COUNT(*) as total, SUM(hasil_pengujian = 2) as lulus, SUM(hasil_pengujian = 1) as tidak_lulus, SUM(hasil_pengujian IS NULL OR hasil_pengujian = 3) as proses')
+            ->where('kendaraan_id', $kendaraanId)
+            ->first();
+
+        return view('pages.masterKendaraan.riwayatUji', [
+            'kendaraan' => $kendaraan,
+            'pengujians' => $pengujians,
+            'ringkasan' => $agg,
+        ]);
     }
 }

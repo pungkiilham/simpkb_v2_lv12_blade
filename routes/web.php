@@ -10,7 +10,6 @@ use App\Http\Controllers\CetakUlangController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\RiwayatController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\LaporanPelayananController;
 use App\Http\Controllers\VendorSettingController;
@@ -54,6 +53,8 @@ Route::group(['middleware' => ['auth', 'jamkerja']], function () {
     Route::get('/kendaraan/export/all-csv', [KendaraanController::class, 'exportAllKendaraanData'])->name('kendaraan.exportAllCsv');
     Route::get('/kendaraan/{kendaraanId}/export-pdf', [KendaraanController::class, 'exportSpecificKendaraanToPdf'])->name('kendaraan.exportPdf');
     Route::get('/kendaraan/{kendaraanId}/export-excel', [KendaraanController::class, 'exportKartuIndukExcel'])->name('kendaraan.exportExcel');
+    // Riwayat Uji per kendaraan — pindah dari halaman "Riwayat Layanan" lama (25 Des 2026)
+    Route::get('/kendaraan/{kendaraanId}/riwayat-uji', [KendaraanController::class, 'riwayatUji'])->name('kendaraan.riwayatUji');
 
     Route::get('/pendaftaran', [PendaftaranController::class, 'index'])->name('pendaftaran.index');
     Route::get('/newpendaftaran', [PendaftaranController::class, 'create'])->name('pendaftaran.create');
@@ -282,11 +283,8 @@ Route::put('/wa/update-phone/{id}', [WhatsAppSettingController::class, 'updateRe
 
 
 //laporan
-Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat');
-Route::get('/riwayat/export', [RiwayatController::class, 'export'])->name('riwayat.export');
-Route::get('/lihatriwayat', function () {
-    return view('pages.laporan.lihatriwayat');
-})->name('lihatriwayat');
+// (Riwayat Layanan /riwayat + /riwayat/export + /lihatriwayat DIHAPUS 25 Des 2026 —
+//  riwayat uji per kendaraan pindah ke Master Data: /kendaraan/{id}/riwayat-uji)
 Route::get('/laporanpelayanan', [LaporanPelayananController::class, 'index'])->name('laporanpelayanan');
 Route::get('/laporanpelayanan/export', [LaporanPelayananController::class, 'export'])->name('laporanpelayanan.export');
 Route::get('/laporanikm', [SurveyController::class, 'laporanIkm'])->name('laporanikm');
