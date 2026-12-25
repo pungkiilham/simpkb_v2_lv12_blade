@@ -6,6 +6,7 @@ use App\Models\UraianSumbuKendaraan;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use App\Models\Kendaraan;
@@ -209,8 +210,21 @@ class KendaraanController extends Controller
             ]
         );
 
+        // Ringkasan asal SELURUH kendaraan (di luar filter) — tampil di bawah judul
+        // "Master Data Kendaraan" (25 Des 2026). Cache 60 dtk (pola Phase 1).
+        $asalSummary = Cache::remember('master:asal-summary', 60, function () {
+            return [
+                'total' => Kendaraan::count(),
+                'kotaBatu' => Kendaraan::where('kabupaten', 'Kota Batu')->count(),
+                'luarKota' => Kendaraan::where(function ($q) {
+                    $q->where('kabupaten', '!=', 'Kota Batu')->orWhereNull('kabupaten');
+                })->count(),
+            ];
+        });
+
         return view('pages.masterKendaraan.semua', [
             'kendaraanData' => $dataKendaraan,
+            'asalSummary' => $asalSummary,
             'asalFilter' => $asalFilter,
             'statusFilter' => $statusFilter,
             'tanggalHabisUji' => $tanggalHabisUji,

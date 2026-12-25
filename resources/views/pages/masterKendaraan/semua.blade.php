@@ -26,7 +26,10 @@
                                     @else
                                         {{ $kendaraanData->count() }} Kendaraan
                                     @endif
-                                </span></p>
+                                </span>
+                                {{-- Ringkasan asal seluruh data (di luar filter) — 25 Des 2026 --}}
+                                <span class="text-gray-400">(Kota Batu: {{ number_format($asalSummary['kotaBatu']) }},
+                                    Luar Kota: {{ number_format($asalSummary['luarKota']) }})</span></p>
                         </div>
                     </div>
                 </div>
