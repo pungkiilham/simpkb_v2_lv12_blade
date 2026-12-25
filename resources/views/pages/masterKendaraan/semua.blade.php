@@ -100,7 +100,7 @@
                         {{-- Filter Status --}}
                         <div class="flex items-center gap-2">
                             <label for="status_filter" class="text-sm text-gray-600">Status:</label>
-                            <select name="status_filter" id="status_filter" onchange="this.form.submit()"
+                            <select name="status_filter" id="status_filter" onchange="toggleTanggalHabisUji(); this.form.submit()"
                                 class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                                 <option value="all" {{ $statusFilter == 'all' ? 'selected' : '' }}>Semua</option>
                                 <option value="Habis Uji" {{ $statusFilter == 'Habis Uji' ? 'selected' : '' }}>Habis Uji
@@ -110,6 +110,13 @@
                                 <option value="Non-aktif" {{ $statusFilter == 'Non-aktif' ? 'selected' : '' }}>Non-aktif
                                     (Mati)</option>
                             </select>
+                            {{-- Tanggal acuan "Habis Uji" — muncul hanya saat status = Habis Uji (25 Des 2026) --}}
+                            <div id="wrapTanggalHabisUji" class="hidden items-center gap-2">
+                                <label for="tanggal_habis_uji" class="text-sm text-gray-600 whitespace-nowrap">per:</label>
+                                <input type="date" name="tanggal_habis_uji" id="tanggal_habis_uji"
+                                    value="{{ $tanggalHabisUji ?? '' }}" onchange="this.form.submit()"
+                                    class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+                            </div>
                         </div>
 
                         {{-- Pencarian terpadu: nama pemilik / no uji / nopol dalam 1 field (25 Des 2026) --}}
@@ -340,4 +347,22 @@
             </div>
         </div>
         {{-- <p>Type of $kendaraanData: {{ dd($kendaraanData) }}</p> --}}
+
+        <script>
+            // Tanggal acuan "Habis Uji" hanya tampil saat status = Habis Uji (25 Des 2026)
+            function toggleTanggalHabisUji() {
+                var s = document.getElementById('status_filter').value;
+                var w = document.getElementById('wrapTanggalHabisUji');
+                var d = document.getElementById('tanggal_habis_uji');
+                if (s === 'Habis Uji') {
+                    w.classList.remove('hidden');
+                    w.classList.add('flex');
+                } else {
+                    w.classList.add('hidden');
+                    w.classList.remove('flex');
+                    d.value = '';
+                }
+            }
+            document.addEventListener('DOMContentLoaded', toggleTanggalHabisUji);
+        </script>
 @endsection

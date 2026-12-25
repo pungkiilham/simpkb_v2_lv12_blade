@@ -104,6 +104,17 @@ class KendaraanController extends Controller
         }
         $statusFilter = $request->input('status_filter');
         $searchTerm = $request->input('search'); // Ambil nilai pencarian
+        // Tanggal acuan "Habis Uji" (25 Des 2026): kalau diisi, habis-uji dihitung
+        // per akhir tanggal tsb (per 1 Des 2025 = mati_uji <= 2025-12-01); kosong = hari ini.
+        $tanggalHabisUji = $request->input('tanggal_habis_uji');
+        $tglRef = null;
+        if ($tanggalHabisUji) {
+            try {
+                $tglRef = Carbon::parse($tanggalHabisUji);
+            } catch (\Throwable $e) {
+                $tanggalHabisUji = null;
+            }
+        }
         $filterNama = $request->input('filter_nama');
         $filterNoUji = $request->input('filter_no_uji');
         $filterNopol = $request->input('filter_nopol');
@@ -141,7 +152,11 @@ class KendaraanController extends Controller
         // Terapkan filter 'Status'
         if ($statusFilter && $statusFilter !== 'all') {
             if ($statusFilter === 'Habis Uji') {
-                $query->where('kendaraans.tanggal_mati_uji', '<', Carbon::now());
+                if ($tglRef) {
+                    $query->whereDate('kendaraans.tanggal_mati_uji', '<=', $tglRef);
+                } else {
+                    $query->where('kendaraans.tanggal_mati_uji', '<', Carbon::now());
+                }
             } else if ($statusFilter === 'Aktif') {
                 $query->where('kendaraans.tanggal_mati_uji', '>=', Carbon::now());
             } else if ($statusFilter === 'Non-aktif') {
@@ -192,7 +207,11 @@ class KendaraanController extends Controller
 
         if ($statusFilter && $statusFilter !== 'all') {
             if ($statusFilter === 'Habis Uji') {
-                $countQuery->where('tanggal_mati_uji', '<', Carbon::now());
+                if ($tglRef) {
+                    $countQuery->whereDate('tanggal_mati_uji', '<=', $tglRef);
+                } else {
+                    $countQuery->where('tanggal_mati_uji', '<', Carbon::now());
+                }
             } else if ($statusFilter === 'Aktif') {
                 $countQuery->where('tanggal_mati_uji', '>=', Carbon::now());
             } else if ($statusFilter === 'Non-aktif') {
@@ -258,6 +277,7 @@ class KendaraanController extends Controller
             'kendaraanData' => $dataKendaraan,
             'asalFilter' => $asalFilter,
             'statusFilter' => $statusFilter,
+            'tanggalHabisUji' => $tanggalHabisUji,
             'searchTerm' => $searchTerm,
             'filterNama' => $filterNama,
             'filterNoUji' => $filterNoUji,
