@@ -113,37 +113,26 @@
                             </select>
                         </div>
 
-                        {{-- Filter Nama Pemilik --}}
+                        {{-- Pencarian terpadu: nama pemilik / no uji / nopol dalam 1 field (25 Des 2026) --}}
                         <div class="flex items-center gap-2">
-                            <label for="filter_nama" class="text-sm text-gray-600 whitespace-nowrap">Nama Pemilik:</label>
-                            <input type="text" name="filter_nama" id="filter_nama"
-                                value="{{ $filterNama ?? '' }}"
-                                placeholder="Cari nama..."
-                                class="text-sm border border-gray-200 rounded-lg py-2 px-3 w-36 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
-                        </div>
-
-                        {{-- Filter No Uji --}}
-                        <div class="flex items-center gap-2">
-                            <label for="filter_no_uji" class="text-sm text-gray-600 whitespace-nowrap">No. Uji:</label>
-                            <input type="text" name="filter_no_uji" id="filter_no_uji"
-                                value="{{ $filterNoUji ?? '' }}"
-                                placeholder="Cari no uji..."
-                                class="text-sm border border-gray-200 rounded-lg py-2 px-3 w-32 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
-                        </div>
-
-                        {{-- Filter Nopol --}}
-                        <div class="flex items-center gap-2">
-                            <label for="filter_nopol" class="text-sm text-gray-600 whitespace-nowrap">Nopol:</label>
-                            <input type="text" name="filter_nopol" id="filter_nopol"
-                                value="{{ $filterNopol ?? '' }}"
-                                placeholder="Cari nopol..."
-                                class="text-sm border border-gray-200 rounded-lg py-2 px-3 w-28 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+                            <label for="search" class="sr-only">Cari kendaraan</label>
+                            <div class="relative">
+                                <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                                <input type="text" name="search" id="search"
+                                    value="{{ $searchTerm ?? '' }}"
+                                    placeholder="Cari nama, no uji, atau nopol..."
+                                    class="text-sm border border-gray-200 rounded-lg py-2 pl-9 pr-3 w-56 md:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+                            </div>
                         </div>
 
                         {{-- Filter Jenis Kendaraan (hidden) --}}
                         <input type="hidden" name="filter_jenis" value="{{ $filterJenis ?? '' }}" />
 
-                        {{-- Tombol Cari & Reset --}}
+                        {{-- Tombol Cari & Reset (reset = hapus SEMUA filter) --}}
                         <div class="flex items-center gap-2">
                             <button type="submit"
                                 class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors">
@@ -153,12 +142,11 @@
                                 </svg>
                                 Cari
                             </button>
-                            @if($filterNama || $filterNoUji || $filterNopol || $filterJenis)
-                                <a href="{{ route('kendaraan.index', array_filter(['asal_filter' => $asalFilter, 'status_filter' => $statusFilter])) }}"
-                                    class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
-                                    Reset
-                                </a>
-                            @endif
+                            <a href="{{ route('kendaraan.index') }}"
+                                class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                                title="Hapus semua filter & pencarian">
+                                Reset
+                            </a>
                         </div>
                     </form>
                 </div>

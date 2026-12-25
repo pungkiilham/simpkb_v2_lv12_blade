@@ -74,9 +74,9 @@
                     <p class="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1">Alur kerja</p>
                     <ol class="list-decimal list-inside text-xs md:text-sm text-gray-600 space-y-1.5 leading-relaxed">
                         <li>Tambah kendaraan lewat menu <b>Tambah Kendaraan</b> — nomor rangka bersifat unik; jika sudah terdaftar, sistem menolak duplikat.</li>
-                        <li>Data yang ada dapat dilihat/diperbarui dari menu <b>Semua Kendaraan</b> (pencarian nopol/nomor rangka/nama pemilik).</li>
+                        <li>Data yang ada dapat dilihat/diperbarui dari menu <b>Semua Kendaraan</b> — <b>satu kolom pencarian</b> untuk nama pemilik / no uji / nopol sekaligus, plus tombol <b>Reset</b> untuk menghapus semua filter.</li>
                         <li>Dari halaman detail kendaraan, <b>Kartu Induk</b> dapat dicetak sebagai arsip fisik kendaraan.</li>
-                        <li><b>Riwayat Uji</b>: di kolom aksi <b>Semua Kendaraan</b> klik <b>ikon jam (cyan)</b> → terbuka <b>halaman riwayat</b> berisi semua record pengujian + hasilnya (Lulus / Tidak Lulus / Dalam Proses / Belum), urut terbaru, plus <b>foto kendaraan</b> bila ada. Klik <b>ikon mata</b> pada baris → <b>popup Preview Hasil Uji</b> (hasil akhir + hasil per uji + hasil ukur) tanpa pindah halaman. (Halaman "Riwayat Layanan" lama dihapus 25 Des 2026 — fungsinya per kendaraan pindah ke sini.)</li>
+                        <li><b>Riwayat Uji</b>: di kolom aksi <b>Semua Kendaraan</b> klik <b>ikon jam (cyan)</b> → terbuka <b>halaman riwayat</b> berisi semua record pengujian + hasilnya (Lulus / Tidak Lulus / Dalam Proses / Belum), urut terbaru, plus <b>foto kendaraan</b> bila ada. Klik <b>ikon mata</b> pada baris → <b>popup Preview Hasil Uji</b> (foto kendaraan record tsb + hasil akhir + hasil per uji + hasil ukur + daya rem per sumbu) tanpa pindah halaman. (Halaman "Riwayat Layanan" lama dihapus 25 Des 2026 — fungsinya per kendaraan pindah ke sini.)</li>
                         <li>Semua record pendaftaran &amp; pengujian merujuk ke master ini — perbaiki data di sini bila ada yang salah, bukan membuat data baru.</li>
                     </ol>
                 </div>
