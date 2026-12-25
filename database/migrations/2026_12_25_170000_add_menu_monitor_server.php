@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Menu 40 "Monitor Server" (grup Pengaturan 28, sibling "Halaman Vendor" 31) —
  * halaman monitor resource server (CPU/RAM/disk/MySQL/opcache/queue), read-only.
- * Diberikan ke role 1 (admin), 4 (vendor), 5 (superadmin) — keputusan owner 25 Des 2026.
+ * KEPUTUSAN OWNER 25 Des 2026 (revisi): HANYA role 4 (vendor) yang melihat —
+ * role lain tidak perlu. (Grant awal [1,4,5] dicabut oleh migrasi 170200.)
  * Privilege: view saja (monitor bukan modul CRUD).
  */
 return new class extends Migration
@@ -29,7 +30,7 @@ return new class extends Migration
             ]);
         }
 
-        foreach ([1, 4, 5] as $roleId) {
+        foreach ([4] as $roleId) {
             $has = DB::table('role_menu')
                 ->where('role_id', $roleId)->where('menu_id', 40)->exists();
             if (!$has && DB::table('roles')->where('id', $roleId)->exists()) {
@@ -42,7 +43,7 @@ return new class extends Migration
             }
         }
 
-        foreach ([1, 4, 5] as $roleId) {
+        foreach ([4] as $roleId) {
             $role = DB::table('roles')->where('id', $roleId)->first();
             if (!$role) continue;
             $priv = json_decode($role->privileges ?? '{}', true) ?: [];

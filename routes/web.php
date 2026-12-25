@@ -327,7 +327,8 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:31,edit']], function () {
     Route::get('/pengaturanvendor/last-syncs', [VendorSettingController::class, 'getLastSyncs'])->name('pengaturanvendor.getLastSyncs');
 });
 
-// Monitor Server (v2.1, menu 40) — resource usage read-only; role 1/4/5 (migrasi 2026_12_25_170000)
+// Monitor Server (v2.1, menu 40) — resource usage read-only; HANYA role 4 vendor
+// (migrasi 2026_12_25_170000 + revisi 170200)
 Route::get('/monitor-server', [\App\Http\Controllers\SystemController::class, 'monitor'])
     ->name('monitor.server')
     ->middleware(['auth', 'menuPrivilege:40,view']);
