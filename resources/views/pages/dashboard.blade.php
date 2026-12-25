@@ -217,19 +217,24 @@
             </div>
 
             <div class="space-y-3 md:space-y-5">
-                {{-- Total pelayanan --}}
+                {{-- Total pelayanan — donut jenis layanan + filter periode (25 Des 2026) --}}
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
-                    <h3 class="text-sm md:text-base font-semibold text-gray-800 mb-3">Total Pelayanan</h3>
-                    <div class="grid grid-cols-2 gap-3 text-center">
-                        <div class="rounded-lg bg-gray-50 py-3">
-                            <p class="text-2xl font-bold text-gray-800">{{ number_format($pelayananBulanIni) }}</p>
-                            <p class="text-[11px] text-gray-500 mt-0.5">Bulan Ini</p>
-                        </div>
-                        <div class="rounded-lg bg-gray-50 py-3">
-                            <p class="text-2xl font-bold text-gray-800">{{ number_format($pelayananTahunIni) }}</p>
-                            <p class="text-[11px] text-gray-500 mt-0.5">Tahun Ini</p>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h3 class="text-sm md:text-base font-semibold text-gray-800">Total Pelayanan</h3>
+                        <div class="flex rounded-lg border border-gray-200 overflow-hidden text-[11px] font-medium shrink-0"
+                            id="pillPeriode">
+                            <button type="button" data-periode="bulan"
+                                class="px-2.5 py-1 bg-indigo-600 text-white transition-colors">Bln Ini</button>
+                            <button type="button" data-periode="enamBulan"
+                                class="px-2.5 py-1 bg-white text-gray-600 hover:bg-gray-50 transition-colors">6 Bln</button>
+                            <button type="button" data-periode="tahun"
+                                class="px-2.5 py-1 bg-white text-gray-600 hover:bg-gray-50 transition-colors">Tahun Ini</button>
                         </div>
                     </div>
+                    <div id="donutPelayanan"></div>
+                    <p class="text-center text-xs text-gray-500 mt-1">Total:
+                        <span id="totalPelayanan" class="font-bold text-gray-800">0</span> pelayanan
+                    </p>
                     <p class="text-[11px] text-gray-400 mt-2">Pelayanan kendaraan wilayah Kota Batu — semua jenis layanan.</p>
                 </div>
 
@@ -344,6 +349,56 @@
                     dataLabels: { enabled: false },
                 }).render();
             }
+
+            // Donut pelayanan per jenis layanan × periode (25 Des 2026) —
+            // data 3 periode sudah dibundel; pill tinggal ganti series (tanpa reload).
+            (function () {
+                var dataPeriode = @json($pelayananJenis);
+                var el = document.getElementById('donutPelayanan');
+                var totalEl = document.getElementById('totalPelayanan');
+                if (!el || !totalEl) return;
+                var warna = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#06B6D4', '#8B5CF6', '#EC4899', '#84CC16', '#F97316', '#14B8A6'];
+                var chart = null;
+
+                function render(periode) {
+                    var rows = dataPeriode[periode] || [];
+                    var labels = rows.map(function (r) { return r.name; });
+                    var series = rows.map(function (r) { return r.total; });
+                    var total = series.reduce(function (a, b) { return a + b; }, 0);
+                    totalEl.textContent = total.toLocaleString('id-ID');
+
+                    var opts = {
+                        chart: { type: 'donut', height: 210 },
+                        series: series,
+                        labels: labels,
+                        colors: warna,
+                        legend: { position: 'bottom', fontSize: '11px' },
+                        stroke: { width: 2 },
+                        plotOptions: { pie: { donut: { size: '68%' } } },
+                        dataLabels: { enabled: false },
+                        tooltip: { y: { formatter: function (v) { return v.toLocaleString('id-ID') + ' pelayanan'; } } },
+                    };
+                    if (chart) {
+                        chart.updateSeries(series);
+                        chart.updateOptions({ labels: labels }, false, false);
+                    } else {
+                        chart = new ApexCharts(el, opts);
+                        chart.render();
+                    }
+                }
+
+                document.querySelectorAll('#pillPeriode button').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        document.querySelectorAll('#pillPeriode button').forEach(function (b) {
+                            b.className = 'px-2.5 py-1 bg-white text-gray-600 hover:bg-gray-50 transition-colors';
+                        });
+                        btn.className = 'px-2.5 py-1 bg-indigo-600 text-white transition-colors';
+                        render(btn.dataset.periode);
+                    });
+                });
+
+                render('bulan');
+            })();
         });
     </script>
 @endpush

@@ -237,12 +237,49 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
+        // === Pelayanan per jenis layanan × periode (card Total Pelayanan) ===
+        // 1 query group-by sejak awal tahun, 3 kolom CASE (bulan/6 bulan/tahun).
+        // Total per periode dijumlah di JS. Cache 5 menit (pola Phase 1).
+        $pelayananJenis = Cache::remember('dash:pelayanan-jenis:' . $todayStr, 300, function () use ($today, $monthStart, $yearStart) {
+            $enamBulanAgo = $today->copy()->subMonths(6);
+            $rows = DB::table('pengujians')
+                ->join('pendaftarans', 'pengujians.pendaftaran_id', '=', 'pendaftarans.id')
+                ->join('jenis_pengujians', 'pendaftarans.jenis_pengujian_id', '=', 'jenis_pengujians.id')
+                ->where('pengujians.created_at', '>=', $yearStart)
+                ->selectRaw(
+                    'jenis_pengujians.name as name,
+                     SUM(CASE WHEN pengujians.created_at >= ? THEN 1 ELSE 0 END) as bulan,
+                     SUM(CASE WHEN pengujians.created_at >= ? THEN 1 ELSE 0 END) as enam_bulan,
+                     COUNT(*) as tahun',
+                    [$monthStart, $enamBulanAgo]
+                )
+                ->groupBy('jenis_pengujians.id', 'jenis_pengujians.name')
+                ->get();
+
+            $out = ['bulan' => [], 'enamBulan' => [], 'tahun' => []];
+            foreach ($rows as $r) {
+                if ((int) $r->bulan > 0) {
+                    $out['bulan'][] = ['name' => $r->name, 'total' => (int) $r->bulan];
+                }
+                if ((int) $r->enam_bulan > 0) {
+                    $out['enamBulan'][] = ['name' => $r->name, 'total' => (int) $r->enam_bulan];
+                }
+                if ((int) $r->tahun > 0) {
+                    $out['tahun'][] = ['name' => $r->name, 'total' => (int) $r->tahun];
+                }
+            }
+            foreach (array_keys($out) as $k) {
+                usort($out[$k], fn($a, $b) => $b['total'] <=> $a['total']);
+            }
+            return $out;
+        });
+
         return view('pages.dashboard', compact(
             'totalKendaraan',
             'ujiHariIni', 'ujiKemarin', 'lulusHariIni', 'tidakLulusHariIni',
             'lulusBulanIni', 'tidakLulusBulanIni', 'selesaiBulanIni', 'persenLulus',
             'pelayananBulanIni', 'pelayananTahunIni',
-            'charts', 'distribusi', 'perawatan', 'recentActivities'
+            'charts', 'distribusi', 'perawatan', 'recentActivities', 'pelayananJenis'
         ));
     }
 }
