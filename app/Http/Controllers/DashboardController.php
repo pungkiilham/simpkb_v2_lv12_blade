@@ -246,7 +246,7 @@ class DashboardController extends Controller
             ->get();
 
         return view('pages.dashboard', compact(
-            'totalKendaraan', 'kendaraanKotaBatu', 'kendaraanLuarKota',
+            'totalKendaraan',
             'ujiHariIni', 'ujiKemarin', 'lulusHariIni', 'tidakLulusHariIni',
             'lulusBulanIni', 'tidakLulusBulanIni', 'selesaiBulanIni', 'persenLulus',
             'pelayananBulanIni', 'pelayananTahunIni',
