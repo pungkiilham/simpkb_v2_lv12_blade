@@ -217,14 +217,19 @@ class DashboardController extends Controller
         ];
 
         // === Perawatan aset perlu tindakan (widget; privilege menu 39) ===
-        $perawatan = [
-            'terlambat' => \App\Models\AssetMaintenance::where('status', 'terjadwal')
-                ->whereDate('tanggal_jadwal', '<', $today->toDateString())->count(),
-            'jatuh_tempo' => \App\Models\AssetMaintenance::where('status', 'terjadwal')
-                ->whereDate('tanggal_jadwal', '>=', $today->toDateString())
-                ->whereDate('tanggal_jadwal', '<=', $today->copy()->addDays(7)->toDateString())->count(),
-            'rusak' => \App\Models\Asset::where(fn ($w) => $w->where('kondisi', 'rusak')->orWhere('status', 'servis'))->count(),
-        ];
+        // Guard: model aset = modul staging-only (belum dipromosikan ke prod) —
+        // di prod kelas tidak ada → null (view prod lama tidak memakai widget ini).
+        $perawatan = null;
+        if (class_exists(\App\Models\AssetMaintenance::class) && class_exists(\App\Models\Asset::class)) {
+            $perawatan = [
+                'terlambat' => \App\Models\AssetMaintenance::where('status', 'terjadwal')
+                    ->whereDate('tanggal_jadwal', '<', $today->toDateString())->count(),
+                'jatuh_tempo' => \App\Models\AssetMaintenance::where('status', 'terjadwal')
+                    ->whereDate('tanggal_jadwal', '>=', $today->toDateString())
+                    ->whereDate('tanggal_jadwal', '<=', $today->copy()->addDays(7)->toDateString())->count(),
+                'rusak' => \App\Models\Asset::where(fn ($w) => $w->where('kondisi', 'rusak')->orWhere('status', 'servis'))->count(),
+            ];
+        }
 
         // === Aktivitas terbaru ===
         $recentActivities = Pengujian::with('kendaraan')

@@ -101,6 +101,45 @@ class QueueController extends Controller
     }
 
     /**
+     * Route api/queue/test/{type} — HELPER TEST LAMA PROD (dipertahankan agar
+     * route prod tidak orphan saat controller di-sync dari branch; 25 Des 2026).
+     * Menandai antrian aktif terakhir per tipe sebagai terpanggil (untuk uji display).
+     */
+    public function testQueue($type)
+    {
+        $today = Carbon::now()->format('Y-m-d');
+        $type = strtoupper($type);
+
+        // Ambil queue aktif terakhir untuk type ini hari ini
+        $queue = Queue::where('type', $type)
+            ->where('is_active', 1)
+            ->whereDate('created_at', $today)
+            ->orderBy('created_at', 'desc')
+            ->first();
+
+        if (!$queue) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada antrian aktif untuk tipe ' . $type
+            ], 404);
+        }
+
+        // Update is_active menjadi 0 (sudah dipanggil)
+        $queue->is_active = 0;
+        $queue->save();
+
+        // Get service name based on jenis_pengujian
+        $serviceName = $this->getServiceName($queue, $type);
+
+        return response()->json([
+            'success' => true,
+            'queue_number' => $queue->queue_number,
+            'service' => $serviceName,
+            'type' => $type,
+        ]);
+    }
+
+    /**
      * Get service name for display
      */
     private function getServiceName($queue, string $type): string
