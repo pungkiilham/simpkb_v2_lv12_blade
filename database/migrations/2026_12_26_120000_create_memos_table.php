@@ -25,8 +25,12 @@ return new class extends Migration
             $t->string('judul', 200);
             $t->text('isi');
             $t->string('prioritas', 20)->default('penting'); // penting | kritis
-            $t->foreignId('ditugaskan_ke')->nullable()->constrained('users')->nullOnDelete();
-            $t->foreignId('dibuat_oleh')->constrained('users');
+            // users.id = INT UNSIGNED (bukan bigint) — foreignId() = unsignedBigInteger
+            // → FK incompatible (MySQL 3780). Pakai unsignedInteger + foreign() eksplisit.
+            $t->unsignedInteger('ditugaskan_ke')->nullable();
+            $t->unsignedInteger('dibuat_oleh');
+            $t->foreign('ditugaskan_ke')->references('id')->on('users')->nullOnDelete();
+            $t->foreign('dibuat_oleh')->references('id')->on('users');
             $t->date('due_date');
             $t->string('lampiran_path')->nullable();       // disk 'local' (storage/app/private)
             $t->string('lampiran_nama', 255)->nullable();  // nama asli utk unduhan
