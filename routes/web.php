@@ -304,6 +304,8 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:41,edit']], function () {
     Route::get('/memo/{memo}/edit', [MemoController::class, 'edit'])->name('memo.edit');
     Route::put('/memo/{memo}', [MemoController::class, 'update'])->name('memo.update');
     Route::delete('/memo/{memo}', [MemoController::class, 'destroy'])->name('memo.destroy');
+    // Toggle "Tandai Selesai" (rev-3) — memo selesai tidak dihitung terlambat
+    Route::post('/memo/{memo}/selesai', [MemoController::class, 'toggleSelesai'])->name('memo.selesai');
 });
 Route::group(['middleware' => ['auth', 'menuPrivilege:41,view']], function () {
     Route::get('/memo', [MemoController::class, 'index'])->name('memo.index');

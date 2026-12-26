@@ -128,6 +128,7 @@
                     <option value="terlambat" {{ request('status_due') === 'terlambat' ? 'selected' : '' }}>Terlambat</option>
                     <option value="jatuh_tempo" {{ request('status_due') === 'jatuh_tempo' ? 'selected' : '' }}>Jatuh Tempo (≤7 hr)</option>
                     <option value="aman" {{ request('status_due') === 'aman' ? 'selected' : '' }}>Aman</option>
+                    <option value="selesai" {{ request('status_due') === 'selesai' ? 'selected' : '' }}>Selesai</option>
                 </select>
             </div>
             @if ($canManage)
@@ -146,15 +147,6 @@
                 <input type="text" name="search" id="search-memo" value="{{ request('search') }}"
                     placeholder="Cari judul atau isi memo..."
                     class="text-sm border border-gray-200 rounded-lg py-2 px-3 w-56 md:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-            </div>
-            <div class="flex items-center gap-2">
-                <label for="per_page" class="text-sm text-gray-600 whitespace-nowrap">Per Halaman:</label>
-                <select name="per_page" id="per_page"
-                    class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                    <option value="25" {{ $perPage == 25 ? 'selected' : '' }}>25</option>
-                    <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>50</option>
-                    <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>100</option>
-                </select>
             </div>
             <div class="flex items-center gap-2">
                 <button type="submit"
@@ -239,17 +231,19 @@
                                         <div class="space-y-0.5 max-w-[160px]">
                                             @foreach ($aktif as $f)
                                                 @php $fext = strtolower(pathinfo($f->nama, PATHINFO_EXTENSION)); @endphp
-                                                <div class="flex items-center gap-1">
-                                                    @if (in_array($fext, ['jpg', 'jpeg', 'png', 'pdf', 'txt', 'csv'], true))
-                                                        <button type="button" class="js-file-preview text-indigo-600 hover:text-indigo-800 shrink-0"
-                                                            data-preview-url="{{ route('memo.file.preview', [$memo->id, $f->id]) }}"
-                                                            data-ext="{{ $fext }}" data-nama="{{ $f->nama }}" title="Preview {{ $f->nama }}">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                            </svg>
-                                                        </button>
-                                                    @endif
+                                                @if (in_array($fext, ['jpg', 'jpeg', 'png', 'pdf', 'txt', 'csv'], true))
+                                                    {{-- klik = modal preview (rev-3: tanpa button view terpisah) --}}
+                                                    <button type="button"
+                                                        class="js-file-preview inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs min-w-0"
+                                                        data-preview-url="{{ route('memo.file.preview', [$memo->id, $f->id]) }}"
+                                                        data-ext="{{ $fext }}" data-nama="{{ $f->nama }}"
+                                                        title="Klik untuk preview {{ $f->nama }}">
+                                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                                        </svg>
+                                                        <span class="truncate max-w-[120px]">{{ $f->nama }}</span>
+                                                    </button>
+                                                @else
                                                     <a href="{{ route('memo.file', [$memo->id, $f->id]) }}"
                                                         class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs min-w-0"
                                                         title="Unduh {{ $f->nama }}">
@@ -258,7 +252,7 @@
                                                         </svg>
                                                         <span class="truncate max-w-[120px]">{{ $f->nama }}</span>
                                                     </a>
-                                                </div>
+                                                @endif
                                             @endforeach
                                         </div>
                                     @elseif ($purged->isNotEmpty())
@@ -289,6 +283,16 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                 </svg>
                                             </button>
+                                            <form method="POST" action="{{ route('memo.selesai', $memo->id) }}" class="inline">
+                                                @csrf
+                                                <button type="submit"
+                                                    class="p-1.5 rounded-lg {{ $memo->selesai_pada ? 'text-gray-400 hover:text-gray-600' : 'text-emerald-600 hover:bg-emerald-50' }}"
+                                                    title="{{ $memo->selesai_pada ? 'Batalkan selesai' : 'Tandai selesai' }}">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    </svg>
+                                                </button>
+                                            </form>
                                             <form method="POST" action="{{ route('memo.destroy', $memo->id) }}" class="inline js-form-hapus"
                                                 data-judul="{{ $memo->judul }}">
                                                 @csrf
@@ -320,12 +324,23 @@
             </div>
         </div>
 
-        <!-- Pagination -->
-        @if ($memos->hasPages())
-            <div class="mt-4">
-                {{ $memos->links() }}
-            </div>
-        @endif
+        <!-- Pagination + baris/halaman (dipindah ke bawah — filter atas cukup 1
+             row, 26 Des 2026; select auto-submit, filter aktif ikut terbawa) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+            <form method="GET" action="{{ route('memo.index', request()->except('per_page')) }}"
+                class="flex items-center gap-2 text-sm text-gray-600">
+                <label for="per_page_bottom" class="whitespace-nowrap">Baris per halaman:</label>
+                <select name="per_page" id="per_page_bottom" onchange="this.form.submit()"
+                    class="text-sm border border-gray-200 rounded-lg py-1.5 px-2 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    <option value="25" {{ $perPage == 25 ? 'selected' : '' }}>25</option>
+                    <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>50</option>
+                    <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>100</option>
+                </select>
+            </form>
+            @if ($memos->hasPages())
+                <div>{{ $memos->links() }}</div>
+            @endif
+        </div>
     </div>
 
     {{-- Root modal (detail + form create/edit — fetch partial) --}}

@@ -29,12 +29,14 @@ class Memo extends Model
         'status',
         'dibuat_oleh',
         'due_date',
+        'selesai_pada',
     ];
 
     protected function casts(): array
     {
         return [
             'due_date' => 'date',
+            'selesai_pada' => 'datetime',
         ];
     }
 
@@ -87,11 +89,15 @@ class Memo extends Model
     }
 
     /**
-     * Status due date: terlambat | jatuh tempo (<= 7 hari) | aman.
+     * Status due date: selesai (ditandai selesai — tidak dihitung terlambat) |
+     * terlambat | jatuh tempo (<= 7 hari) | aman.
      * Return array(key,label,class) — siap render badge.
      */
     public function getDueStatusAttribute(): array
     {
+        if ($this->selesai_pada) {
+            return ['key' => 'selesai', 'label' => 'Selesai', 'class' => 'bg-emerald-100 text-emerald-800'];
+        }
         if (!$this->due_date) {
             return ['key' => 'aman', 'label' => '-', 'class' => 'bg-gray-100 text-gray-500'];
         }

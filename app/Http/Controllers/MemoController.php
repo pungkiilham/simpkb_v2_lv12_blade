@@ -51,11 +51,14 @@ class MemoController extends Controller
         $today = now()->startOfDay();
         $statusDue = $request->input('status_due');
         if ($statusDue === 'terlambat') {
-            $q->whereDate('due_date', '<', $today->toDateString());
+            $q->whereNull('selesai_pada')->whereDate('due_date', '<', $today->toDateString());
         } elseif ($statusDue === 'jatuh_tempo') {
-            $q->whereBetween('due_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()]);
+            $q->whereNull('selesai_pada')
+                ->whereBetween('due_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()]);
         } elseif ($statusDue === 'aman') {
-            $q->whereDate('due_date', '>', $today->copy()->addDays(7)->toDateString());
+            $q->whereNull('selesai_pada')->whereDate('due_date', '>', $today->copy()->addDays(7)->toDateString());
+        } elseif ($statusDue === 'selesai') {
+            $q->whereNotNull('selesai_pada');
         }
         if ($canManage && in_array($request->input('status_memo'), ['draft', 'terbit'], true)) {
             $q->where('status', $request->input('status_memo'));
@@ -75,8 +78,10 @@ class MemoController extends Controller
         $summary = [
             'total' => (clone $baseSum)->count(),
             'urgent' => (clone $baseSum)->where('prioritas', 'urgent')->count(),
-            'terlambat' => (clone $baseSum)->whereDate('due_date', '<', $today->toDateString())->count(),
-            'jatuh_tempo' => (clone $baseSum)
+            // Memo yang SUDAH DITANDAI SELESAI tidak dihitung terlambat/jatuh tempo
+            // (kebijakan owner 26 Des 2026 — "tandai selesai").
+            'terlambat' => (clone $baseSum)->whereNull('selesai_pada')->whereDate('due_date', '<', $today->toDateString())->count(),
+            'jatuh_tempo' => (clone $baseSum)->whereNull('selesai_pada')
                 ->whereBetween('due_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()])
                 ->count(),
         ];
@@ -185,6 +190,27 @@ class MemoController extends Controller
         }
 
         return redirect()->route('memo.index')->with('success', 'Memo berhasil dihapus.');
+    }
+
+    /**
+     * Toggle "Tandai Selesai" (rev-3, owner approved 26 Des 2026) — memo selesai
+     * tidak lagi dihitung Terlambat/Jatuh Tempo (badge "Selesai", kartu & filter
+     * ikut). Bolak-balik: tandai / batalkan. Role boleh edit menu 41.
+     */
+    public function toggleSelesai(Request $request, Memo $memo)
+    {
+        $selesai = !$memo->selesai_pada;
+        $memo->update(['selesai_pada' => $selesai ? now() : null]);
+
+        ActivityLog::catat(
+            $selesai ? 'Selesaikan Memo' : 'Batalkan Selesai',
+            $this->ringkasMemo($memo->fresh(['penerima', 'files']))
+        );
+
+        return redirect()->route('memo.index')->with(
+            'success',
+            $selesai ? 'Memo ditandai selesai — tidak lagi dihitung terlambat.' : 'Status selesai dibatalkan.'
+        );
     }
 
     /** Unduh satu lampiran (disk private — WAJIB lewat route ini). */
