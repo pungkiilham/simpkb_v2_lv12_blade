@@ -27,12 +27,16 @@ return new class extends Migration
         if ($memoOrder === (int) $dash->order + 1) {
             return;
         }
-        // Geser top-level lain yang semula di antara dashboard & posisi memo lama (+1)
+        // Geser SEMUA top-level lain yang di bawah Dashboard (+1). Tanpa batas
+        // atas: posisi memo saat dibuat (max order global +1) bisa lebih kecil
+        // dari order top-level tertentu (mis. prod: children ber-order s.d. 5-6
+        // sementara top-level s.d. 8) — batas `< memoOrder` dikhawatirkan
+        // menimpa urutan (collision). Geser tanpa batas selalu aman: urutan
+        // RELATIF lain tetap, hanya bernomor ulang.
         DB::table('ms_menu')
             ->whereNull('parent_id')
             ->where('id', '!=', 41)
             ->where('order', '>', $dash->order)
-            ->where('order', '<', $memoOrder)
             ->increment('order');
         // Memo tepat di bawah dashboard
         DB::table('ms_menu')->where('id', 41)->update([
