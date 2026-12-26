@@ -14,6 +14,7 @@ use App\Http\Controllers\QueueController;
 use App\Http\Controllers\LaporanPelayananController;
 use App\Http\Controllers\VendorSettingController;
 use App\Http\Controllers\LogAktivitasController;
+use App\Http\Controllers\MemoController;
 use App\Http\Controllers\WhatsAppSettingController;
 use App\Http\Controllers\HomeController;
 
@@ -292,6 +293,23 @@ Route::get('/laporanpelayanan', [LaporanPelayananController::class, 'index'])->n
 Route::get('/laporanpelayanan/export', [LaporanPelayananController::class, 'export'])->name('laporanpelayanan.export');
 Route::get('/laporanikm', [SurveyController::class, 'laporanIkm'])->name('laporanikm');
 Route::get('/logaktivitas', [LogAktivitasController::class, 'index'])->name('logaktivitas');
+
+// Memo Internal (26 Des 2026) — dilihat semua role (menu 41 view); CRUD hanya
+// role dgn privilege edit (admin/verifikator/vendor/superadmin; admin/superadmin
+// di-bypass middleware). Group CRUD DIDAFTERKAN LEBIH DULU supaya /memo/create
+// tidak tertangkap pola /memo/{memo}.
+Route::group(['middleware' => ['auth', 'menuPrivilege:41,edit']], function () {
+    Route::get('/memo/create', [MemoController::class, 'create'])->name('memo.create');
+    Route::post('/memo', [MemoController::class, 'store'])->name('memo.store');
+    Route::get('/memo/{memo}/edit', [MemoController::class, 'edit'])->name('memo.edit');
+    Route::put('/memo/{memo}', [MemoController::class, 'update'])->name('memo.update');
+    Route::delete('/memo/{memo}', [MemoController::class, 'destroy'])->name('memo.destroy');
+});
+Route::group(['middleware' => ['auth', 'menuPrivilege:41,view']], function () {
+    Route::get('/memo', [MemoController::class, 'index'])->name('memo.index');
+    Route::get('/memo/{memo}', [MemoController::class, 'show'])->name('memo.show');
+    Route::get('/memo/{memo}/lampiran', [MemoController::class, 'downloadLampiran'])->name('memo.lampiran');
+});
 
 
 // P0 fix 15-12-2026: these blocks were shipped OUTSIDE the auth middleware
