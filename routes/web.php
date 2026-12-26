@@ -308,7 +308,7 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:41,edit']], function () {
 Route::group(['middleware' => ['auth', 'menuPrivilege:41,view']], function () {
     Route::get('/memo', [MemoController::class, 'index'])->name('memo.index');
     Route::get('/memo/{memo}', [MemoController::class, 'show'])->name('memo.show');
-    Route::get('/memo/{memo}/lampiran', [MemoController::class, 'downloadLampiran'])->name('memo.lampiran');
+    Route::get('/memo/{memo}/lampiran/{file}', [MemoController::class, 'downloadFile'])->name('memo.file');
 });
 
 

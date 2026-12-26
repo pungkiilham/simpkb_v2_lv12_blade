@@ -14,22 +14,22 @@
                     </div>
                     <div>
                         <h1 class="text-xl md:text-2xl font-bold text-gray-800">Memo Internal</h1>
-                        <p class="text-sm text-gray-600 mt-0.5">Catatan internal DISHUB Kota Batu — dapat dilihat semua pengguna; lampiran dihapus otomatis 3 bulan setelah due date</p>
+                        <p class="text-sm text-gray-600 mt-0.5">Catatan internal DISHUB Kota Batu — terbit terlihat semua pengguna; lampiran dihapus otomatis 3 bulan setelah due date</p>
                     </div>
                 </div>
                 @menuPrivilege(41, 'add')
-                    <a href="{{ route('memo.create') }}"
+                    <button type="button" onclick="openMemoForm('{{ route('memo.create') }}')"
                         class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
                         Tambah Memo
-                    </a>
+                    </button>
                 @endmenuPrivilege
             </div>
         </div>
 
-        {{-- Flash success/error (Swal, pola proyek) --}}
+        {{-- Flash success/error (fallback non-AJAX; pola proyek) --}}
         @if (session('success'))
             <script>
                 document.addEventListener('DOMContentLoaded', function () {
@@ -45,7 +45,7 @@
             </script>
         @endif
 
-        <!-- Statistics Cards (pola dashboard — 26 Des 2026; ringkasan = seluruh data) -->
+        <!-- Statistics Cards (pola dashboard; ringkasan = data yang terlihat user ini) -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-5 mb-4">
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
                 <div class="flex items-center gap-2.5 mb-3">
@@ -66,9 +66,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                     </div>
-                    <span class="text-xs md:text-sm font-medium text-gray-500">Kritis</span>
+                    <span class="text-xs md:text-sm font-medium text-gray-500">Urgent</span>
                 </div>
-                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($summary['kritis']) }}</h3>
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($summary['urgent']) }}</h3>
                 <p class="text-xs text-gray-400 mt-1">butuh tindakan segera</p>
             </div>
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
@@ -105,8 +105,9 @@
                 <select name="prioritas" id="filter-prioritas"
                     class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     <option value="">Semua</option>
+                    <option value="normal" {{ request('prioritas') === 'normal' ? 'selected' : '' }}>Normal</option>
                     <option value="penting" {{ request('prioritas') === 'penting' ? 'selected' : '' }}>Penting</option>
-                    <option value="kritis" {{ request('prioritas') === 'kritis' ? 'selected' : '' }}>Kritis</option>
+                    <option value="urgent" {{ request('prioritas') === 'urgent' ? 'selected' : '' }}>Urgent</option>
                 </select>
             </div>
             <div class="flex items-center gap-2">
@@ -129,6 +130,17 @@
                     <option value="aman" {{ request('status_due') === 'aman' ? 'selected' : '' }}>Aman</option>
                 </select>
             </div>
+            @if ($canManage)
+                <div class="flex items-center gap-2">
+                    <label for="filter-memo-status" class="text-sm text-gray-600 whitespace-nowrap">Memo:</label>
+                    <select name="status_memo" id="filter-memo-status"
+                        class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                        <option value="">Semua</option>
+                        <option value="terbit" {{ request('status_memo') === 'terbit' ? 'selected' : '' }}>Terbit</option>
+                        <option value="draft" {{ request('status_memo') === 'draft' ? 'selected' : '' }}>Draft</option>
+                    </select>
+                </div>
+            @endif
             <div class="flex items-center gap-2">
                 <label for="search-memo" class="sr-only">Cari</label>
                 <input type="text" name="search" id="search-memo" value="{{ request('search') }}"
@@ -153,7 +165,7 @@
                     </svg>
                     Tampilkan Data
                 </button>
-                @if (request()->hasAny(['prioritas', 'ditugaskan', 'status_due', 'search']))
+                @if (request()->hasAny(['prioritas', 'ditugaskan', 'status_due', 'status_memo', 'search']))
                     <a href="{{ route('memo.index') }}"
                         class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
                         Reset
@@ -175,9 +187,9 @@
                             <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center w-10">No</th>
                             <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left">Memo</th>
                             <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">Prioritas</th>
-                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">Ditugaskan</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left">Ditugaskan</th>
                             <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">Due Date</th>
-                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">Lampiran</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">Lampiran</th>
                             <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">Dibuat</th>
                             <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">Aksi</th>
                         </tr>
@@ -190,7 +202,12 @@
                                     {{ $memos->firstItem() + $index }}
                                 </td>
                                 <td class="px-2 py-2 text-sm">
-                                    <div class="font-medium text-gray-900">{{ $memo->judul }}</div>
+                                    <div class="font-medium text-gray-900">
+                                        {{ $memo->judul }}
+                                        @if ($memo->status === 'draft')
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ml-1 {{ $memo->status_badge_class }}">Draft</span>
+                                        @endif
+                                    </div>
                                     <div class="text-xs text-gray-500 line-clamp-2 mt-0.5">{{ $memo->isi }}</div>
                                 </td>
                                 <td class="px-2 py-2 text-sm text-center whitespace-nowrap align-top">
@@ -198,8 +215,14 @@
                                         {{ $memo->prioritas_label }}
                                     </span>
                                 </td>
-                                <td class="px-2 py-2 text-sm text-gray-900 align-top whitespace-nowrap">
-                                    {{ $memo->penerima?->nama_lengkap ?: ($memo->penerima?->username ?: '—') }}
+                                <td class="px-2 py-2 text-sm text-gray-900 align-top">
+                                    @if ($memo->penerima->isNotEmpty())
+                                        <div class="max-w-[180px] truncate" title="{{ $memo->penerima->map(fn ($u) => $u->nama_lengkap ?: $u->username)->implode(', ') }}">
+                                            {{ $memo->penerima->map(fn ($u) => $u->nama_lengkap ?: $u->username)->implode(', ') }}
+                                        </div>
+                                    @else
+                                        <span class="text-gray-400">—</span>
+                                    @endif
                                 </td>
                                 <td class="px-2 py-2 text-sm text-center align-top whitespace-nowrap">
                                     <div class="text-gray-900">{{ $memo->due_date?->translatedFormat('d M Y') ?: '-' }}</div>
@@ -207,19 +230,27 @@
                                         {{ $due['label'] }}
                                     </span>
                                 </td>
-                                <td class="px-2 py-2 text-sm text-center align-top whitespace-nowrap">
-                                    @if ($memo->lampiran_aktif)
-                                        <a href="{{ route('memo.lampiran', $memo->id) }}"
-                                            class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800"
-                                            title="Unduh {{ $memo->lampiran_nama }}">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                                            </svg>
-                                            <span class="text-xs max-w-[90px] truncate hidden md:inline">{{ $memo->lampiran_nama }}</span>
-                                        </a>
-                                    @elseif ($memo->lampiran_dihapus_pada)
-                                        <span class="text-xs text-gray-400" title="Dihapus otomatis {{ $memo->lampiran_dihapus_pada->translatedFormat('d M Y') }}">
-                                            dihapus otomatis
+                                <td class="px-2 py-2 text-sm align-top">
+                                    @php
+                                        $aktif = $memo->files->filter(fn ($f) => $f->aktif);
+                                        $purged = $memo->files->filter(fn ($f) => !$f->aktif && $f->dihapus_pada);
+                                    @endphp
+                                    @if ($aktif->isNotEmpty())
+                                        <div class="space-y-0.5 max-w-[160px]">
+                                            @foreach ($aktif as $f)
+                                                <a href="{{ route('memo.file', [$memo->id, $f->id]) }}"
+                                                    class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs"
+                                                    title="Unduh {{ $f->nama }}">
+                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                                    </svg>
+                                                    <span class="truncate max-w-[120px]">{{ $f->nama }}</span>
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @elseif ($purged->isNotEmpty())
+                                        <span class="text-xs text-gray-400" title="Dihapus otomatis (retensi 3 bulan setelah due date)">
+                                            {{ $purged->count() }} dihapus otomatis
                                         </span>
                                     @else
                                         <span class="text-gray-400">—</span>
@@ -239,12 +270,12 @@
                                             </svg>
                                         </button>
                                         @menuPrivilege(41, 'edit')
-                                            <a href="{{ route('memo.edit', $memo->id) }}"
+                                            <button type="button" onclick="openMemoForm('{{ route('memo.edit', $memo->id) }}')"
                                                 class="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg" title="Ubah">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                 </svg>
-                                            </a>
+                                            </button>
                                             <form method="POST" action="{{ route('memo.destroy', $memo->id) }}" class="inline js-form-hapus"
                                                 data-judul="{{ $memo->judul }}">
                                                 @csrf
@@ -266,7 +297,7 @@
                                         <svg class="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                         </svg>
-                                        <span>Belum ada memo{{ request()->hasAny(['prioritas', 'ditugaskan', 'status_due', 'search']) ? ' yang cocok dengan filter.' : '.' }}</span>
+                                        <span>Belum ada memo{{ request()->hasAny(['prioritas', 'ditugaskan', 'status_due', 'status_memo', 'search']) ? ' yang cocok dengan filter.' : '.' }}</span>
                                     </div>
                                 </td>
                             </tr>
@@ -284,33 +315,85 @@
         @endif
     </div>
 
-    {{-- Root popup detail memo (fetch partial — pola preview-hasil) --}}
-    <div id="memoDetailRoot"></div>
+    {{-- Root modal (detail + form create/edit — fetch partial) --}}
+    <div id="memoModalRoot"></div>
 
     <script>
-        function openMemoDetail(id) {
-            var root = document.getElementById('memoDetailRoot');
-            root.innerHTML = '<div class="fixed inset-0 z-50 flex items-center justify-center" style="background-color:rgba(0,0,0,.5);"><div class="bg-white rounded-lg px-6 py-4 text-sm text-gray-600 shadow-xl">Memuat memo…</div></div>';
+        function showMemoLoading(label) {
+            document.getElementById('memoModalRoot').innerHTML =
+                '<div class="fixed inset-0 z-50 flex items-center justify-center" style="background-color:rgba(0,0,0,.5);"><div class="bg-white rounded-lg px-6 py-4 text-sm text-gray-600 shadow-xl">' + label + '</div></div>';
             document.body.style.overflow = 'hidden';
-            fetch('{{ url("memo") }}/' + encodeURIComponent(id), {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
-            })
-                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-                .then(function (html) { root.innerHTML = html; })
-                .catch(function () {
-                    root.innerHTML = '<div class="fixed inset-0 z-50 flex items-center justify-center" style="background-color:rgba(0,0,0,.5);"><div class="bg-white rounded-lg px-6 py-4 text-sm text-red-600 shadow-xl">Gagal memuat memo.</div></div>';
-                });
         }
-        function closeMemoDetail() {
-            document.getElementById('memoDetailRoot').innerHTML = '';
+        function closeMemoModal() {
+            document.getElementById('memoModalRoot').innerHTML = '';
             document.body.style.overflow = '';
         }
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMemoDetail(); });
+        function fetchMemoPartial(url, labelLoading) {
+            showMemoLoading(labelLoading);
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }, credentials: 'same-origin' })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+                .then(function (html) { document.getElementById('memoModalRoot').innerHTML = html; })
+                .catch(function () {
+                    document.getElementById('memoModalRoot').innerHTML =
+                        '<div class="fixed inset-0 z-50 flex items-center justify-center" style="background-color:rgba(0,0,0,.5);"><div class="bg-white rounded-lg px-6 py-4 text-sm text-red-600 shadow-xl">Gagal memuat — coba lagi.</div></div>';
+                });
+        }
+        function openMemoDetail(id) { fetchMemoPartial('{{ url("memo") }}/' + encodeURIComponent(id), 'Memuat memo…'); }
+        function openMemoForm(url) { fetchMemoPartial(url, 'Memuat form…'); }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMemoModal(); });
 
-        // Konfirmasi hapus via data-judul (BUKAN directive json di atribut HTML —
-        // quote mentah memotong atribut onsubmit → JS invalid → form submit tanpa
-        // konfirmasi; ketangkap E2E 26 Des 2026). Catatan: JANGAN tulis " directives"
-        // dengan @ di komentar blade — Blade akan me-render-nya.
+        // Submit form modal via AJAX (FormData + X-Requested-With); 422 → error di modal;
+        // sukses → tutup + Swal + reload list.
+        document.addEventListener('submit', function (e) {
+            var form = e.target;
+            if (!form.matches('#memoModalRoot form[data-ajax]')) return;
+            e.preventDefault();
+            var btn = form.querySelector('button[type="submit"]');
+            var labelAsli = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = 'Menyimpan…'; }
+            var fd = new FormData(form);
+            fetch(form.action, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                body: fd,
+                credentials: 'same-origin'
+            }).then(function (r) {
+                return r.json().catch(function () { return null; }).then(function (j) { return { status: r.status, json: j }; });
+            }).then(function (res) {
+                if (res.status === 422 && res.json && res.json.errors) {
+                    var html = '<div class="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm"><ul class="list-disc list-inside space-y-0.5">';
+                    Object.keys(res.json.errors).forEach(function (k) {
+                        res.json.errors[k].forEach(function (m) { html += '<li>' + m + '</li>'; });
+                    });
+                    html += '</ul></div>';
+                    var box = document.getElementById('memoFormErrors');
+                    if (box) { box.innerHTML = html; box.classList.remove('hidden'); }
+                    box && box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else if (res.json && res.json.ok) {
+                    closeMemoModal();
+                    Swal.fire({ icon: 'success', title: res.json.message, showConfirmButton: false, timer: 1600 }).then(function () { location.reload(); });
+                    return;
+                } else {
+                    var msg = (res.json && res.json.message) || ('Gagal menyimpan (status ' + res.status + ').');
+                    var box2 = document.getElementById('memoFormErrors');
+                    if (box2) {
+                        box2.innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">' + msg + '</div>';
+                        box2.classList.remove('hidden');
+                    }
+                }
+            }).catch(function () {
+                var box3 = document.getElementById('memoFormErrors');
+                if (box3) {
+                    box3.innerHTML = '<div class="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">Gagal menyimpan — periksa koneksi/server.</div>';
+                    box3.classList.remove('hidden');
+                }
+            }).finally(function () {
+                if (btn) { btn.disabled = false; btn.innerHTML = labelAsli; }
+            });
+        });
+
+        // Konfirmasi hapus via data-judul (JANGAN pakai directive blade di atribut
+        // onsubmit — quote mentah memotong atribut; ketangkap E2E 26 Des 2026).
         document.querySelectorAll('form.js-form-hapus').forEach(function (f) {
             f.addEventListener('submit', function (e) {
                 e.preventDefault();

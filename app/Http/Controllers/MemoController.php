@@ -4,44 +4,59 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Memo;
+use App\Models\MemoFile;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Memo Internal (26 Des 2026) — catatan internal DISHUB Kota Batu.
+ * Memo Internal (26 Des 2026, rev-2) — catatan internal DISHUB Kota Batu.
  *
- * Keputusan owner:
- * - Lihat: semua role login (menu 41, privilege view).
- * - CRUD: role dgn privilege edit menu 41 (admin/verifikator/vendor/superadmin) —
- *   ditegakkan middleware menuPrivilege di routes; role penguji view-only.
- * - Lampiran: disk 'local' (PRIVATE — tidak publik), maks 10 MB, di-purge otomatis
- *   3 bulan setelah due date (command memo:purge-lampiran + cron harian).
+ * - Lihat: semua role (menu 41 view). DRAFT hanya terlihat pembuat + role boleh
+ *   edit (canEdit(41)); viewer biasa hanya memo terbit.
+ * - CRUD: role privilege edit menu 41 (admin/verifikator/vendor/superadmin) —
+ *   middleware menuPrivilege di routes.
+ * - Prioritas: normal | penting | urgent. Penugasan: multiple (pivot memo_users).
+ * - Lampiran: majemuk (memo_files), disk 'local' (PRIVATE), maks 10 MB/file,
+ *   purge otomatis 3 bulan setelah due date (memo:purge-lampiran).
+ * - Form create/edit = MODAL (partial _form) — submit AJAX (JSON); fallback
+ *   redirect + flash bila tanpa header X-Requested-With.
  */
 class MemoController extends Controller
 {
     /** Ekstensi lampiran yang diizinkan (dokumen internal + gambar). */
     private const LAMPIRAN_MIMES = 'pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png';
-    private const LAMPIRAN_MAX_KB = 10240; // 10 MB
+    private const LAMPIRAN_MAX_KB = 10240; // 10 MB per file
 
     public function index(Request $request)
     {
-        $q = Memo::query()->with(['pembuat', 'penerima']);
+        $user = $request->user();
+        $canManage = $user->canEdit(41);
 
-        if (in_array($request->input('prioritas'), ['penting', 'kritis'], true)) {
+        $q = Memo::query()->with(['pembuat', 'penerima', 'files']);
+
+        // Draft hanya terlihat yg boleh edit (pembuat termasuk di dalamnya)
+        if (!$canManage) {
+            $q->where('status', 'terbit');
+        }
+
+        if (in_array($request->input('prioritas'), ['normal', 'penting', 'urgent'], true)) {
             $q->where('prioritas', $request->input('prioritas'));
         }
         if ($request->filled('ditugaskan')) {
-            $q->where('ditugaskan_ke', $request->input('ditugaskan'));
+            $q->whereHas('penerima', fn ($w) => $w->whereKey($request->input('ditugaskan')));
         }
         $today = now()->startOfDay();
-        $status = $request->input('status_due');
-        if ($status === 'terlambat') {
+        $statusDue = $request->input('status_due');
+        if ($statusDue === 'terlambat') {
             $q->whereDate('due_date', '<', $today->toDateString());
-        } elseif ($status === 'jatuh_tempo') {
+        } elseif ($statusDue === 'jatuh_tempo') {
             $q->whereBetween('due_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()]);
-        } elseif ($status === 'aman') {
+        } elseif ($statusDue === 'aman') {
             $q->whereDate('due_date', '>', $today->copy()->addDays(7)->toDateString());
+        }
+        if ($canManage && in_array($request->input('status_memo'), ['draft', 'terbit'], true)) {
+            $q->where('status', $request->input('status_memo'));
         }
         if ($request->filled('search')) {
             $s = $request->input('search');
@@ -50,12 +65,18 @@ class MemoController extends Controller
             });
         }
 
-        // Ringkasan = SELURUH data (di luar filter — pola kartu ringkasan master)
+        // Ringkasan = data yang LIHAT oleh user ini (bukan filter — pola kartu master)
+        $baseSum = Memo::query();
+        if (!$canManage) {
+            $baseSum->where('status', 'terbit');
+        }
         $summary = [
-            'total' => Memo::count(),
-            'kritis' => Memo::where('prioritas', 'kritis')->count(),
-            'terlambat' => Memo::whereDate('due_date', '<', $today->toDateString())->count(),
-            'jatuh_tempo' => Memo::whereBetween('due_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()])->count(),
+            'total' => (clone $baseSum)->count(),
+            'urgent' => (clone $baseSum)->where('prioritas', 'urgent')->count(),
+            'terlambat' => (clone $baseSum)->whereDate('due_date', '<', $today->toDateString())->count(),
+            'jatuh_tempo' => (clone $baseSum)
+                ->whereBetween('due_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()])
+                ->count(),
         ];
 
         $memos = $q->orderByDesc('created_at')
@@ -64,163 +85,189 @@ class MemoController extends Controller
         $perPage = in_array($request->input('per_page'), [25, 50, 100], true) ? (int) $request->input('per_page') : 25;
         $users = User::where('active', 1)->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'username']);
 
-        return view('pages.memo.index', compact('memos', 'summary', 'users', 'perPage'));
+        return view('pages.memo.index', compact('memos', 'summary', 'users', 'perPage', 'canManage'));
     }
 
+    /** Partial modal form (create). */
     public function create()
     {
         $memo = null;
-        $users = User::where('active', 1)->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'username']);
+        $users = $this->daftarUser();
 
-        return view('pages.memo.form', compact('memo', 'users'));
+        return view('pages.memo._form', compact('memo', 'users'));
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'judul' => 'required|string|max:200',
-            'isi' => 'required|string',
-            'prioritas' => 'required|in:penting,kritis',
-            'ditugaskan_ke' => 'nullable|exists:users,id',
-            'due_date' => 'required|date',
-            'lampiran' => 'nullable|file|mimes:' . self::LAMPIRAN_MIMES . '|max:' . self::LAMPIRAN_MAX_KB,
-        ], [
-            'lampiran.max' => 'Ukuran lampiran maks ' . round(self::LAMPIRAN_MAX_KB / 1024) . ' MB.',
-            'lampiran.mimes' => 'Tipe lampiran: pdf, doc(x), xls(x), ppt(x), csv, txt, jpg, png.',
-        ]);
-
-        // Lampiran OPSIONAL — tanpa guard hasFile: store() on null → 500 (ketangkap E2E)
-        $lampiran = $request->hasFile('lampiran') ? $this->simpanLampiran($request) : [];
+        $data = $this->validasi($request);
 
         $memo = Memo::create([
             'judul' => $data['judul'],
             'isi' => $data['isi'],
             'prioritas' => $data['prioritas'],
-            'ditugaskan_ke' => $data['ditugaskan_ke'] ?: null,
+            'status' => $data['status'],
             'dibuat_oleh' => $request->user()->id,
             'due_date' => $data['due_date'],
-            'lampiran_path' => $lampiran['path'] ?? null,
-            'lampiran_nama' => $lampiran['nama'] ?? null,
-            'lampiran_size' => $lampiran['size'] ?? null,
         ]);
+        $memo->penerima()->sync($data['ditugaskan'] ?? []);
+        $this->simpanLampiran($request, $memo);
 
-        ActivityLog::catat('Tambah Memo', $this->ringkasMemo($memo));
+        ActivityLog::catat('Tambah Memo', $this->ringkasMemo($memo->fresh(['penerima', 'files'])));
 
-        return redirect()->route('memo.index')->with('success', 'Memo berhasil ditambahkan.');
+        return $this->responsSimpan($request, $memo, 'Memo berhasil ' . ($memo->status === 'draft' ? 'disimpan sebagai draft.' : 'diterbitkan.'));
     }
 
-    /** Partial HTML utk modal "Lihat" (pola preview-hasil). */
-    public function show(Memo $memo)
+    /** Partial modal detail. */
+    public function show(Request $request, Memo $memo)
     {
-        $memo->load(['pembuat', 'penerima']);
+        $this->guardDraft($request, $memo);
+        $memo->load(['pembuat', 'penerima', 'files']);
 
         return view('pages.memo._detail', compact('memo'));
     }
 
+    /** Partial modal form (edit). */
     public function edit(Memo $memo)
     {
-        $users = User::where('active', 1)->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'username']);
+        $users = $this->daftarUser();
+        $memo->load(['penerima', 'files']);
 
-        return view('pages.memo.form', compact('memo', 'users'));
+        return view('pages.memo._form', compact('memo', 'users'));
     }
 
     public function update(Request $request, Memo $memo)
     {
-        $data = $request->validate([
-            'judul' => 'required|string|max:200',
-            'isi' => 'required|string',
-            'prioritas' => 'required|in:penting,kritis',
-            'ditugaskan_ke' => 'nullable|exists:users,id',
-            'due_date' => 'required|date',
-            'lampiran' => 'nullable|file|mimes:' . self::LAMPIRAN_MIMES . '|max:' . self::LAMPIRAN_MAX_KB,
-            'hapus_lampiran' => 'nullable',
-        ], [
-            'lampiran.max' => 'Ukuran lampiran maks ' . round(self::LAMPIRAN_MAX_KB / 1024) . ' MB.',
-            'lampiran.mimes' => 'Tipe lampiran: pdf, doc(x), xls(x), ppt(x), csv, txt, jpg, png.',
-        ]);
+        $data = $this->validasi($request);
 
-        $updates = [
+        $memo->update([
             'judul' => $data['judul'],
             'isi' => $data['isi'],
             'prioritas' => $data['prioritas'],
-            'ditugaskan_ke' => $data['ditugaskan_ke'] ?: null,
+            'status' => $data['status'],
             'due_date' => $data['due_date'],
-        ];
+        ]);
+        $memo->penerima()->sync($data['ditugaskan'] ?? []);
 
-        // Hapus lampiran eksisting (checkbox) ATAU ganti dgn file baru
-        $hapusCheckbox = $request->filled('hapus_lampiran');
-        $adaBaru = $request->hasFile('lampiran');
-        if ($memo->lampiran_path && ($hapusCheckbox || $adaBaru)) {
-            Storage::disk('local')->delete($memo->lampiran_path);
-            $memo->lampiran_path = null;
-            $memo->lampiran_nama = null;
-            $memo->lampiran_size = null;
+        // Hapus file yang dicentang (hanya milik memo ini)
+        if ($request->filled('hapus_file')) {
+            $ids = array_map('strval', (array) $request->input('hapus_file'));
+            foreach ($memo->files as $f) {
+                if (in_array((string) $f->id, $ids, true)) {
+                    if (Storage::disk('local')->exists($f->path)) {
+                        Storage::disk('local')->delete($f->path);
+                    }
+                    $f->delete();
+                }
+            }
         }
-        if ($adaBaru) {
-            $lampiran = $this->simpanLampiran($request);
-            $updates['lampiran_path'] = $lampiran['path'];
-            $updates['lampiran_nama'] = $lampiran['nama'];
-            $updates['lampiran_size'] = $lampiran['size'];
-        } elseif ($hapusCheckbox) {
-            $updates['lampiran_path'] = null;
-            $updates['lampiran_nama'] = null;
-            $updates['lampiran_size'] = null;
-        }
+        $this->simpanLampiran($request, $memo);
 
-        $memo->update($updates);
-        ActivityLog::catat('Ubah Memo', $this->ringkasMemo($memo));
+        ActivityLog::catat('Ubah Memo', $this->ringkasMemo($memo->fresh(['penerima', 'files'])));
 
-        return redirect()->route('memo.index')->with('success', 'Memo berhasil diperbarui.');
+        return $this->responsSimpan($request, $memo, 'Memo berhasil diperbarui.');
     }
 
-    public function destroy(Memo $memo)
+    public function destroy(Request $request, Memo $memo)
     {
-        $ringkas = $this->ringkasMemo($memo);
-        if ($memo->lampiran_path) {
-            Storage::disk('local')->delete($memo->lampiran_path);
+        $ringkas = $this->ringkasMemo($memo->load(['penerima', 'files']));
+        foreach ($memo->files as $f) {
+            if (Storage::disk('local')->exists($f->path)) {
+                Storage::disk('local')->delete($f->path);
+            }
         }
-        $memo->delete();
+        $memo->delete(); // memo_files cascade
         ActivityLog::catat('Hapus Memo', $ringkas);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => 'Memo berhasil dihapus.']);
+        }
 
         return redirect()->route('memo.index')->with('success', 'Memo berhasil dihapus.');
     }
 
-    /** Unduh lampiran (disk private — WAJIB lewat route ini, bukan /storage). */
-    public function downloadLampiran(Memo $memo)
+    /** Unduh satu lampiran (disk private — WAJIB lewat route ini). */
+    public function downloadFile(Request $request, Memo $memo, MemoFile $file)
     {
-        if (!$memo->lampiran_path || !Storage::disk('local')->exists($memo->lampiran_path)) {
-            abort(404, 'Lampiran tidak ada (sudah dihapus otomatis setelah 3 bulan due date, atau diganti).');
+        $this->guardDraft($request, $memo);
+        if ($file->memo_id !== $memo->id) {
+            abort(404);
+        }
+        if (!$file->aktif) {
+            abort(404, 'Lampiran sudah dihapus otomatis (retensi 3 bulan setelah due date) atau diganti.');
         }
 
-        return Storage::disk('local')->download(
-            $memo->lampiran_path,
-            $memo->lampiran_nama ?: basename($memo->lampiran_path)
-        );
+        return Storage::disk('local')->download($file->path, $file->nama ?: basename($file->path));
     }
 
-    private function simpanLampiran(Request $request): array
-    {
-        $file = $request->file('lampiran');
-        $path = $file->store('memo_attachments', 'local'); // disk local = storage/app/private
+    // ================= internals =================
 
-        return [
-            'path' => $path,
-            'nama' => $file->getClientOriginalName(),
-            'size' => $file->getSize(),
-        ];
+    private function validasi(Request $request): array
+    {
+        return $request->validate([
+            'judul' => 'required|string|max:200',
+            'isi' => 'required|string',
+            'prioritas' => 'required|in:normal,penting,urgent',
+            'status' => 'required|in:draft,terbit',
+            'ditugaskan' => 'nullable|array',
+            'ditugaskan.*' => 'exists:users,id',
+            'due_date' => 'required|date',
+            'lampiran' => 'nullable|array',
+            'lampiran.*' => 'file|mimes:' . self::LAMPIRAN_MIMES . '|max:' . self::LAMPIRAN_MAX_KB,
+        ], [
+            'lampiran.*.max' => 'Ukuran tiap lampiran maks ' . round(self::LAMPIRAN_MAX_KB / 1024) . ' MB.',
+            'lampiran.*.mimes' => 'Tipe lampiran: pdf, doc(x), xls(x), ppt(x), csv, txt, jpg, png.',
+            'ditugaskan.*.exists' => 'Ada user penugasan yang tidak valid.',
+        ]);
+    }
+
+    private function guardDraft(Request $request, Memo $memo): void
+    {
+        if ($memo->status === 'draft' && !$request->user()->canEdit(41)) {
+            abort(403, 'Memo draft hanya terlihat pembuat dan pengelola memo.');
+        }
+    }
+
+    private function simpanLampiran(Request $request, Memo $memo): void
+    {
+        foreach ($request->file('lampiran', []) as $file) {
+            $path = $file->store('memo_attachments', 'local'); // disk local = private
+            $memo->files()->create([
+                'path' => $path,
+                'nama' => $file->getClientOriginalName(),
+                'size' => $file->getSize(),
+            ]);
+        }
+    }
+
+    private function responsSimpan(Request $request, Memo $memo, string $pesan)
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $pesan]);
+        }
+
+        return redirect()->route('memo.index')->with('success', $pesan);
+    }
+
+    private function daftarUser()
+    {
+        return User::where('active', 1)->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'username']);
     }
 
     private function ringkasMemo(Memo $memo): string
     {
-        $penerima = $memo->penerima?->nama_lengkap ?? $memo->penerima?->username ?? 'semua (tanpa tugas spesifik)';
+        $penerima = $memo->penerima->isNotEmpty()
+            ? $memo->penerima->map(fn ($u) => $u->nama_lengkap ?: $u->username)->implode(', ')
+            : 'semua (tanpa tugas spesifik)';
+        $nFile = $memo->files->count();
 
         return sprintf(
-            '"%s" — prioritas %s, ditugaskan ke %s, due %s%s',
+            '"%s" — prioritas %s (%s), ditugaskan ke %s, due %s%s',
             $memo->judul,
             $memo->prioritas_label,
+            strtolower($memo->status_label),
             $penerima,
             $memo->due_date?->translatedFormat('d/m/Y') ?? '-',
-            $memo->lampiran_nama ? ', lampiran: ' . $memo->lampiran_nama : ''
+            $nFile > 0 ? ", {$nFile} lampiran" : ''
         );
     }
 }
