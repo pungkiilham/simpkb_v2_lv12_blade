@@ -173,8 +173,8 @@
                     <p class="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1">Alur kerja</p>
                     <ol class="list-decimal list-inside text-xs md:text-sm text-gray-600 space-y-1.5 leading-relaxed">
                         <li>Pilih menu laporan (Laporan Pelayanan / Laporan IKM / Log Aktivitas).</li>
-                        <li>Filter tanggal, jenis layanan, atau status → rekap tampil sesuai filter.</li>
-                        <li>Bila perlu arsip/presentasi → <b>Ekspor Excel</b>.</li>
+                        <li><b>Laporan Pelayanan</b>: tentukan periode <b>Dari–Sampai</b> (default bulan berjalan) + filter jenis layanan / asal wilayah (Kota Batu–Luar Kota) / status / hasil uji lewat <b>modal Filter</b> (tiap kategori ada opsi "Semua") → kartu ringkasan + tabel detail ringkas; <b>Ekspor Excel</b> mengikuti filter yang sama. <b>Laporan IKM</b> = rekap historis formulir lama; rekap formulir dinamis ada di menu <b>Hasil IKM</b>.</li>
+                        <li><b>Log Aktivitas</b>: riwayat tindakan pengguna dalam bahasa yang mudah dibaca (siapa mengubah data apa — nilai lama → baru); gunakan pencarian untuk investigasi.</li>
                         <li>Untuk investigasi per kendaraan: buka <b>Master Data → Semua Kendaraan → ikon jam (Riwayat Uji)</b> → halaman riwayat + foto kendaraan; <b>ikon mata</b> per baris = popup preview hasil uji — fungsi ini pindah dari halaman "Riwayat Layanan" lama (dihapus 25 Des 2026).</li>
                     </ol>
                 </div>
@@ -198,7 +198,9 @@
                         <li><b>Manajemen User</b>: buat akun, tetapkan role, tentukan penguji PIC, reset password bila lupa.</li>
                         <li><b>Pengaturan Role</b>: centang hak per menu (view/add/edit/delete/export) per role — misalnya role penguji hanya view+edit di menu pengujian.</li>
                         <li><b>Halaman Vendor</b>: sinkron master referensi (merek, tipe, varian, bahan bakar, kelas jalan, area, pegawai, dll.) dari sistem vendor; jalankan sinkron berkala agar data pendaftaran lengkap.</li>
-                        <li><b>Monitor Server</b>: pemakaian resource VPS real-time (CPU, RAM, disk, uptime, MySQL, OPcache, queue) — refresh otomatis tiap 10 detik; akses: <b>khusus role vendor</b> (menu grup Pengaturan).</li>
+                        <li><b>Jam Kerja &amp; Auto-Logout</b>: aturan sesi diatur dari halaman ini (bukan lagi file .env) — aktif/nonaktif, <b>hari kerja</b> (centang hari), jam kerja mulai–selesai (default 06:00–17:00 WIB), dan <b>masa sesi</b> di luar jam kerja (menit). Berlaku langsung setelah disimpan (cache 60 detik).</li>
+                        <li><b>Video Layar Antrian</b>: kelola playlist video TV ruang tunggu (<code>/antrian</code>) — tambah <b>link YouTube</b> (otomatis jadi embed), <b>upload file video</b> (mp4/webm/ogv/mov, maks 64 MB), atau iframe generik; atur urutan + aktif/nonaktif. Playlist kosong = video default lama.</li>
+                        <li><b>Monitor Server</b>: pemakaian resource VPS real-time (CPU, RAM, disk, uptime, MySQL, OPcache, queue) + histori grafik per menit — refresh otomatis tiap 10 detik; akses: <b>khusus role vendor</b> (menu grup Pengaturan).</li>
                         <li>Setiap perubahan dicatat di Log Aktivitas (menu Laporan).</li>
                     </ol>
                 </div>
@@ -247,9 +249,10 @@
                     <ol class="list-decimal list-inside text-xs md:text-sm text-gray-600 space-y-1.5 leading-relaxed">
                         <li>Login dengan username + password dari admin. Menu tidak terlihat = hak role belum diberikan → minta admin cek <b>Pengaturan Role</b>.</li>
                         <li>Ganti password: klik avatar profil (kanan atas) → <b>Ubah Password</b> → masukkan password lama + yang baru (min. 8 karakter).</li>
-                        <li><b>Jam kerja normal: 06:00–17:00 WIB.</b> Tepat pukul 17:00 semua sesi yang login pada jam kerja ditutup otomatis.</li>
-                        <li>Di luar jam kerja (17:00–06:00): tetap bisa login bila diperlukan, tetapi sesi dibatasi <b>1 jam</b> lalu ditutup otomatis, dan sistem menjalankan purge sesi tiap jam — supaya akun yang tertinggal tidak bisa disalahgunakan. Notifikasi muncul saat login di luar jam kerja.</li>
-                        <li>Pukul 06:00 sistem kembali normal seperti semula.</li>
+                        <li><b>Aturan jam kerja diatur di Vendor Settings → "Jam Kerja &amp; Auto-Logout"</b> (bukan lagi di file .env): hari kerja (centang hari — mis. Senin–Jumat saja), jam kerja (default 06:00–17:00 WIB), dan masa sesi di luar jam kerja (menit, default 60).</li>
+                        <li>Di dalam jam kerja → sistem normal. <b>Di luar jam kerja</b> (di luar hari/jam setting): sesi yang login pada jam kerja ditutup <b>instan</b> pada request berikutnya; sesi yang baru dibuat di luar jam kerja dibatasi <b>masa sesi</b> — tidak langsung ditendang agar pekerjaan malam/akhir pekan bisa diselesaikan.</li>
+                        <li>Di luar jam kerja sistem menjalankan <b>purge sesi tiap jam</b> (cron menit-05) — semua sesi dihapus sehingga cookie tertinggal tidak bisa disalahgunakan.</li>
+                        <li>Role <b>superadmin di-bypass</b> (tidak terkena middleware auto-logout — namun tetap kena purge per jam). Login di luar jam kerja tetap boleh + muncul <b>banner di halaman login</b> dan <b>popup notifikasi</b> sekali di halaman berikutnya.</li>
                     </ol>
                 </div>
             </div>
@@ -272,6 +275,33 @@
                         <li><b>Pengaturan IKM</b>: atur pertanyaan seperti Google Form — ubah teks pertanyaan, format jawaban (emoji rating 1–5, skala angka 1–5, pilihan ganda dengan opsi sendiri, teks singkat, paragraf), wajib/opional, urutan (naik/turun), dan status aktif. Perubahan langsung terlihat di formulir publik.</li>
                         <li><b>Hasil IKM</b> (<code>/ikm/hasil</code>): dashboard skor kepuasan — skor keseluruhan (persen + kategori A/B/C/D), rekap per pertanyaan (rata-rata, distribusi jawaban, % skor), tren 6 bulan, saran &amp; masukan terbaru, serta daftar responden; semua bisa didates filter.</li>
                         <li>Pertanyaan yang sudah memiliki jawaban <b>tidak bisa dihapus</b> — set status <b>Nonaktif</b> agar hilang dari formulir tanpa merusak riwayat hasil.</li>
+                    </ol>
+                </div>
+            </div>
+        </details>
+
+        {{-- ===== 11. Memo Internal ===== --}}
+        <details class="mb-3 border border-gray-200 rounded-lg bg-white shadow-sm">
+            <summary class="cursor-pointer px-4 py-3 text-sm font-bold text-gray-800 bg-gray-50 rounded-lg">11. Memo Internal</summary>
+            <div class="px-4 py-3 space-y-3">
+                <div>
+                    <p class="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1">Fungsi halaman ini</p>
+                    <p class="text-xs md:text-sm text-gray-600 leading-relaxed">
+                        Papan catatan internal UPT (menu tepat di bawah <b>Dashboard</b>): pengumuman, instruksi kerja,
+                        dan follow-up yang <b>dapat dilihat semua pengguna</b>, lengkap dengan prioritas, target
+                        penugasan, tenggat (due date), dan lampiran.
+                    </p>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1">Alur kerja</p>
+                    <ol class="list-decimal list-inside text-xs md:text-sm text-gray-600 space-y-1.5 leading-relaxed">
+                        <li><b>Membuat/mengubah memo</b> (khusus role dengan hak kelola: admin, superadmin, verifikator, vendor): tombol <b>Tambah Memo</b> → modal form — judul, isi, <b>prioritas</b> (Normal / Penting / Urgent), <b>due date</b>, status, penugasan, dan lampiran. Semua interaksi (lihat/ubah/tambah) lewat modal — tanpa pindah halaman.</li>
+                        <li><b>Status draft/terbit</b>: memo baru default = <b>DRAFT</b> — hanya terlihat pembuat & pengelola; ubah status ke <b>Terbit</b> agar terlihat semua pengguna. Filter "Memo: Semua/Terbit/Draft" hanya untuk pengelola.</li>
+                        <li><b>Penugasan by role or by user</b>: centang <b>role</b> = semua user aktif role itu ikut ditugaskan; atau centang user tertentu; atau <b>"Semua orang"</b>. Bisa dikombinasikan. Kosong = tanpa tugas spesifik.</li>
+                        <li><b>Lampiran majemuk</b> (pdf/word/excel/ppt/csv/txt/jpg/png, maks 10 MB per file): <b>klik nama lampiran = preview</b> (gambar/PDF/teks tampil langsung; dokumen office = unduh). Lampiran <b>dihapus otomatis 3 bulan setelah due date</b> (isi memo tetap).</li>
+                        <li><b>Due date & status</b>: badge otomatis — <span class="text-red-600 font-medium">Terlambat</span> / <span class="text-amber-600 font-medium">Jatuh Tempo</span> (≤7 hari) / <span class="text-green-600 font-medium">Aman</span> / <span class="text-emerald-600 font-medium">Selesai</span>. Tenggat yang sudah selesai dikerjakan klik <b>Tandai Selesai</b> (ikon check) — tidak lagi dihitung terlambat (dapat dibatalkan).</li>
+                        <li><b>Keamanan aksi</b>: menghapus memo <b>wajib verifikasi 2 langkah — ketik HAPUS</b>; menandai selesai/batal = konfirmasi dua tahap. Setiap tindakan tercatat di <b>Log Aktivitas</b> (menu Laporan).</li>
+                        <li>Kartu ringkasan di atas tabel: <b>Total Memo / Urgent / Terlambat / Jatuh Tempo</b> — angka keseluruhan (draft dihitung utk pengelola). Filter: prioritas, ditugaskan, status tenggat, pencarian judul/isi, baris per halaman (bawah).</li>
                     </ol>
                 </div>
             </div>
