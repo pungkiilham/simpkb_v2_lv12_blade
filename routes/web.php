@@ -325,7 +325,7 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:31,edit']], function () {
     Route::post('/pengaturanvendor/sync-subvehicletype', [VendorSettingController::class, 'syncSubVehicleType'])->name('pengaturanvendor.syncSubVehicleType');
     Route::post('/pengaturanvendor/sync-statuspenerbitan', [VendorSettingController::class, 'syncStatusPenerbitan'])->name('pengaturanvendor.syncStatusPenerbitan');
     Route::post('/pengaturanvendor/sync-all-tables', [VendorSettingController::class, 'syncAllTables'])->name('pengaturanvendor.syncAllTables');
-    Route::get('/pengaturanvendor/last-syncs', [VendorSettingController::class, 'getLastSyncs'])->name('pengaturanvendor.lastSyncs');
+    Route::get('/pengaturanvendor/last-syncs', [VendorSettingController::class, 'getLastSyncs'])->name('pengaturanvendor.getLastSyncs');
     // Jam Kerja & Video Antrian (26 Des 2026)
     Route::post('/pengaturanvendor/jam-kerja', [VendorSettingController::class, 'jamKerjaSave'])->name('pengaturanvendor.jamkerja');
     Route::post('/pengaturanvendor/video', [VendorSettingController::class, 'videoStore'])->name('pengaturanvendor.video.store');
