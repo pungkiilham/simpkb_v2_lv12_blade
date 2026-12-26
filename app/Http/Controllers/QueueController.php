@@ -20,7 +20,18 @@ class QueueController extends Controller
         // Playlist video layar antrian (26 Des 2026) — yang aktif, urut manual
         $videos = VideoAntrian::where('aktif', 1)->orderBy('urutan')->orderBy('id')->get();
 
-        return view('pages.antrian.display', compact('videos'));
+        // Seed awal kartu antrian — varian display PROD memakai $queueA/$queueB
+        // server-side (Queue terakhir DIPANGGIL hari ini per type; null = "Tidak Ada
+        // Antrian"). Data live tetap dari polling /api/queue/current (JS display).
+        // Staging tidak memakai seed ini (JS-nya seeding sendiri) — dikirim agar
+        // controller identik prod/staging.
+        $today = Carbon::today()->toDateString();
+        $queueA = Queue::where('type', 'A')->whereDate('created_at', $today)
+            ->whereNotNull('called_at')->orderByDesc('called_at')->first();
+        $queueB = Queue::where('type', 'B')->whereDate('created_at', $today)
+            ->whereNotNull('called_at')->orderByDesc('called_at')->first();
+
+        return view('pages.antrian.display', compact('videos', 'queueA', 'queueB'));
     }
 
     /**
