@@ -283,7 +283,8 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                 </svg>
                                             </button>
-                                            <form method="POST" action="{{ route('memo.selesai', $memo->id) }}" class="inline">
+                                            <form method="POST" action="{{ route('memo.selesai', $memo->id) }}" class="inline js-form-selesai"
+                                                data-judul="{{ $memo->judul }}" data-mode="{{ $memo->selesai_pada ? 'batal' : 'selesai' }}">
                                                 @csrf
                                                 <button type="submit"
                                                     class="p-1.5 rounded-lg {{ $memo->selesai_pada ? 'text-gray-400 hover:text-gray-600' : 'text-emerald-600 hover:bg-emerald-50' }}"
@@ -454,24 +455,85 @@
             });
         });
 
-        // Konfirmasi hapus via data-judul (JANGAN pakai directive blade di atribut
-        // onsubmit — quote mentah memotong atribut; ketangkap E2E 26 Des 2026).
-        document.querySelectorAll('form.js-form-hapus').forEach(function (f) {
-            f.addEventListener('submit', function (e) {
-                e.preventDefault();
-                var form = e.currentTarget;
+        // ===== Verifikasi 2 LANGKAH utk aksi penting (owner 26 Des 2026 —
+        // cegah klik salah): HAPUS = konfirmasi + WAJIB KETIK "HAPUS";
+        // TANDAI/BATAL SELESAI = konfirmasi + konfirmasi final.
+        // data-judul (BUKAN directive blade di atribut — quote memotong atribut).
+        function duaLangkahHapus(form, judul) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Hapus Memo?',
+                html: 'Memo <b>"' + judul + '"</b> beserta lampirannya akan dihapus permanen.',
+                showCancelButton: true,
+                confirmButtonText: 'Lanjutkan',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#dc2626'
+            }).then(function (r1) {
+                if (!r1.isConfirmed) return;
                 Swal.fire({
-                    icon: 'warning',
-                    title: 'Hapus Memo?',
-                    html: 'Memo <b>"' + (form.dataset.judul || '') + '"</b> beserta lampirannya akan dihapus permanen.',
+                    icon: 'error',
+                    title: 'Yakin benar-benar hapus?',
+                    html: 'Tindakan ini <b>tidak dapat dibatalkan</b>.<br>Ketik <b>HAPUS</b> untuk mengonfirmasi penghapusan memo "<b>' + judul + '</b>".',
                     showCancelButton: true,
-                    confirmButtonText: 'Ya, Hapus',
+                    confirmButtonText: 'Hapus Permanen',
                     cancelButtonText: 'Batal',
-                    confirmButtonColor: '#dc2626'
-                }).then(function (result) {
-                    if (result.isConfirmed) form.submit();
+                    confirmButtonColor: '#dc2626',
+                    input: 'text',
+                    inputPlaceholder: 'Ketik HAPUS di sini',
+                    inputValidator: function (value) {
+                        // return string = error (tombol confirm tetap disabled);
+                        // undefined/null = valid.
+                        return String(value).trim() !== 'HAPUS'
+                            ? 'Ketik HAPUS (huruf besar semua) untuk konfirmasi.'
+                            : undefined;
+                    }
+                }).then(function (r2) {
+                    if (r2.isConfirmed) form.submit();
                 });
             });
+        }
+
+        function duaLangkahSelesai(form, judul, mode) {
+            var selesai = mode !== 'batal';
+            var warna = selesai ? '#059669' : '#6b7280';
+            Swal.fire({
+                icon: 'question',
+                title: selesai ? 'Tandai selesai?' : 'Batalkan selesai?',
+                html: selesai
+                    ? 'Memo <b>"' + judul + '"</b> ditandai selesai — tidak lagi dihitung terlambat/jatuh tempo.'
+                    : 'Memo <b>"' + judul + '"</b> kembali berstatus aktif — bisa terhitung terlambat lagi.',
+                showCancelButton: true,
+                confirmButtonText: selesai ? 'Tandai Selesai' : 'Batalkan',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: warna
+            }).then(function (r1) {
+                if (!r1.isConfirmed) return;
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Yakin?',
+                    html: selesai
+                        ? 'Konfirmasi: tandai "<b>' + judul + '</b>" sebagai selesai.'
+                        : 'Konfirmasi: batalkan status selesai "<b>' + judul + '</b>".',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Lanjutkan',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: warna
+                }).then(function (r2) {
+                    if (r2.isConfirmed) form.submit();
+                });
+            });
+        }
+
+        // Delegated (menangkap form statis list + form partial modal yang di-inject)
+        document.addEventListener('submit', function (e) {
+            var form = e.target;
+            if (form.matches('form.js-form-hapus')) {
+                e.preventDefault();
+                duaLangkahHapus(form, form.dataset.judul || '');
+            } else if (form.matches('form.js-form-selesai')) {
+                e.preventDefault();
+                duaLangkahSelesai(form, form.dataset.judul || '', form.dataset.mode || 'selesai');
+            }
         });
     </script>
 @endsection

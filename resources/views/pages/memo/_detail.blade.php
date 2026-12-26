@@ -107,7 +107,8 @@
         {{-- Footer --}}
         <div class="flex items-center justify-end gap-2 px-4 md:px-5 py-3 border-t border-gray-200">
             @menuPrivilege(41, 'edit')
-                <form method="POST" action="{{ route('memo.selesai', $memo->id) }}">
+                <form method="POST" action="{{ route('memo.selesai', $memo->id) }}" class="js-form-selesai"
+                    data-judul="{{ $memo->judul }}" data-mode="{{ $memo->selesai_pada ? 'batal' : 'selesai' }}">
                     @csrf
                     <button type="submit"
                         class="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg border transition-colors {{ $memo->selesai_pada ? 'text-gray-600 bg-gray-50 border-gray-200 hover:bg-gray-100' : 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100' }}">
