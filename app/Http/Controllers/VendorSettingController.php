@@ -1924,10 +1924,10 @@ class VendorSettingController extends Controller
         $data = $request->validate([
             'jam_kerja_aktif' => ['nullable', 'boolean'],
             'hari_kerja' => ['nullable', 'array'],
-            'hari_kerja.*' => ['integer', 'between', 0, 6],
+            'hari_kerja.*' => ['integer', 'between:0,6'],
             'jam_kerja_mulai' => ['required', 'date_format:H:i'],
             'jam_kerja_selesai' => ['required', 'date_format:H:i'],
-            'masa_sesi' => ['required', 'integer', 'between', 5, 720],
+            'masa_sesi' => ['required', 'integer', 'between:5,720'],
         ]);
 
         $settings = VendorSetting::getSettings();
@@ -1972,8 +1972,8 @@ class VendorSettingController extends Controller
     {
         $data = $request->validate([
             'tipe' => ['required', 'in:link,upload'],
-            'url' => ['required_if:tipe,link', 'nullable', 'url', 'max', 500],
-            'judul' => ['nullable', 'string', 'max', 100],
+            'url' => ['required_if:tipe,link', 'nullable', 'url', 'max:500'],
+            'judul' => ['nullable', 'string', 'max:100'],
             'video' => ['required_if:tipe,upload', 'nullable', 'file', 'mimes:mp4,webm,ogv,mov', 'max:63000'],
         ]);
 
