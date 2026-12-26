@@ -172,6 +172,13 @@
                                 </div>
                                 <div class="p-2 space-y-1 max-h-60 overflow-y-auto">
                                     @foreach($jenisPengujians as $jp)
+                                    <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer border-b border-gray-100 mb-1">
+                                        <input type="checkbox"
+                                            :checked="filters.jenisLayanan.length === 0"
+                                            @change="if ($event.target.checked) filters.jenisLayanan = []"
+                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-3 text-sm font-medium text-gray-800">Semua</span>
+                                    </label>
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
                                             x-model="filters.jenisLayanan" 
@@ -198,6 +205,13 @@
                                     </h4>
                                 </div>
                                 <div class="p-2 space-y-1">
+                                    <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer border-b border-gray-100 mb-1">
+                                        <input type="checkbox"
+                                            :checked="filters.asal.length === 0"
+                                            @change="if ($event.target.checked) filters.asal = []"
+                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-3 text-sm font-medium text-gray-800">Semua</span>
+                                    </label>
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
                                             x-model="filters.asal" 
@@ -228,6 +242,13 @@
                                 </div>
                                 <div class="p-2 space-y-1 max-h-60 overflow-y-auto">
                                     @foreach($jenisKendaraans as $jk)
+                                    <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer border-b border-gray-100 mb-1">
+                                        <input type="checkbox"
+                                            :checked="filters.jenisKendaraan.length === 0"
+                                            @change="if ($event.target.checked) filters.jenisKendaraan = []"
+                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-3 text-sm font-medium text-gray-800">Semua</span>
+                                    </label>
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
                                             x-model="filters.jenisKendaraan" 
@@ -252,6 +273,13 @@
                                 </div>
                                 <div class="p-2 space-y-1">
                                     @foreach($jenisBahanBakars as $jb)
+                                    <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer border-b border-gray-100 mb-1">
+                                        <input type="checkbox"
+                                            :checked="filters.jenisBahanBakar.length === 0"
+                                            @change="if ($event.target.checked) filters.jenisBahanBakar = []"
+                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-3 text-sm font-medium text-gray-800">Semua</span>
+                                    </label>
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
                                             x-model="filters.jenisBahanBakar" 
@@ -275,6 +303,13 @@
                                     </h4>
                                 </div>
                                 <div class="p-2 space-y-1">
+                                    <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer border-b border-gray-100 mb-1">
+                                        <input type="checkbox"
+                                            :checked="filters.statusAktif.length === 0"
+                                            @change="if ($event.target.checked) filters.statusAktif = []"
+                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-3 text-sm font-medium text-gray-800">Semua</span>
+                                    </label>
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
                                             x-model="filters.statusAktif" 
@@ -304,6 +339,13 @@
                                     </h4>
                                 </div>
                                 <div class="p-2 space-y-1">
+                                    <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer border-b border-gray-100 mb-1">
+                                        <input type="checkbox"
+                                            :checked="filters.hasilUji.length === 0"
+                                            @change="if ($event.target.checked) filters.hasilUji = []"
+                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-3 text-sm font-medium text-gray-800">Semua</span>
+                                    </label>
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
                                             x-model="filters.hasilUji" 
