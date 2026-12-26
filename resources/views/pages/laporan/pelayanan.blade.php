@@ -31,16 +31,18 @@
                 <script>
                     function confirmExportLaporanExcel() {
                         @php
+                            // Export membawa filter periode + filter aktif yang sama
+                            // (26 Des 2026: tgl_awal/tgl_akhir + asal menggantikan bulan/tahun + asal_kendaraan)
                             $exportParams = array_merge(
-                                ['bulan' => $bulan, 'tahun' => $tahun, 'search' => $search],
-                                request()->only(['jenis_layanan', 'asal_kendaraan', 'jenis_kendaraan', 'jenis_bahan_bakar', 'status_aktif', 'hasil_uji'])
+                                ['tgl_awal' => $tglAwal->toDateString(), 'tgl_akhir' => $tglAkhir->toDateString(), 'search' => $search],
+                                request()->only(['jenis_layanan', 'asal', 'jenis_kendaraan', 'jenis_bahan_bakar', 'status_aktif', 'hasil_uji'])
                             );
                         @endphp
                         const exportUrl = @json(route('laporanpelayanan.export', $exportParams));
                         Swal.fire({
                             icon: 'question',
                             title: 'Unduh Laporan Excel?',
-                            text: 'Anda akan mengunduh laporan pelayanan bulan ini sebagai file Excel sesuai filter yang aktif. Lanjutkan?',
+                            text: 'Anda akan mengunduh laporan pelayanan sesuai filter yang aktif sebagai file Excel. Lanjutkan?',
                             showCancelButton: true,
                             confirmButtonText: 'Ya, Unduh',
                             cancelButtonText: 'Batal',
@@ -61,7 +63,7 @@
                 'isOpen' => false,
                 'filters' => [
                     'jenisLayanan' => request('jenis_layanan', []),
-                    'asalKendaraan' => request('asal_kendaraan', []),
+                    'asal' => request('asal', []),
                     'jenisKendaraan' => request('jenis_kendaraan', []),
                     'jenisBahanBakar' => request('jenis_bahan_bakar', []),
                     'statusAktif' => request('status_aktif', []),
@@ -75,8 +77,8 @@
                 <template x-for="(value, index) in filters.jenisLayanan" :key="'jl-'+index">
                     <input type="hidden" name="jenis_layanan[]" :value="value">
                 </template>
-                <template x-for="(value, index) in filters.asalKendaraan" :key="'ak-'+index">
-                    <input type="hidden" name="asal_kendaraan[]" :value="value">
+                <template x-for="(value, index) in filters.asal" :key="'ak-'+index">
+                    <input type="hidden" name="asal[]" :value="value">
                 </template>
                 <template x-for="(value, index) in filters.jenisKendaraan" :key="'jk-'+index">
                     <input type="hidden" name="jenis_kendaraan[]" :value="value">
@@ -93,25 +95,14 @@
                 
                 <div class="grid md:grid-cols-6 grid-cols-2 gap-4 items-end">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Bulan</label>
-                        <select name="bulan"
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Dari Tanggal</label>
+                        <input type="date" name="tgl_awal" value="{{ $tglAwal->toDateString() }}"
                             class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                            @for ($m = 1; $m <= 12; $m++)
-                                <option value="{{ str_pad($m, 2, '0', STR_PAD_LEFT) }}" 
-                                    {{ $bulan == str_pad($m, 2, '0', STR_PAD_LEFT) ? 'selected' : '' }}>
-                                    {{ \Carbon\Carbon::create()->month($m)->locale('id')->translatedFormat('F') }}
-                                </option>
-                            @endfor
-                        </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Tahun</label>
-                        <select name="tahun"
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Sampai Tanggal</label>
+                        <input type="date" name="tgl_akhir" value="{{ $tglAkhir->toDateString() }}"
                             class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                            @for ($y = date('Y'); $y >= 2020; $y--)
-                                <option value="{{ $y }}" {{ $tahun == $y ? 'selected' : '' }}>{{ $y }}</option>
-                            @endfor
-                        </select>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Cari</label>
@@ -142,25 +133,23 @@
                 </div>
             </form>
 
-            <!-- Modal Filter -->
-            <div x-show="isOpen" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95"
-                x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200"
-                x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
-                <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-                    <div class="fixed inset-0 transition-opacity" aria-hidden="true"
-                        x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0"
-                        x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200"
-                        x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
-                        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-sm"></div>
-                    </div>
-
-                    <div class="relative inline-block w-full max-w-4xl p-8 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl"
-                        @click.away="isOpen = false">
-                        <div class="flex justify-between items-center mb-8">
-                            <h3 class="text-xl font-bold text-gray-900">Filter Advanced Laporan Pelayanan</h3>
-                            <button @click="isOpen = false"
-                                class="text-gray-400 hover:text-gray-500 transition-colors duration-200">
+            <!-- Modal Filter (26 Des 2026: shell disamakan dgn modal lain — posisi
+                 tengah layar, backdrop klik-tutup, tombol X, Esc) -->
+            <div x-show="isOpen" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200"
+                x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+                class="fixed inset-0 z-50 overflow-y-auto" style="background-color: rgba(0,0,0,0.5); display: none;"
+                @click="if (event.target === $el || event.target.classList.contains('pv-wrap')) isOpen = false"
+                @keydown.escape.window="isOpen = false">
+                <div class="pv-wrap flex min-h-full items-center justify-center p-3 md:p-6">
+                    <div class="relative w-full max-w-4xl bg-white rounded-xl shadow-2xl">
+                        <div class="flex items-start justify-between gap-3 px-4 md:px-5 py-3 border-b border-gray-200">
+                            <div>
+                                <h3 class="text-base font-bold text-gray-800">Filter Lanjutan Laporan Pelayanan</h3>
+                                <p class="text-xs text-gray-500 mt-0.5">Pilih filter tambahan, lalu klik Terapkan Filter.</p>
+                            </div>
+                            <button type="button" @click="isOpen = false"
+                                class="text-gray-400 hover:text-gray-600 shrink-0" title="Tutup">
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M6 18L18 6M6 6l12 12" />
@@ -169,7 +158,7 @@
                         </div>
 
                         <!-- Modal Content -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="px-4 md:px-5 py-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             <!-- 1. Jenis Layanan Card -->
                             <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                                 <div class="bg-gray-50 px-3 py-2 border-b border-gray-100">
@@ -194,7 +183,8 @@
                                 </div>
                             </div>
 
-                            <!-- 2. Asal Kendaraan Card -->
+                            <!-- 2. Asal Wilayah Card (26 Des 2026: klasifikasi nyata
+                                 kabupaten — sama dgn filter Asal di master kendaraan) -->
                             <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                                 <div class="bg-gray-50 px-3 py-2 border-b border-gray-100">
                                     <h4 class="font-semibold text-gray-900 flex items-center">
@@ -204,23 +194,23 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                         </svg>
-                                        2. Asal Kendaraan
+                                        2. Asal Wilayah
                                     </h4>
                                 </div>
                                 <div class="p-2 space-y-1">
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
-                                            x-model="filters.asalKendaraan" 
-                                            value="batu"
+                                            x-model="filters.asal" 
+                                            value="kota_batu"
                                             class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                        <span class="ml-3 text-sm text-gray-700">Batu</span>
+                                        <span class="ml-3 text-sm text-gray-700">Kota Batu</span>
                                     </label>
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
-                                            x-model="filters.asalKendaraan" 
-                                            value="numpang_uji"
+                                            x-model="filters.asal" 
+                                            value="luar_kota"
                                             class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                        <span class="ml-3 text-sm text-gray-700">Numpang Uji</span>
+                                        <span class="ml-3 text-sm text-gray-700">Luar Kota</span>
                                     </label>
                                 </div>
                             </div>
@@ -317,14 +307,14 @@
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
                                             x-model="filters.hasilUji" 
-                                            value="1"
+                                            value="2"
                                             class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
                                         <span class="ml-3 text-sm text-gray-700">Lulus</span>
                                     </label>
                                     <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
                                         <input type="checkbox" 
                                             x-model="filters.hasilUji" 
-                                            value="2"
+                                            value="1"
                                             class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
                                         <span class="ml-3 text-sm text-gray-700">Tidak Lulus</span>
                                     </label>
@@ -333,13 +323,20 @@
                                             x-model="filters.hasilUji" 
                                             value="3"
                                             class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                        <span class="ml-3 text-sm text-gray-700">Belum/Pulang</span>
+                                        <span class="ml-3 text-sm text-gray-700">Dalam Proses</span>
+                                    </label>
+                                    <label class="flex items-center px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-all duration-150 cursor-pointer">
+                                        <input type="checkbox" 
+                                            x-model="filters.hasilUji" 
+                                            value="0"
+                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-3 text-sm text-gray-700">Belum Diisi</span>
                                     </label>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="mt-6 flex justify-end space-x-3">
+                        <div class="mt-2 flex justify-end space-x-3 px-4 md:px-5 pb-4">
                             <button type="button"
                                 @click="Object.keys(filters).forEach(key => filters[key] = [])"
                                 class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
@@ -354,6 +351,12 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Ringkasan periode (26 Des 2026: filter tanggal awal–akhir) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-lg font-bold text-gray-800">Ringkasan Periode</h2>
+            <span class="text-sm text-gray-500">{{ $tglAwal->translatedFormat('d M Y') }} – {{ $tglAkhir->translatedFormat('d M Y') }}</span>
         </div>
 
         <!-- Statistics Cards -->
@@ -426,73 +429,43 @@
         <div class="bg-white rounded-lg shadow-lg overflow-hidden">
             <div class="p-4 lg:p-6 bg-gray-50 border-b">
                 <h2 class="text-lg font-bold text-gray-800">
-                    Detail Data Pelayanan Bulanan - {{ $namaBulan }}/{{ $tahun }}
+                    Detail Data Pelayanan — {{ $tglAwal->translatedFormat('d M Y') }} – {{ $tglAkhir->translatedFormat('d M Y') }}
                 </h2>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead>
                         <tr class="bg-gray-50">
-                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">
-                                No
-                            </th>
-                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">
-                                Jenis Pemilik
-                            </th>
-                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">
-                                Nama Pemilik
-                            </th>
-                            <th class="hidden md:table-cell px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">
-                                Kontak
-                            </th>
-                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">
-                                Data Kendaraan
-                            </th>
-                            <th class="hidden lg:table-cell px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">
-                                Tanggal
-                            </th>
-                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">
-                                Status Pendaftaran
-                            </th>
-                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">
-                                Status Pengujian
-                            </th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center w-10">No</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">Tgl Catat</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">Nopol</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left whitespace-nowrap">No. Uji</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left">Nama Pemilik</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-left">Jenis Layanan</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">Status Daftar</th>
+                            <th class="px-2 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider text-center whitespace-nowrap">Hasil</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                         @forelse ($details as $index => $pengujian)
                             <tr class="hover:bg-gray-50 transition-colors">
-                                <td class="px-2 py-2 text-sm text-gray-900 text-center whitespace-nowrap">
+                                <td class="px-2 py-2 text-sm text-gray-500 text-center whitespace-nowrap">
                                     {{ $details->firstItem() + $index }}
                                 </td>
-                                <td class="px-2 py-2 text-sm text-gray-900">
-                                    {{ $pengujian->pendaftaran->kendaraan->jenisPemilik->name ?? '-' }}
+                                <td class="px-2 py-2 text-sm whitespace-nowrap">
+                                    {{ $pengujian->created_at ? \Carbon\Carbon::parse($pengujian->created_at)->format('d/m/Y') : '-' }}
+                                </td>
+                                <td class="px-2 py-2 text-sm font-medium text-gray-900 whitespace-nowrap">
+                                    {{ $pengujian->pendaftaran->kendaraan->nomor_kendaraan ?? '-' }}
+                                </td>
+                                <td class="px-2 py-2 text-sm whitespace-nowrap">
+                                    {{ $pengujian->pendaftaran->kendaraan->nomor_uji ?? '-' }}
                                 </td>
                                 <td class="px-2 py-2 text-sm text-gray-900">
-                                    <div class="flex flex-col">
-                                        <span class="font-medium">{{ $pengujian->pendaftaran->kendaraan->nama_pemilik ?? '-' }}</span>
-                                    </div>
-                                </td>
-                                <td class="hidden md:table-cell px-2 py-2 text-sm text-gray-900">
-                                    <div class="flex flex-col space-y-1 text-xs">
-                                        <span class="text-gray-600">KTP: {{ $pengujian->pendaftaran->kendaraan->nomor_identitas ?? '-' }}</span>
-                                        <span class="text-gray-600">WA: {{ $pengujian->pendaftaran->kendaraan->nomor_wa ?? '-' }}</span>
-                                    </div>
+                                    {{ $pengujian->pendaftaran->kendaraan->nama_pemilik ?? '-' }}
                                 </td>
                                 <td class="px-2 py-2 text-sm text-gray-900">
-                                    <div class="flex flex-col space-y-1 text-xs">
-                                        <span><strong>Nopol:</strong> {{ $pengujian->pendaftaran->kendaraan->nomor_kendaraan ?? '-' }}</span>
-                                        <span class="text-gray-600"><strong>No Rangka:</strong> {{ $pengujian->pendaftaran->kendaraan->nomor_rangka ?? '-' }}</span>
-                                        <span class="text-gray-600"><strong>No Uji:</strong> {{ $pengujian->pendaftaran->kendaraan->nomor_uji ?? '-' }}</span>
-                                        <span class="text-gray-600"><strong>Jenis:</strong> {{ $pengujian->pendaftaran->kendaraan->jenisKendaraan->name ?? '-' }}</span>
-                                    </div>
-                                </td>
-                                <td class="hidden lg:table-cell px-2 py-2 text-sm text-gray-900 text-center whitespace-nowrap">
-                                    <div class="flex flex-col space-y-1 text-xs">
-                                        <span><strong>Tgl Daftar:</strong> {{ $pengujian->pendaftaran->created_at ? \Carbon\Carbon::parse($pengujian->pendaftaran->created_at)->format('d-m-Y') : '-' }}</span>
-                                        <span class="text-gray-600"><strong>Tgl Uji:</strong> {{ $pengujian->created_at ? \Carbon\Carbon::parse($pengujian->created_at)->format('d-m-Y') : '-' }}</span>
-                                        <span class="text-gray-600"><strong>Tgl Mati Uji:</strong> {{ $pengujian->pendaftaran->kendaraan->tgl_mati_uji ? \Carbon\Carbon::parse($pengujian->pendaftaran->kendaraan->tgl_mati_uji)->format('d-m-Y') : '-' }}</span>
-                                    </div>
+                                    {{ $pengujian->pendaftaran->jenisPengujian->name ?? '-' }}
                                 </td>
                                 <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
                                     @if ($pengujian->pendaftaran->status_pendaftaran == 1)
@@ -510,21 +483,21 @@
                                     @endif
                                 </td>
                                 <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
-                                    @if ($pengujian->hasil_pengujian == 1)
+                                    @if ($pengujian->hasil_pengujian == 2)
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                             Lulus
                                         </span>
-                                    @elseif ($pengujian->hasil_pengujian == 2)
+                                    @elseif ($pengujian->hasil_pengujian == 1)
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
                                             Tidak Lulus
                                         </span>
                                     @elseif ($pengujian->hasil_pengujian == 3)
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                            Belum Uji
+                                            Dalam Proses
                                         </span>
                                     @else
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                            -
+                                            Belum
                                         </span>
                                     @endif
                                 </td>
@@ -541,7 +514,7 @@
                                             Tidak ada data untuk periode yang dipilih
                                         </p>
                                         <p class="text-gray-400 text-sm">
-                                            Data pelayanan bulan {{ $namaBulan }}/{{ $tahun }} tidak ditemukan
+                                            Data pelayanan periode {{ $tglAwal->translatedFormat('d M Y') }} – {{ $tglAkhir->translatedFormat('d M Y') }} tidak ditemukan
                                         </p>
                                     </div>
                                 </td>

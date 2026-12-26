@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -9,20 +10,26 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
+/**
+ * Export Laporan Pelayanan — 26 Des 2026: periode = tanggal awal s/d akhir
+ * (menggantikan bulan/tahun); semantik hasil dibetulkan (2=Lulus, 1=Tidak
+ * Lulus, 3=Dalam Proses); kolom tgl Mati Uji pakai nama kolom benar
+ * (tanggal_mati_uji — sebelumnya 'tgl_mati_uji' yang tidak ada → selalu '-').
+ */
 class LaporanPelayananExport implements FromCollection, WithHeadings, WithMapping, WithTitle, WithStyles
 {
     protected $data;
     protected $summary;
-    protected $bulan;
-    protected $tahun;
+    protected $tglAwal;
+    protected $tglAkhir;
     protected $rowNumber = 0;
 
-    public function __construct($data, $summary, $bulan, $tahun)
+    public function __construct($data, $summary, $tglAwal, $tglAkhir)
     {
         $this->data = $data;
         $this->summary = $summary;
-        $this->bulan = $bulan;
-        $this->tahun = $tahun;
+        $this->tglAwal = $tglAwal;
+        $this->tglAkhir = $tglAkhir;
     }
 
     public function collection()
@@ -30,10 +37,15 @@ class LaporanPelayananExport implements FromCollection, WithHeadings, WithMappin
         return $this->data;
     }
 
+    private function periode(): string
+    {
+        return $this->tglAwal->translatedFormat('d M Y') . ' s/d ' . $this->tglAkhir->translatedFormat('d M Y');
+    }
+
     public function headings(): array
     {
         return [
-            ['Laporan Pelayanan - ' . $this->bulan . '/' . $this->tahun],
+            ['Laporan Pelayanan - ' . $this->periode()],
             [],
             ['RINGKASAN DATA'],
             ['Pendaftaran Diterima', $this->summary['pendaftaran']['diterima']],
@@ -48,7 +60,7 @@ class LaporanPelayananExport implements FromCollection, WithHeadings, WithMappin
             [],
             ['Hasil Uji Lulus', $this->summary['hasil_uji']['lulus']],
             ['Hasil Uji Tidak Lulus', $this->summary['hasil_uji']['tidak_lulus']],
-            ['Belum Uji', $this->summary['hasil_uji']['belum_uji']],
+            ['Belum/Dalam Proses', $this->summary['hasil_uji']['belum_uji']],
             [],
             [],
             ['DETAIL DATA PELAYANAN'],
@@ -80,11 +92,14 @@ class LaporanPelayananExport implements FromCollection, WithHeadings, WithMappin
 
         $statusPendaftaran = $pendaftaran->status_pendaftaran == 1 ? 'Diterima' : 'Ditolak';
 
-        $statusPengujian = 'Belum Uji';
-        if ($pengujian->hasil_pengujian == 1) {
+        // Semantik benar (26 Des 2026): 2=Lulus, 1=Tidak Lulus, 3=Dalam Proses
+        $statusPengujian = 'Belum';
+        if ($pengujian->hasil_pengujian == 2) {
             $statusPengujian = 'Lulus';
-        } elseif ($pengujian->hasil_pengujian == 2) {
+        } elseif ($pengujian->hasil_pengujian == 1) {
             $statusPengujian = 'Tidak Lulus';
+        } elseif ($pengujian->hasil_pengujian == 3) {
+            $statusPengujian = 'Dalam Proses';
         }
 
         return [
@@ -97,9 +112,9 @@ class LaporanPelayananExport implements FromCollection, WithHeadings, WithMappin
             $kendaraan->nomor_rangka ?? '-',
             $kendaraan->nomor_uji ?? '-',
             $kendaraan->jenisKendaraan->name ?? '-',
-            $pendaftaran->created_at ? $pendaftaran->created_at->format('d-m-Y') : '-',
-            $pengujian->created_at ? $pengujian->created_at->format('d-m-Y') : '-',
-            $kendaraan->tgl_mati_uji ? date('d-m-Y', strtotime($kendaraan->tgl_mati_uji)) : '-',
+            $pendaftaran->created_at ? Carbon::parse($pendaftaran->created_at)->format('d-m-Y') : '-',
+            $pengujian->created_at ? Carbon::parse($pengujian->created_at)->format('d-m-Y') : '-',
+            ($kendaraan->tanggal_mati_uji ?? null) ? Carbon::parse($kendaraan->tanggal_mati_uji)->format('d-m-Y') : '-',
             $statusPendaftaran,
             $statusPengujian
         ];
