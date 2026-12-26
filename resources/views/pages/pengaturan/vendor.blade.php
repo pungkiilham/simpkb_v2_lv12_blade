@@ -433,7 +433,7 @@
                                 <select id="videoTipe" name="tipe" onchange="toggleVideoForm()"
                                     class="w-full px-4 py-2 rounded-xl border border-gray-200 bg-gray-50 text-gray-600 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
                                     <option value="link">Link (YouTube / URL video)</option>
-                                    <option value="upload">Upload file (mp4/webm, maks 100 MB)</option>
+                                    <option value="upload">Upload file (mp4/webm, maks 64 MB)</option>
                                 </select>
                             </div>
                             <div>

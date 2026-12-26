@@ -1974,7 +1974,7 @@ class VendorSettingController extends Controller
             'tipe' => ['required', 'in:link,upload'],
             'url' => ['required_if:tipe,link', 'nullable', 'url', 'max', 500],
             'judul' => ['nullable', 'string', 'max', 100],
-            'video' => ['required_if:tipe,upload', 'nullable', 'file', 'mimes:mp4,webm,ogv,mov', 'max', 102400],
+            'video' => ['required_if:tipe,upload', 'nullable', 'file', 'mimes:mp4,webm,ogv,mov', 'max', 63000],
         ]);
 
         $urutan = (int) VideoAntrian::max('urutan') + 1;
