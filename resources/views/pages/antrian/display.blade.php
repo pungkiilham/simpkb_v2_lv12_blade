@@ -161,11 +161,16 @@
     {{-- Player playlist video antrian (26 Des 2026) — link YouTube/upload/generic,
          rotasi otomatis; kosong = video default lama (mRr4YvPvunI). --}}
     <script>
-        const videoPlaylistRaw = @json($videos->map(fn($v) => [
-            'tipe' => $v->tipe,
-            'src' => $v->tipe === 'upload' ? $v->fileUrl() : $v->url,
-            'judul' => $v->judul ?: 'Video',
-        ]));
+        @php
+            // Dibangun di @php — @json() Blade tidak mampu mem-parse ekspansi
+            // arrow function + array di dalam argumennya (terpotong saat compile).
+            $videoPlaylistData = $videos->map(fn($v) => [
+                'tipe' => $v->tipe,
+                'src' => $v->tipe === 'upload' ? $v->fileUrl() : $v->url,
+                'judul' => $v->judul ?: 'Video',
+            ])->values();
+        @endphp
+        const videoPlaylistRaw = @json($videoPlaylistData);
 
         (function () {
             const playerEl = document.getElementById('videoPlayer');
