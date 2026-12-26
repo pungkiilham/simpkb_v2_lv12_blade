@@ -194,7 +194,7 @@
                                             {{ optional($activity->created_at)->format('d/m/Y H:i') ?? '-' }}
                                         </td>
                                         <td class="px-4 md:px-5 py-2.5 text-center whitespace-nowrap">
-                                            <a href="{{ route('pengujian.show', $activity->id) }}"
+                                            <button type="button" onclick="openPreviewHasil('{{ $activity->id }}')"
                                                 class="text-blue-600 hover:text-blue-800 inline-flex" title="Lihat">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -202,7 +202,7 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                         d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                                 </svg>
-                                            </a>
+                                            </button>
                                         </td>
                                     </tr>
                                 @empty
@@ -290,6 +290,8 @@
             </div>
         </div>
     </div>
+        {{-- Root popup Preview Hasil Uji (fetch partial per pengujian — 26 Des 2026) --}}
+        <div id="previewHasilRoot"></div>
 @endsection
 
 @push('scripts')
@@ -400,5 +402,26 @@
                 render('bulan');
             })();
         });
+
+        // ===== Popup Preview Hasil Uji — sama seperti Riwayat Uji kendaraan (26 Des 2026):
+        // tombol "Lihat" di card Aktivitas Terbaru tidak re-route ke halaman pengujian =====
+        function openPreviewHasil(id) {
+            var root = document.getElementById('previewHasilRoot');
+            root.innerHTML = '<div class="fixed inset-0 z-50 flex items-center justify-center" style="background-color:rgba(0,0,0,.5);"><div class="bg-white rounded-lg px-6 py-4 text-sm text-gray-600 shadow-xl">Memuat hasil uji…</div></div>';
+            document.body.style.overflow = 'hidden';
+            fetch('{{ url("pengujian") }}/' + encodeURIComponent(id) + '/preview-hasil', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
+            })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+                .then(function (html) { root.innerHTML = html; })
+                .catch(function () {
+                    root.innerHTML = '<div class="fixed inset-0 z-50 flex items-center justify-center" style="background-color:rgba(0,0,0,.5);"><div class="bg-white rounded-lg px-6 py-4 text-sm text-red-600 shadow-xl">Gagal memuat hasil uji.</div></div>';
+                });
+        }
+        function closePreviewHasil() {
+            document.getElementById('previewHasilRoot').innerHTML = '';
+            document.body.style.overflow = '';
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePreviewHasil(); });
     </script>
 @endpush
