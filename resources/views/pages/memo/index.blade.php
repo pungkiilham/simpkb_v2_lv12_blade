@@ -209,9 +209,7 @@
                                 </td>
                                 <td class="px-2 py-2 text-sm text-gray-900 align-top">
                                     @if ($memo->penerima->isNotEmpty())
-                                        <div class="max-w-[180px] truncate" title="{{ $memo->penerima->map(fn ($u) => $u->nama_lengkap ?: $u->username)->implode(', ') }}">
-                                            {{ $memo->penerima->map(fn ($u) => $u->nama_lengkap ?: $u->username)->implode(', ') }}
-                                        </div>
+                                        <div class="max-w-[180px] truncate" title="{{ $memo->tugas_label }}">{{ $memo->tugas_label }}</div>
                                     @else
                                         <span class="text-gray-400">—</span>
                                     @endif
@@ -533,6 +531,35 @@
             } else if (form.matches('form.js-form-selesai')) {
                 e.preventDefault();
                 duaLangkahSelesai(form, form.dataset.judul || '', form.dataset.mode || 'selesai');
+            }
+        });
+
+        // ===== Sinkronisasi penugasan dlm form modal (rev-4: by role/user/
+        // semua orang). Centang role = semua user aktif role itu ikut
+        // ter-centang (snapshot saat simpan dilakukan server). Listener
+        // delegated — form modal di-inject dinamis.
+        function syncTugasSemuaOrang() {
+            var box = document.getElementById('tugas-semua-orang');
+            if (!box) return;
+            var all = document.querySelectorAll('#memoModalRoot .js-user-cb');
+            var checked = document.querySelectorAll('#memoModalRoot .js-user-cb:checked');
+            box.checked = all.length > 0 && all.length === checked.length;
+        }
+        document.addEventListener('change', function (e) {
+            var t = e.target;
+            if (!t.matches || !t.closest('#memoModalRoot')) return;
+            if (t.matches('.js-role-cb')) {
+                var rid = t.getAttribute('data-role');
+                var cbs = document.querySelectorAll('#memoModalRoot .js-user-cb[data-role="' + rid + '"]');
+                for (var i = 0; i < cbs.length; i++) { cbs[i].checked = t.checked; }
+                syncTugasSemuaOrang();
+            } else if (t.matches('.js-user-cb')) {
+                syncTugasSemuaOrang();
+            } else if (t.id === 'tugas-semua-orang') {
+                var allU = document.querySelectorAll('#memoModalRoot .js-user-cb');
+                var allR = document.querySelectorAll('#memoModalRoot .js-role-cb');
+                for (var j = 0; j < allU.length; j++) { allU[j].checked = t.checked; }
+                for (var k = 0; k < allR.length; k++) { allR[k].checked = t.checked; }
             }
         });
     </script>

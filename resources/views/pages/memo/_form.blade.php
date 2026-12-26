@@ -69,19 +69,47 @@
             </div>
             <p class="text-xs text-gray-400 -mt-2">Lampiran dihapus otomatis 3 bulan setelah due date. Draft hanya terlihat pembuat & pengelola memo.</p>
 
+            @php
+                $assignedIds = $isEdit ? $memo->penerima->pluck('id')->all() : [];
+            @endphp
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Ditugaskan kepada <span class="text-gray-400 font-normal">(boleh lebih dari satu)</span></label>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Ditugaskan kepada <span class="text-gray-400 font-normal">(by role or by user — boleh lebih dari satu)</span></label>
+
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 mb-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-800 cursor-pointer hover:bg-gray-50">
+                    <input type="checkbox" id="tugas-semua-orang"
+                        {{ $isEdit && $users->isNotEmpty() && count($assignedIds) >= $users->count() ? 'checked' : '' }}
+                        class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    Semua orang
+                </label>
+
+                <p class="text-xs text-gray-500 mb-1.5">Per role — centang role = SEMUA user aktif dengan role itu ikut di-assign:</p>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    @foreach ($roles as $r)
+                        @php
+                            $members = $users->where('role_id', $r->id);
+                            $allAssigned = $members->isNotEmpty() && $members->every(fn ($u) => in_array($u->id, $assignedIds));
+                        @endphp
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-700 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" name="roles[]" value="{{ $r->id }}" data-role="{{ $r->id }}"
+                                class="js-role-cb rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                {{ $allAssigned ? 'checked' : '' }}>
+                            {{ $r->name }}
+                        </label>
+                    @endforeach
+                </div>
+
+                <p class="text-xs text-gray-500 mb-1.5">Per user:</p>
                 <div class="border border-gray-200 rounded-lg max-h-40 overflow-y-auto p-2 space-y-1">
                     @foreach ($users as $u)
                         <label class="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-gray-50 cursor-pointer">
-                            <input type="checkbox" name="ditugaskan[]" value="{{ $u->id }}"
+                            <input type="checkbox" name="ditugaskan[]" value="{{ $u->id }}" data-role="{{ $u->role_id }}"
                                 {{ $isEdit && $memo->penerima->contains('id', $u->id) ? 'checked' : '' }}
-                                class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                class="js-user-cb rounded border-gray-300 text-blue-600 focus:ring-blue-500">
                             <span class="text-sm text-gray-700">{{ $u->nama_lengkap ?: $u->username }} <span class="text-xs text-gray-400">({{ $u->username }})</span></span>
                         </label>
                     @endforeach
                 </div>
-                <p class="text-xs text-gray-400 mt-1">Kosong = tanpa tugas spesifik (untuk semua).</p>
+                <p class="text-xs text-gray-400 mt-1">Kosong = tanpa tugas spesifik (untuk semua). "Semua orang" = centang seluruh user aktif.</p>
             </div>
 
             <div>

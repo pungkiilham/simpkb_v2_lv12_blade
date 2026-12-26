@@ -89,6 +89,24 @@ class Memo extends Model
     }
 
     /**
+     * Label penugasan utk list/modal/log: semua user aktif ter-assign →
+     * "Semua orang (N user)"; selain itu daftar nama. (Kosong = tanpa tugas
+     * spesifik — ditangani terpisah di view.)
+     */
+    public function getTugasLabelAttribute(): string
+    {
+        if ($this->penerima->isEmpty()) {
+            return '-';
+        }
+        $aktif = User::where('active', 1)->count();
+        if ($aktif > 0 && $this->penerima->count() >= $aktif) {
+            return 'Semua orang (' . $this->penerima->count() . ' user)';
+        }
+
+        return $this->penerima->map(fn ($u) => $u->nama_lengkap ?: $u->username)->implode(', ');
+    }
+
+    /**
      * Status due date: selesai (ditandai selesai — tidak dihitung terlambat) |
      * terlambat | jatuh tempo (<= 7 hari) | aman.
      * Return array(key,label,class) — siap render badge.

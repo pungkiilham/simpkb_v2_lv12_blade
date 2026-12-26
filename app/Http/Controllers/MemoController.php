@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Memo;
 use App\Models\MemoFile;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -100,8 +101,9 @@ class MemoController extends Controller
     {
         $memo = null;
         $users = $this->daftarUser();
+        $roles = Role::orderBy('id')->get(['id', 'name']);
 
-        return view('pages.memo._form', compact('memo', 'users'));
+        return view('pages.memo._form', compact('memo', 'users', 'roles'));
     }
 
     public function store(Request $request)
@@ -116,7 +118,7 @@ class MemoController extends Controller
             'dibuat_oleh' => $request->user()->id,
             'due_date' => $data['due_date'],
         ]);
-        $memo->penerima()->sync($data['ditugaskan'] ?? []);
+        $memo->penerima()->sync($this->resolvePenerima($data));
         $this->simpanLampiran($request, $memo);
 
         ActivityLog::catat('Tambah Memo', $this->ringkasMemo($memo->fresh(['penerima', 'files'])));
@@ -137,9 +139,10 @@ class MemoController extends Controller
     public function edit(Memo $memo)
     {
         $users = $this->daftarUser();
+        $roles = Role::orderBy('id')->get(['id', 'name']);
         $memo->load(['penerima', 'files']);
 
-        return view('pages.memo._form', compact('memo', 'users'));
+        return view('pages.memo._form', compact('memo', 'users', 'roles'));
     }
 
     public function update(Request $request, Memo $memo)
@@ -153,7 +156,7 @@ class MemoController extends Controller
             'status' => $data['status'],
             'due_date' => $data['due_date'],
         ]);
-        $memo->penerima()->sync($data['ditugaskan'] ?? []);
+        $memo->penerima()->sync($this->resolvePenerima($data));
 
         // Hapus file yang dicentang (hanya milik memo ini)
         if ($request->filled('hapus_file')) {
@@ -269,6 +272,8 @@ class MemoController extends Controller
             'status' => 'required|in:draft,terbit',
             'ditugaskan' => 'nullable|array',
             'ditugaskan.*' => 'exists:users,id',
+            'roles' => 'nullable|array',
+            'roles.*' => 'exists:roles,id',
             'due_date' => 'required|date',
             'lampiran' => 'nullable|array',
             'lampiran.*' => 'file|mimes:' . self::LAMPIRAN_MIMES . '|max:' . self::LAMPIRAN_MAX_KB,
@@ -276,7 +281,28 @@ class MemoController extends Controller
             'lampiran.*.max' => 'Ukuran tiap lampiran maks ' . round(self::LAMPIRAN_MAX_KB / 1024) . ' MB.',
             'lampiran.*.mimes' => 'Tipe lampiran: pdf, doc(x), xls(x), ppt(x), csv, txt, jpg, png.',
             'ditugaskan.*.exists' => 'Ada user penugasan yang tidak valid.',
+            'roles.*.exists' => 'Ada role penugasan yang tidak valid.',
         ]);
+    }
+
+    /**
+     * Resolve penerima = user yang dicentang + SEMUA user aktif dari role yang
+     * dicentang (permintaan owner 26 Des: by role or by user + "ke semua
+     * orang" = semua user ter-resolve client-side ikut tersimpan snapshot).
+     * Snapshot saat simpan (bukan relasi dinamis) — sesuai frasa "when role
+     * di-checked, semua user dgn role itu akan ke-assign".
+     */
+    private function resolvePenerima(array $data): array
+    {
+        $ids = array_map('intval', $data['ditugaskan'] ?? []);
+
+        $roleIds = array_map('intval', $data['roles'] ?? []);
+        if ($roleIds) {
+            $userIds = User::whereIn('role_id', $roleIds)->where('active', 1)->pluck('id');
+            $ids = array_merge($ids, $userIds->all());
+        }
+
+        return array_values(array_unique($ids));
     }
 
     private function guardDraft(Request $request, Memo $memo): void
@@ -314,9 +340,7 @@ class MemoController extends Controller
 
     private function ringkasMemo(Memo $memo): string
     {
-        $penerima = $memo->penerima->isNotEmpty()
-            ? $memo->penerima->map(fn ($u) => $u->nama_lengkap ?: $u->username)->implode(', ')
-            : 'semua (tanpa tugas spesifik)';
+        $penerima = $memo->penerima->isNotEmpty() ? $memo->tugas_label : 'semua (tanpa tugas spesifik)';
         $nFile = $memo->files->count();
 
         return sprintf(

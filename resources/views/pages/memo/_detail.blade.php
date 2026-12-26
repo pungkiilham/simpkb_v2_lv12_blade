@@ -44,7 +44,7 @@
                 <div class="bg-gray-50 rounded-lg p-3">
                     <p class="text-xs text-gray-400 mb-0.5">Ditugaskan kepada</p>
                     @if ($memo->penerima->isNotEmpty())
-                        <p class="text-sm font-medium text-gray-800">{{ $memo->penerima->map(fn ($u) => $u->nama_lengkap ?: $u->username)->implode(', ') }}</p>
+                        <p class="text-sm font-medium text-gray-800">{{ $memo->tugas_label }}</p>
                     @else
                         <p class="text-sm font-medium text-gray-800">Semua (tanpa tugas spesifik)</p>
                     @endif
