@@ -2,10 +2,10 @@
 
 @section('content')
     <div class="p-3 md:p-4 max-w-full">
-        <!-- Header Section -->
-        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-                <div class="flex items-center justify-start">
+        <!-- Header Section (style disamakan dgn Master Data — 26 Des 2026) -->
+        <div class="bg-white rounded-xl shadow-lg p-3 md:p-4 mb-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                <div class="flex items-center">
                     <div class="p-1.5 bg-gradient-to-r from-indigo-600 to-blue-500 rounded-lg mr-2">
                         <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -13,13 +13,13 @@
                         </svg>
                     </div>
                     <div>
-                        <h1 class="text-2xl font-bold text-gray-800 mb-1">Laporan Pelayanan</h1>
-                        <p class="text-sm text-gray-600">Statistik dan Riwayat Pelayanan UPT PKB | Per Bulan</p>
+                        <h1 class="text-xl md:text-2xl font-bold text-gray-800">Laporan Pelayanan</h1>
+                        <p class="text-sm text-gray-600 mt-0.5">Rekap pelayanan UPT PKB — {{ $tglAwal->translatedFormat('d M Y') }} – {{ $tglAkhir->translatedFormat('d M Y') }}</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="confirmExportLaporanExcel()"
-                        class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-all shadow-md hover:shadow-lg">
+                        class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -71,8 +71,9 @@
                 ]
             ];
         @endphp
-        <div x-data='@json($alpineData)' class="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <form action="{{ route('laporanpelayanan') }}" method="GET" id="filterForm">
+        <div x-data='@json($alpineData)' class="mb-4">
+            <form action="{{ route('laporanpelayanan') }}" method="GET" id="filterForm"
+                class="bg-white rounded-xl shadow-lg p-3 md:p-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <!-- Hidden inputs for advanced filters -->
                 <template x-for="(value, index) in filters.jenisLayanan" :key="'jl-'+index">
                     <input type="hidden" name="jenis_layanan[]" :value="value">
@@ -92,42 +93,48 @@
                 <template x-for="(value, index) in filters.hasilUji" :key="'hu-'+index">
                     <input type="hidden" name="hasil_uji[]" :value="value">
                 </template>
-                
-                <div class="grid md:grid-cols-6 grid-cols-2 gap-4 items-end">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Dari Tanggal</label>
-                        <input type="date" name="tgl_awal" value="{{ $tglAwal->toDateString() }}"
-                            class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Sampai Tanggal</label>
-                        <input type="date" name="tgl_akhir" value="{{ $tglAkhir->toDateString() }}"
-                            class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Cari</label>
-                        <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Nama, No Polisi, No Rangka..."
-                            class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Per Halaman</label>
-                        <select name="per_page"
-                            class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
-                            <option value="25" {{ $perPage == 25 ? 'selected' : '' }}>25</option>
-                            <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>50</option>
-                            <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>100</option>
-                        </select>
-                    </div>
-                    <button @click.prevent="isOpen = true" type="button"
-                        class="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+
+                {{-- Field bergaya Master Data (26 Des 2026) --}}
+                <div class="flex items-center gap-2">
+                    <label for="tgl_awal" class="text-sm text-gray-600 whitespace-nowrap">Dari:</label>
+                    <input type="date" name="tgl_awal" id="tgl_awal" value="{{ $tglAwal->toDateString() }}"
+                        class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="tgl_akhir" class="text-sm text-gray-600 whitespace-nowrap">Sampai:</label>
+                    <input type="date" name="tgl_akhir" id="tgl_akhir" value="{{ $tglAkhir->toDateString() }}"
+                        class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="search-lap" class="sr-only">Cari</label>
+                    <input type="text" name="search" id="search-lap" value="{{ $search ?? '' }}"
+                        placeholder="Cari nama, nopol, no uji..."
+                        class="text-sm border border-gray-200 rounded-lg py-2 px-3 w-56 md:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="per_page" class="text-sm text-gray-600 whitespace-nowrap">Per Halaman:</label>
+                    <select name="per_page" id="per_page"
+                        class="text-sm border border-gray-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                        <option value="25" {{ $perPage == 25 ? 'selected' : '' }}>25</option>
+                        <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>50</option>
+                        <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>100</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" @click.prevent="isOpen = true"
+                        class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
                         </svg>
                         Filter
                     </button>
                     <button type="submit"
-                        class="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        class="inline-flex items-center px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
                         Tampilkan Data
                     </button>
                 </div>
@@ -395,84 +402,65 @@
             </div>
         </div>
 
-        <!-- Ringkasan periode (26 Des 2026: filter tanggal awal–akhir) -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-lg font-bold text-gray-800">Ringkasan Periode</h2>
-            <span class="text-sm text-gray-500">{{ $tglAwal->translatedFormat('d M Y') }} – {{ $tglAkhir->translatedFormat('d M Y') }}</span>
-        </div>
-
-        <!-- Statistics Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-6 mb-6">
+        <!-- Statistics Cards (pola dashboard — 26 Des 2026; periode ada di header & tabel) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-5 mb-4">
             <!-- Pendaftaran Card -->
-            <div class="bg-white rounded-lg shadow p-3 lg:p-6">
-                <div class="flex items-center">
-                    <div class="p-2 rounded-full bg-blue-100 flex-shrink-0">
-                        <svg class="w-5 h-5 lg:w-8 lg:h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                     </div>
-                    <div class="ml-2 lg:ml-4 min-w-0">
-                        <p class="text-xs lg:text-sm text-gray-600 truncate">Pendaftaran</p>
-                        <p class="text-lg lg:text-2xl font-semibold text-gray-900">{{ $summary['pendaftaran']['total'] }}</p>
-                        <div class="flex gap-2 text-xs text-gray-500 mt-1">
-                            <span class="text-green-600">✓ {{ $summary['pendaftaran']['diterima'] }}</span>
-                            <span class="text-red-600">✗ {{ $summary['pendaftaran']['ditolak'] }}</span>
-                        </div>
-                    </div>
+                    <span class="text-xs md:text-sm font-medium text-gray-500">Pendaftaran</span>
                 </div>
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($summary['pendaftaran']['total']) }}</h3>
+                <p class="text-xs text-gray-400 mt-1">
+                    <span class="text-green-600">Diterima {{ $summary['pendaftaran']['diterima'] }}</span> ·
+                    <span class="text-red-600">Ditolak {{ $summary['pendaftaran']['ditolak'] }}</span>
+                </p>
             </div>
 
             <!-- Jenis Pengujian Card -->
-            <div class="bg-white rounded-lg shadow p-3 lg:p-6">
-                <div class="flex items-center">
-                    <div class="p-2 rounded-full bg-green-100 flex-shrink-0">
-                        <svg class="w-5 h-5 lg:w-8 lg:h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                         </svg>
                     </div>
-                    <div class="ml-2 lg:ml-4 min-w-0">
-                        <p class="text-xs lg:text-sm text-gray-600 truncate">Jenis Pengujian</p>
-                        <p class="text-lg lg:text-2xl font-semibold text-gray-900">
-                            {{ $summary['jenis_pengujian']['baru'] + $summary['jenis_pengujian']['berkala'] + $summary['jenis_pengujian']['mutasi'] + $summary['jenis_pengujian']['numpang_uji'] + $summary['jenis_pengujian']['lain'] }}
-                        </p>
-                        <div class="grid grid-cols-2 gap-x-2 text-xs text-gray-500 mt-1">
-                            <span>Baru: {{ $summary['jenis_pengujian']['baru'] }}</span>
-                            <span>Berkala: {{ $summary['jenis_pengujian']['berkala'] }}</span>
-                            <span>Mutasi: {{ $summary['jenis_pengujian']['mutasi'] }}</span>
-                            <span>N.Uji: {{ $summary['jenis_pengujian']['numpang_uji'] }}</span>
-                            <span class="col-span-2">Lain-lain: {{ $summary['jenis_pengujian']['lain'] }}</span>
-                        </div>
-                    </div>
+                    <span class="text-xs md:text-sm font-medium text-gray-500">Jenis Pengujian</span>
                 </div>
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($summary['jenis_pengujian']['baru'] + $summary['jenis_pengujian']['berkala'] + $summary['jenis_pengujian']['mutasi'] + $summary['jenis_pengujian']['numpang_uji'] + $summary['jenis_pengujian']['lain']) }}</h3>
+                <p class="text-xs text-gray-400 mt-1">
+                    Baru {{ $summary['jenis_pengujian']['baru'] }} · Berkala {{ $summary['jenis_pengujian']['berkala'] }} · Mutasi {{ $summary['jenis_pengujian']['mutasi'] }} · N.Uji {{ $summary['jenis_pengujian']['numpang_uji'] }} · Lain {{ $summary['jenis_pengujian']['lain'] }}
+                </p>
             </div>
 
             <!-- Hasil Uji Card -->
-            <div class="bg-white rounded-lg shadow p-3 lg:p-6">
-                <div class="flex items-center">
-                    <div class="p-2 rounded-full bg-purple-100 flex-shrink-0">
-                        <svg class="w-5 h-5 lg:w-8 lg:h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 md:p-5">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
-                    <div class="ml-2 lg:ml-4 min-w-0">
-                        <p class="text-xs lg:text-sm text-gray-600 truncate">Hasil Uji</p>
-                        <p class="text-lg lg:text-2xl font-semibold text-gray-900">{{ $summary['hasil_uji']['lulus'] }}</p>
-                        <div class="flex gap-2 text-xs text-gray-500 mt-1">
-                            <span class="text-green-600">Lulus</span>
-                            <span class="text-red-600">TL: {{ $summary['hasil_uji']['tidak_lulus'] }}</span>
-                            <span class="text-yellow-600">Belum: {{ $summary['hasil_uji']['belum_uji'] }}</span>
-                        </div>
-                    </div>
+                    <span class="text-xs md:text-sm font-medium text-gray-500">Hasil Uji</span>
                 </div>
+                <h3 class="text-2xl md:text-3xl font-bold text-gray-800">{{ number_format($summary['hasil_uji']['lulus']) }}</h3>
+                <p class="text-xs text-gray-400 mt-1">
+                    <span class="text-green-600">Lulus {{ $summary['hasil_uji']['lulus'] }}</span> ·
+                    <span class="text-red-600">TL {{ $summary['hasil_uji']['tidak_lulus'] }}</span> ·
+                    <span class="text-amber-600">Belum {{ $summary['hasil_uji']['belum_uji'] }}</span>
+                </p>
             </div>
         </div>
 
-        <!-- Detail Table Section -->
-        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
-            <div class="p-4 lg:p-6 bg-gray-50 border-b">
-                <h2 class="text-lg font-bold text-gray-800">
-                    Detail Data Pelayanan — {{ $tglAwal->translatedFormat('d M Y') }} – {{ $tglAkhir->translatedFormat('d M Y') }}
-                </h2>
+        <!-- Detail Table Section (kartu + header gaya Master/Riwayat — 26 Des 2026) -->
+        <div class="bg-white rounded-xl shadow-lg p-3 md:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-base md:text-lg font-bold text-gray-800">Detail Data Pelayanan</h2>
+                <span class="text-sm text-gray-500">{{ $tglAwal->translatedFormat('d M Y') }} – {{ $tglAkhir->translatedFormat('d M Y') }} · {{ number_format($details->total()) }} record</span>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
@@ -511,34 +499,34 @@
                                 </td>
                                 <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
                                     @if ($pengujian->pendaftaran->status_pendaftaran == 1)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                             Diterima
                                         </span>
                                     @elseif ($pengujian->pendaftaran->status_pendaftaran == 0)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
                                             Ditolak
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                                             -
                                         </span>
                                     @endif
                                 </td>
                                 <td class="px-2 py-2 text-sm text-center whitespace-nowrap">
                                     @if ($pengujian->hasil_pengujian == 2)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                             Lulus
                                         </span>
                                     @elseif ($pengujian->hasil_pengujian == 1)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
                                             Tidak Lulus
                                         </span>
                                     @elseif ($pengujian->hasil_pengujian == 3)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
                                             Dalam Proses
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                                             Belum
                                         </span>
                                     @endif
