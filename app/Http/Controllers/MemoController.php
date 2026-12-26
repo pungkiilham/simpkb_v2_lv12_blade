@@ -185,7 +185,10 @@ class MemoController extends Controller
                 Storage::disk('local')->delete($f->path);
             }
         }
-        $memo->delete(); // memo_files cascade
+        // Cascade EKSPLISIT (FK level DB tidak ada — lihat migrasi 130100/130200)
+        $memo->penerima()->detach();
+        $memo->files()->delete();
+        $memo->delete();
         ActivityLog::catat('Hapus Memo', $ringkas);
 
         if ($request->expectsJson()) {

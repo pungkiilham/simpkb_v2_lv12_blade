@@ -17,12 +17,15 @@ return new class extends Migration
     public function up(): void
     {
         if (!Schema::hasTable('memo_users')) {
+            // TANPA FK level DB — Laravel MySQL menambah FK via ALTER SETELAH
+            // CREATE; memo_id (int, selaras users.id) vs memos.id (bigint, dari
+            // $t->id()) = incompatible 3780 di ALTER → CREATE lolos, tabel yatim,
+            // migrasi gagal (terjadi di prod 26 Des). Cascade ditangani aplikasi:
+            // MemoController::destroy (detach pivot + delete files eksplisit).
             Schema::create('memo_users', function (Blueprint $t) {
                 $t->id();
                 $t->unsignedInteger('memo_id');
                 $t->unsignedInteger('user_id');
-                $t->foreign('memo_id')->references('id')->on('memos')->cascadeOnDelete();
-                $t->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
                 $t->timestamps();
                 $t->unique(['memo_id', 'user_id']);
             });
@@ -68,10 +71,8 @@ return new class extends Migration
             DB::table('memos')->where('id', $p->memo_id)->update(['ditugaskan_ke' => $p->user_id]);
         }
         Schema::table('memo_users', function (Blueprint $t) {
-            // drop FK dulu (nama default Laravel) baru tabel
+            // (FK tidak pernah dibuat — lihat komentar up(); tidak ada yang di-drop)
         });
-        DB::statement('ALTER TABLE memo_users DROP FOREIGN KEY memo_users_memo_id_foreign');
-        DB::statement('ALTER TABLE memo_users DROP FOREIGN KEY memo_users_user_id_foreign');
         Schema::dropIfExists('memo_users');
     }
 };

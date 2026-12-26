@@ -16,6 +16,8 @@ return new class extends Migration
     public function up(): void
     {
         if (!Schema::hasTable('memo_files')) {
+            // TANPA FK level DB (alasan sama memo_users: int memo_id vs bigint
+            // memos.id = 3780 di ALTER; cascade via MemoController::destroy).
             Schema::create('memo_files', function (Blueprint $t) {
                 $t->id();
                 $t->unsignedInteger('memo_id');
@@ -24,7 +26,6 @@ return new class extends Migration
                 $t->unsignedBigInteger('size')->nullable();
                 $t->timestamp('dihapus_pada')->nullable(); // audit purge otomatis
                 $t->timestamps();
-                $t->foreign('memo_id')->references('id')->on('memos')->cascadeOnDelete();
                 $t->index('memo_id');
             });
         }
