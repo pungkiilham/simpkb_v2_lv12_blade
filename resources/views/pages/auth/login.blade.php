@@ -11,13 +11,11 @@
                 <p class="mt-2 text-gray-600">Sistem Informasi Manajemen PKB</p>
             </div>
 
-            {{-- Banner di luar jam kerja + pesan sesi ditutup otomatis --}}
+            {{-- Banner di luar jam kerja + pesan sesi ditutup otomatis
+                 (26 Des 2026: aturan dari DB via Vendor Settings, helper JamKerja) --}}
             @php
-                $__jk = config('jamkerja');
-                $__menit = now()->hour * 60 + now()->minute;
-                $__toMin = fn ($s) => ((int) substr($s, 0, 2)) * 60 + ((int) substr($s, 3, 2));
-                $__luarJam = !empty($__jk['aktif'])
-                    && ($__menit >= $__toMin($__jk['logout_mulai']) || $__menit < $__toMin($__jk['logout_selesai']));
+                $__jkCfg = \App\Support\JamKerja::cfg();
+                $__luarJam = !empty($__jkCfg['aktif']) && !\App\Support\JamKerja::isDalamJamKerja();
             @endphp
             @if (session('warning'))
                 <div class="mb-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3 py-2 text-center">
@@ -26,9 +24,9 @@
             @endif
             @if ($__luarJam)
                 <div class="mb-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3 py-2 text-center">
-                    Saat ini di luar jam kerja ({{ $__jk['logout_mulai'] }}–{{ $__jk['logout_selesai'] }} WIB) —
-                    sesi login dibatasi {{ $__jk['masa_sesi'] }} menit dan logout otomatis tiap jam.
-                    Sistem normal kembali pukul {{ $__jk['logout_selesai'] }} WIB.
+                    Saat ini di luar jam kerja ({{ \App\Support\JamKerja::windowLabel() }} WIB) —
+                    sesi login dibatasi {{ $__jkCfg['masa_sesi'] }} menit dan logout otomatis.
+                    Sistem normal kembali pukul {{ $__jkCfg['mulai'] }} WIB.
                 </div>
             @endif
 

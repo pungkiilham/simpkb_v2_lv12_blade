@@ -20,6 +20,13 @@ class VendorSetting extends Model
         'sync_is_connected',
         'last_sync_at',
         'last_global_sync_at',
+        // Jam Kerja & Auto-logout (26 Des 2026 — dipindah dari config .env ke
+        // Vendor Settings; config/jamkerja.php tetap fallback + kecuali_role)
+        'jam_kerja_aktif',
+        'hari_kerja',
+        'jam_kerja_mulai',
+        'jam_kerja_selesai',
+        'masa_sesi',
     ];
 
     protected $casts = [
@@ -28,6 +35,9 @@ class VendorSetting extends Model
         'sync_is_connected' => 'boolean',
         'last_sync_at' => 'datetime',
         'last_global_sync_at' => 'datetime',
+        'jam_kerja_aktif' => 'boolean',
+        'hari_kerja' => 'array', // 0=Minggu..6=Sabtu; null = semua hari
+        'masa_sesi' => 'integer',
     ];
 
     /**

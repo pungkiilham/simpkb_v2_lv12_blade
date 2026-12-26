@@ -2,19 +2,19 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\JamKerja;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Auto-logout semua user di luar jam kerja (window 17:00–06:00 WIB).
- * Lihat config/jamkerja.php untuk aturan lengkap. Ringkas:
- * - 06:00–16:59 (jam kerja) → lolos.
- * - Window auto-logout + sesi login jam kerja → langsung logout ("jam 5 sore").
- * - Window auto-logout + sesi login malam → logout setelah `masa_sesi` menit
- *   ("tiap 1 jam di luar jam kerja, biar akun tidak disalahgunakan").
+ * Auto-logout semua user di luar jam kerja — 26 Des 2026: aturan + hari +
+ * jam dibaca dari DB (Vendor Settings) via App\Support\JamKerja (cache 60 dtk),
+ * config/jamkerja.php hanya fallback + kecuali_role. Ringkas:
+ * - Di dalam jam kerja (default 06:00–16:59, hari sesuai setting) → lolos.
+ * - Di luar jam kerja + sesi login jam kerja → langsung logout.
+ * - Di luar jam kerja + sesi login malam → logout setelah `masa_sesi` menit.
  * - Sesi lama tanpa login_at → logout (tidak bisa diverifikasi umurnya).
  * Role pada `kecuali_role` (default: superadmin) tidak terkena.
  */
@@ -22,19 +22,13 @@ class CekJamKerja
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $cfg = config('jamkerja');
+        $cfg = JamKerja::cfg();
         if (empty($cfg['aktif'])) {
             return $next($request);
         }
 
-        $now = now();
-        $menit = $now->hour * 60 + $now->minute;
-        $mulai = $this->toMinutes($cfg['logout_mulai']);       // 17:00
-        $selesai = $this->toMinutes($cfg['logout_selesai']);   // 06:00
-
-        // Dalam jam kerja (06:00–16:59) → normal.
-        $dalamJamKerja = $menit >= $selesai && $menit < $mulai;
-        if ($dalamJamKerja) {
+        // Di dalam jam kerja (hari + window dari DB) → normal.
+        if (JamKerja::isDalamJamKerja()) {
             return $next($request);
         }
 
@@ -44,20 +38,17 @@ class CekJamKerja
         }
 
         $loginAt = $request->session()->get('login_at');
-        $loginTs = $loginAt ? Carbon::parse($loginAt) : null;
+        $loginTs = $loginAt ? \Illuminate\Support\Carbon::parse($loginAt) : null;
 
         // Tanpa login_at (sesi sebelum fitur ini) → anggap kedaluwarsa.
         $logout = $loginTs === null;
 
         if (!$logout) {
-            $lm = $loginTs->hour * 60 + $loginTs->minute;
-            $loginJamKerja = $lm >= $selesai && $lm < $mulai;
-
-            if ($loginJamKerja) {
-                // Login pada jam kerja → langsung logout di window auto-logout.
+            if (JamKerja::isDalamJamKerja($loginTs)) {
+                // Login pada jam kerja → langsung logout di luar jam kerja.
                 $logout = true;
-            } elseif ($loginTs->lte($now->copy()->subMinutes((int) $cfg['masa_sesi']))) {
-                // Sesi malam melewati masa batas (tiap 1 jam).
+            } elseif ($loginTs->lte(now()->copy()->subMinutes($cfg['masa_sesi']))) {
+                // Sesi malam melewati masa batas ("tiap 1 jam" default).
                 $logout = true;
             }
         }
@@ -74,13 +65,8 @@ class CekJamKerja
 
         return redirect()->route('login')->with(
             'warning',
-            'Di luar jam kerja (' . $cfg['logout_mulai'] . '–' . $cfg['logout_selesai'] . ' WIB) — sesi ditutup otomatis. '
-                . 'Sistem normal kembali pukul ' . $cfg['logout_selesai'] . '.'
+            'Di luar jam kerja (' . JamKerja::windowLabel() . ' WIB) — sesi ditutup otomatis. '
+                . 'Sistem normal kembali pukul ' . $cfg['mulai'] . '.'
         );
-    }
-
-    private function toMinutes(string $hhmm): int
-    {
-        return ((int) substr($hhmm, 0, 2)) * 60 + ((int) substr($hhmm, 3, 2));
     }
 }

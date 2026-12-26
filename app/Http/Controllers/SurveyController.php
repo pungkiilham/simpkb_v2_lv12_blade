@@ -111,14 +111,9 @@ class SurveyController extends Controller
      */
     private function jamKerjaBuka(): bool
     {
-        $jk = config('jamkerja');
-        if (empty($jk['aktif'])) {
-            return true;
-        }
-        $menit = now()->hour * 60 + now()->minute;
-        $toMin = fn ($s) => ((int) substr($s, 0, 2)) * 60 + ((int) substr($s, 3, 2));
-        $luarJam = $menit >= $toMin($jk['logout_mulai']) || $menit < $toMin($jk['logout_selesai']);
-        return !$luarJam;
+        // 26 Des 2026: aturan dari DB (Vendor Settings) via JamKerja helper.
+        // aktif=false → helper mengembalikan true (formulir selalu buka).
+        return \App\Support\JamKerja::isDalamJamKerja();
     }
 
     public function pengaturan()

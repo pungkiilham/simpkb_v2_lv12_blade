@@ -47,18 +47,14 @@ class AuthController extends Controller
 
             // Popup notifikasi "login di luar jam kerja" (sekali tampil di
             // halaman berikutnya — di-pull oleh layouts/admin).
-            $__jk = config('jamkerja');
-            if (!empty($__jk['aktif'])) {
-                $__menit = now()->hour * 60 + now()->minute;
-                $__toMin = fn ($s) => ((int) substr($s, 0, 2)) * 60 + ((int) substr($s, 3, 2));
-                $__luar = $__menit >= $__toMin($__jk['logout_mulai']) || $__menit < $__toMin($__jk['logout_selesai']);
-                if ($__luar) {
-                    $request->session()->put('notif_luar_jam_kerja', [
-                        'mulai' => $__jk['logout_mulai'],
-                        'selesai' => $__jk['logout_selesai'],
-                        'masa' => $__jk['masa_sesi'],
-                    ]);
-                }
+            // 26 Des 2026: aturan dari DB (Vendor Settings) via JamKerja helper.
+            $__jk = \App\Support\JamKerja::cfg();
+            if (!empty($__jk['aktif']) && !\App\Support\JamKerja::isDalamJamKerja()) {
+                $request->session()->put('notif_luar_jam_kerja', [
+                    'jamKerja' => \App\Support\JamKerja::windowLabel(),
+                    'masa' => $__jk['masa_sesi'],
+                    'normal' => $__jk['mulai'],
+                ]);
             }
 
             ActivityLog::catat('Login', 'Login ke sistem dari IP ' . $request->ip());

@@ -326,10 +326,260 @@
                     </button>
                 </div>
             </section>
+
+            <!-- JAM KERJA & AUTO-LOGOUT (26 Des 2026 — sebelumnya config .env) -->
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mt-6">
+                <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                    <div>
+                        <h2 class="font-bold text-gray-800">Jam Kerja &amp; Auto-Logout</h2>
+                        <p class="text-xs text-gray-500">Aturan sesi otomatis di luar jam kerja — berlaku untuk semua halaman sistem</p>
+                    </div>
+                    <button type="button" onclick="saveJamKerja()"
+                        class="text-sm font-bold text-blue-600 hover:text-blue-700">Simpan</button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
+                        <input type="checkbox" id="jam_kerja_aktif" value="1" {{ $settings->jam_kerja_aktif ? 'checked' : '' }}
+                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        Aktifkan pembatasan jam kerja (auto-logout di luar jam kerja)
+                    </label>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Hari Kerja</label>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ([1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 0 => 'Minggu'] as $dow => $namaHari)
+                                <label
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-700 cursor-pointer hover:bg-gray-50">
+                                    <input type="checkbox" name="hari_kerja[]" value="{{ $dow }}"
+                                        {{ ($settings->hari_kerja === null || in_array($dow, $settings->hari_kerja)) ? 'checked' : '' }}
+                                        class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    {{ $namaHari }}
+                                </label>
+                            @endforeach
+                        </div>
+                        <p class="text-[11px] text-gray-400 mt-1">Hari yang tidak dicentang = di luar jam kerja sepanjang hari itu (sesi dibatasi). Tidak ada yang dicentang = semua hari.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Mulai Jam Kerja</label>
+                            <input type="time" id="jamKerjaMulai" value="{{ $settings->jam_kerja_mulai ?: '06:00' }}"
+                                class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Selesai Jam Kerja</label>
+                            <input type="time" id="jamKerjaSelesai" value="{{ $settings->jam_kerja_selesai ?: '17:00' }}"
+                                class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Masa Sesi di Luar Jam (menit)</label>
+                            <input type="number" id="masaSesi" min="5" max="720" value="{{ $settings->masa_sesi ?: 60 }}"
+                                class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-gray-400">
+                        Di luar jam kerja: sesi yang login pada jam kerja langsung ditutup otomatis; sesi yang login malam
+                        dibatasi sesuai masa sesi di atas. Role superadmin dikecualikan. Window boleh melewati tengah malam
+                        (mis. 18:00–02:00).
+                    </p>
+                </div>
+            </section>
+
+            <!-- VIDEO LAYAR ANTRIAN /antrian (26 Des 2026) -->
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mt-6">
+                <div class="px-6 py-4 border-b border-gray-100">
+                    <h2 class="font-bold text-gray-800">Video Layar Antrian (/antrian)</h2>
+                    <p class="text-xs text-gray-500">Playlist yang diputar bergantian di layar display antrian. Jika kosong, video default lama dipakai.</p>
+                </div>
+                <div class="p-6 space-y-4">
+                    {{-- Daftar video --}}
+                    <div class="space-y-2">
+                        @forelse ($videos as $v)
+                            <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-4 py-2.5 {{ $v->aktif ? '' : 'bg-gray-50 opacity-70' }}">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $v->tipe === 'link' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700' }}">{{ $v->tipe }}</span>
+                                        <span class="text-sm font-medium text-gray-800 truncate">{{ $v->judul ?: ($v->tipe === 'link' ? $v->url : basename((string) $v->file_path)) }}</span>
+                                        @if (!$v->aktif)
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-600 uppercase">Nonaktif</span>
+                                        @endif
+                                    </div>
+                                    @if ($v->tipe === 'link')
+                                        <p class="text-[11px] text-gray-400 truncate">{{ $v->url }}</p>
+                                    @endif
+                                </div>
+                                <div class="flex items-center gap-3 shrink-0">
+                                    <button type="button" onclick="toggleVideo({{ $v->id }})"
+                                        class="text-xs font-bold {{ $v->aktif ? 'text-amber-600 hover:text-amber-700' : 'text-green-600 hover:text-green-700' }}">
+                                        {{ $v->aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                    </button>
+                                    <button type="button" onclick="deleteVideo({{ $v->id }})"
+                                        class="text-xs font-bold text-red-600 hover:text-red-700">Hapus</button>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-sm text-gray-400">Belum ada video — layar antrian memakai video default.</p>
+                        @endforelse
+                    </div>
+
+                    {{-- Tambah video --}}
+                    <form id="videoForm" class="rounded-xl border border-dashed border-gray-300 p-4 space-y-3">
+                        @csrf
+                        <p class="text-xs font-bold text-gray-500 uppercase">Tambah Video</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Sumber</label>
+                                <select id="videoTipe" name="tipe" onchange="toggleVideoForm()"
+                                    class="w-full px-4 py-2 rounded-xl border border-gray-200 bg-gray-50 text-gray-600 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                    <option value="link">Link (YouTube / URL video)</option>
+                                    <option value="upload">Upload file (mp4/webm, maks 100 MB)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Judul (opsional)</label>
+                                <input type="text" name="judul" maxlength="100" placeholder="cth: Promo Layanan"
+                                    class="w-full px-4 py-2 rounded-xl border border-gray-200 bg-gray-50 text-gray-600 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                            </div>
+                            <div id="wrapUrl">
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">URL Video</label>
+                                <input type="url" name="url" placeholder="https://www.youtube.com/watch?v=..."
+                                    class="w-full px-4 py-2 rounded-xl border border-gray-200 bg-gray-50 text-gray-600 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                            </div>
+                            <div id="wrapFile" class="hidden">
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">File Video</label>
+                                <input type="file" name="video" accept=".mp4,.webm,.ogv,.mov"
+                                    class="w-full text-sm text-gray-600 file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                            </div>
+                        </div>
+                        <button type="button" onclick="saveVideo()"
+                            class="px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-all">
+                            Tambah Video
+                        </button>
+                    </form>
+                </div>
+            </section>
         </div>
+
+        <input type="hidden" id="csrfToken" value="{{ csrf_token() }}">
 
         @push('scripts')
             <script>
+                // ===== Jam Kerja & Video Antrian (26 Des 2026) =====
+                function csrfHeaders() {
+                    return {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.getElementById('csrfToken').value
+                    };
+                }
+
+                function saveJamKerja() {
+                    Swal.fire({
+                        title: 'Simpan Pengaturan Jam Kerja?',
+                        text: 'Perubahan langsung berlaku untuk seluruh user (cache 60 detik).',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Simpan',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#3085d6'
+                    }).then((r) => {
+                        if (!r.isConfirmed) return;
+                        const fd = new FormData();
+                        fd.append('_token', document.getElementById('csrfToken').value);
+                        if (document.getElementById('jam_kerja_aktif').checked) {
+                            fd.append('jam_kerja_aktif', '1');
+                        }
+                        document.querySelectorAll('input[name="hari_kerja[]"]:checked').forEach((cb) => {
+                            fd.append('hari_kerja[]', cb.value);
+                        });
+                        fd.append('jam_kerja_mulai', document.getElementById('jamKerjaMulai').value);
+                        fd.append('jam_kerja_selesai', document.getElementById('jamKerjaSelesai').value);
+                        fd.append('masa_sesi', document.getElementById('masaSesi').value);
+
+                        Swal.showLoading();
+                        fetch('{{ route('pengaturanvendor.jamkerja') }}', {
+                            method: 'POST',
+                            body: fd,
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                        })
+                            .then(async (res) => {
+                                const d = await res.json();
+                                if (!res.ok) throw new Error(d.message || 'Gagal menyimpan');
+                                return d;
+                            })
+                            .then((d) => {
+                                Swal.fire({ icon: 'success', title: 'Tersimpan', text: d.message, confirmButtonColor: '#3085d6' })
+                                    .then(() => window.location.reload());
+                            })
+                            .catch((e) => Swal.fire({ icon: 'error', title: 'Gagal', text: e.message }));
+                    });
+                }
+
+                function toggleVideoForm() {
+                    const tipe = document.getElementById('videoTipe').value;
+                    document.getElementById('wrapUrl').classList.toggle('hidden', tipe !== 'link');
+                    document.getElementById('wrapFile').classList.toggle('hidden', tipe !== 'upload');
+                }
+
+                function saveVideo() {
+                    const fd = new FormData(document.getElementById('videoForm'));
+                    fetch('{{ route('pengaturanvendor.video.store') }}', {
+                        method: 'POST',
+                        body: fd,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                    })
+                        .then(async (res) => {
+                            const d = await res.json();
+                            if (!res.ok) throw new Error(d.message || 'Gagal menambahkan video');
+                            return d;
+                        })
+                        .then((d) => {
+                            Swal.fire({ icon: 'success', title: 'Ditambahkan', text: d.message, confirmButtonColor: '#3085d6' })
+                                .then(() => window.location.reload());
+                        })
+                        .catch((e) => Swal.fire({ icon: 'error', title: 'Gagal', text: e.message }));
+                }
+
+                function toggleVideo(id) {
+                    fetch('{{ url('pengaturanvendor/video') }}/' + id + '/toggle', {
+                        method: 'POST',
+                        headers: csrfHeaders()
+                    })
+                        .then(async (res) => {
+                            const d = await res.json();
+                            if (!res.ok) throw new Error(d.message || 'Gagal');
+                            return d;
+                        })
+                        .then(() => window.location.reload())
+                        .catch((e) => Swal.fire({ icon: 'error', title: 'Gagal', text: e.message }));
+                }
+
+                function deleteVideo(id) {
+                    Swal.fire({
+                        title: 'Hapus video ini?',
+                        text: 'Video akan dihapus dari playlist layar antrian.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Hapus',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#d33'
+                    }).then((r) => {
+                        if (!r.isConfirmed) return;
+                        fetch('{{ url('pengaturanvendor/video') }}/' + id + '/delete', {
+                            method: 'POST',
+                            headers: csrfHeaders()
+                        })
+                            .then(async (res) => {
+                                const d = await res.json();
+                                if (!res.ok) throw new Error(d.message || 'Gagal');
+                                return d;
+                            })
+                            .then(() => window.location.reload())
+                            .catch((e) => Swal.fire({ icon: 'error', title: 'Gagal', text: e.message }));
+                    });
+                }
+
                 function saveVendorSettings(section) {
                     Swal.fire({
                         title: 'Konfirmasi Penyimpanan',

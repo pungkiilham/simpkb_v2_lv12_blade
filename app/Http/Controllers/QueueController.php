@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Pendaftaran;
 use App\Models\Queue;
 use App\Models\Pengujian;
+use App\Models\VideoAntrian;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
@@ -16,7 +17,10 @@ class QueueController extends Controller
      */
     public function display()
     {
-        return view('pages.antrian.display');
+        // Playlist video layar antrian (26 Des 2026) — yang aktif, urut manual
+        $videos = VideoAntrian::where('aktif', 1)->orderBy('urutan')->orderBy('id')->get();
+
+        return view('pages.antrian.display', compact('videos'));
     }
 
     /**

@@ -25,18 +25,14 @@ class PurgeSesiLuarJamKerja extends Command
 
     public function handle(): int
     {
-        $cfg = config('jamkerja');
+        $cfg = \App\Support\JamKerja::cfg();
         if (empty($cfg['aktif'])) {
             $this->line('Jam kerja nonaktif — purge dilewati.');
             return self::SUCCESS;
         }
 
-        $now = now();
-        $menit = $now->hour * 60 + $now->minute;
-        $toMin = fn (string $s): int => ((int) substr($s, 0, 2)) * 60 + ((int) substr($s, 3, 2));
-        $dalamJamKerja = $menit >= $toMin($cfg['logout_selesai']) && $menit < $toMin($cfg['logout_mulai']);
-        if ($dalamJamKerja) {
-            $this->line('Dalam jam kerja — purge dilewati.');
+        if (\App\Support\JamKerja::isDalamJamKerja()) {
+            $this->line('Dalam jam kerja (' . \App\Support\JamKerja::windowLabel() . ' WIB) — purge dilewati.');
             return self::SUCCESS;
         }
 

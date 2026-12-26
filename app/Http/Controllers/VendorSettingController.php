@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\VendorSetting;
+use App\Models\VideoAntrian;
+use App\Models\ActivityLog;
+use App\Support\JamKerja;
+use Illuminate\Support\Facades\Storage;
 use App\Models\DataBrand;
 use App\Models\DataVehicleType;
 use App\Models\DataVarianType;
@@ -33,8 +37,11 @@ class VendorSettingController extends Controller
             'dealer', 'regional', 'doc_type', 'category', 'tech_specs'
         ];
         $lastSyncs = SyncLog::getLastSyncs($tableNames);
-        
-        return view('pages.pengaturan.vendor', compact('settings', 'lastSyncs'));
+
+        // Playlist video layar antrian (26 Des 2026)
+        $videos = VideoAntrian::orderBy('urutan')->orderBy('id')->get();
+
+        return view('pages.pengaturan.vendor', compact('settings', 'lastSyncs', 'videos'));
     }
 
     public function store(Request $request): JsonResponse
@@ -1908,5 +1915,121 @@ class VendorSettingController extends Controller
                 'error' => $e->getMessage()
             ]);
         }
+    }
+
+    // ===== Jam Kerja & Auto-logout (26 Des 2026 — dari .env pindah ke DB/UI) =====
+
+    public function jamKerjaSave(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'jam_kerja_aktif' => ['nullable', 'boolean'],
+            'hari_kerja' => ['nullable', 'array'],
+            'hari_kerja.*' => ['integer', 'between', 0, 6],
+            'jam_kerja_mulai' => ['required', 'date_format:H:i'],
+            'jam_kerja_selesai' => ['required', 'date_format:H:i'],
+            'masa_sesi' => ['required', 'integer', 'between', 5, 720],
+        ]);
+
+        $settings = VendorSetting::getSettings();
+        $settings->jam_kerja_aktif = $request->boolean('jam_kerja_aktif');
+
+        $hari = $data['hari_kerja'] ?? null;
+        $settings->hari_kerja = (is_array($hari) && count($hari))
+            ? array_values(array_unique(array_map('intval', $hari)))
+            : null; // null = semua hari
+
+        $settings->jam_kerja_mulai = $data['jam_kerja_mulai'];
+        $settings->jam_kerja_selesai = $data['jam_kerja_selesai'];
+        $settings->masa_sesi = (int) $data['masa_sesi'];
+        $settings->save();
+
+        JamKerja::flushCache();
+
+        $hariTxt = $settings->hari_kerja
+            ? implode(', ', array_map([JamKerja::class, 'namaHari'], $settings->hari_kerja))
+            : 'Setiap hari';
+        ActivityLog::catat(
+            'Ubah Pengaturan Jam Kerja',
+            sprintf(
+                'Pengaturan jam kerja diubah — Aktif: %s; Hari: %s; Jam kerja: %s–%s WIB; Masa sesi luar jam: %d menit.',
+                $settings->jam_kerja_aktif ? 'Ya' : 'Tidak',
+                $hariTxt,
+                $settings->jam_kerja_mulai,
+                $settings->jam_kerja_selesai,
+                $settings->masa_sesi
+            )
+        );
+
+        return response()->json([
+            'error' => false,
+            'message' => 'Pengaturan jam kerja disimpan.',
+        ]);
+    }
+
+    // ===== Video Layar Antrian (/antrian) — 26 Des 2026 =====
+
+    public function videoStore(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'tipe' => ['required', 'in:link,upload'],
+            'url' => ['required_if:tipe,link', 'nullable', 'url', 'max', 500],
+            'judul' => ['nullable', 'string', 'max', 100],
+            'video' => ['required_if:tipe,upload', 'nullable', 'file', 'mimes:mp4,webm,ogv,mov', 'max', 102400],
+        ]);
+
+        $urutan = (int) VideoAntrian::max('urutan') + 1;
+
+        if ($data['tipe'] === 'upload') {
+            $video = VideoAntrian::create([
+                'tipe' => 'upload',
+                'file_path' => $request->file('video')->store('videos_antrian', 'public'),
+                'judul' => $data['judul'] ?? null,
+                'aktif' => true,
+                'urutan' => $urutan,
+            ]);
+        } else {
+            $video = VideoAntrian::create([
+                'tipe' => 'link',
+                'url' => $data['url'],
+                'judul' => $data['judul'] ?? null,
+                'aktif' => true,
+                'urutan' => $urutan,
+            ]);
+        }
+
+        ActivityLog::catat(
+            'Tambah Video Antrian',
+            'Video antrian ditambahkan (' . $video->tipe . '): '
+                . ($video->judul ?: ($video->url ?: $video->file_path)) . '.'
+        );
+
+        return response()->json(['error' => false, 'message' => 'Video ditambahkan.'], 201);
+    }
+
+    public function videoToggle($id): JsonResponse
+    {
+        $video = VideoAntrian::findOrFail($id);
+        $video->aktif = !$video->aktif;
+        $video->save();
+
+        return response()->json([
+            'error' => false,
+            'aktif' => $video->aktif,
+            'message' => $video->aktif ? 'Video diaktifkan.' : 'Video dinonaktifkan.',
+        ]);
+    }
+
+    public function videoDestroy($id): JsonResponse
+    {
+        $video = VideoAntrian::findOrFail($id);
+        if ($video->tipe === 'upload' && $video->file_path) {
+            Storage::disk('public')->delete($video->file_path);
+        }
+        $judul = $video->judul ?: ($video->url ?: $video->file_path);
+        $video->delete();
+
+        ActivityLog::catat('Hapus Video Antrian', 'Video antrian dihapus: ' . $judul . '.');
+
+        return response()->json(['error' => false, 'message' => 'Video dihapus.']);
     }
 }

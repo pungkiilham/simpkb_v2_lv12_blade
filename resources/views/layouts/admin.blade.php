@@ -304,9 +304,9 @@
                         title: 'Login di Luar Jam Kerja',
                         html: `
                             <div class="text-left text-sm">
-                                <p class="mb-2">Anda masuk di luar jam kerja (<b>{{ $__notifJK['mulai'] }}–{{ $__notifJK['selesai'] }} WIB</b>).</p>
-                                <p class="mb-2">Demi keamanan akun, sesi ini <b>ditutup otomatis setelah {{ $__notifJK['masa'] }} menit</b> — sistem juga menjalankan logout berkala tiap jam di luar jam kerja.</p>
-                                <p>Sistem kembali normal pukul <b>{{ $__notifJK['selesai'] }} WIB</b>.</p>
+                                <p class="mb-2">Jam kerja sistem: <b>{{ $__notifJK['jamKerja'] }} WIB</b> — Anda masuk di luar jam tersebut.</p>
+                                <p class="mb-2">Demi keamanan akun, sesi ini <b>ditutup otomatis setelah {{ $__notifJK['masa'] }} menit</b> — sistem juga menjalankan logout berkala di luar jam kerja.</p>
+                                <p>Sistem kembali normal pukul <b>{{ $__notifJK['normal'] }} WIB</b>.</p>
                             </div>
                         `,
                         confirmButtonText: 'Mengerti',

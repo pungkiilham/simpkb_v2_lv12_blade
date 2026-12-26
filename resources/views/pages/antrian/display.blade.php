@@ -25,9 +25,10 @@
             <div class="col-span-12 lg:col-span-9">
                 <div class="bg-white rounded-xl shadow-lg overflow-hidden">
                     <div class="relative w-full" style="padding-top: 56.25%;">
-                        <iframe src="https://www.youtube.com/embed/mRr4YvPvunI" frameborder="0"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowfullscreen class="absolute top-0 left-0 w-full h-full"></iframe>
+                        <div id="videoPlayer" class="absolute top-0 left-0 w-full h-full bg-black"></div>
+                        <div id="videoIndikator"
+                            class="hidden absolute bottom-2 right-2 px-2 py-0.5 rounded text-white text-xs font-medium"
+                            style="background:rgba(0,0,0,.6);"></div>
                     </div>
                 </div>
             </div>
@@ -155,6 +156,123 @@
             .catch(refresh);
 
         setInterval(refresh, 5000);
+    </script>
+
+    {{-- Player playlist video antrian (26 Des 2026) — link YouTube/upload/generic,
+         rotasi otomatis; kosong = video default lama (mRr4YvPvunI). --}}
+    <script>
+        const videoPlaylistRaw = @json($videos->map(fn($v) => [
+            'tipe' => $v->tipe,
+            'src' => $v->tipe === 'upload' ? $v->fileUrl() : $v->url,
+            'judul' => $v->judul ?: 'Video',
+        ]));
+
+        (function () {
+            const playerEl = document.getElementById('videoPlayer');
+            const indikator = document.getElementById('videoIndikator');
+            if (!playerEl) return;
+
+            function ytId(url) {
+                try {
+                    const u = new URL(url);
+                    if (u.hostname.includes('youtube.com')) {
+                        if (u.pathname.startsWith('/embed/')) return u.pathname.split('/')[2] || null;
+                        if (u.hostname === 'youtu.be') return u.pathname.slice(1) || null;
+                        return u.searchParams.get('v');
+                    }
+                } catch (e) { return null; }
+                return null;
+            }
+            function isFileUrl(url) {
+                return /\.(mp4|webm|ogv|mov)(\?.*)?$/i.test(url || '');
+            }
+
+            let playlist;
+            if (Array.isArray(videoPlaylistRaw) && videoPlaylistRaw.length) {
+                playlist = videoPlaylistRaw.map(v => {
+                    const id = ytId(v.src);
+                    if (id) return { kind: 'yt', id: id, judul: v.judul };
+                    if (v.tipe === 'upload' || isFileUrl(v.src)) return { kind: 'file', src: v.src, judul: v.judul };
+                    return { kind: 'iframe', src: v.src, judul: v.judul };
+                });
+            } else {
+                playlist = [{ kind: 'yt', id: 'mRr4YvPvunI', judul: 'Video Default' }];
+            }
+
+            let idx = 0;
+            let timer = null;
+            let ytApiReady = !!(window.YT && window.YT.Player);
+
+            function ensureYTApi(cb) {
+                if (ytApiReady || (window.YT && window.YT.Player)) { ytApiReady = true; return cb(); }
+                if (!window.onYouTubeIframeAPIReady) {
+                    window.onYouTubeIframeAPIReady = function () { ytApiReady = true; cb(); };
+                    const s = document.createElement('script');
+                    s.src = 'https://www.youtube.com/iframe_api';
+                    document.head.appendChild(s);
+                } else {
+                    const iv = setInterval(function () {
+                        if (window.YT && window.YT.Player) { clearInterval(iv); ytApiReady = true; cb(); }
+                    }, 200);
+                }
+            }
+
+            function next() {
+                if (playlist.length <= 1) return;
+                idx = (idx + 1) % playlist.length;
+                render();
+            }
+
+            function render() {
+                const item = playlist[idx];
+                clearTimeout(timer);
+                playerEl.innerHTML = '';
+                indikator.textContent = playlist.length > 1 ? (idx + 1) + '/' + playlist.length : '';
+                indikator.classList.toggle('hidden', playlist.length <= 1);
+
+                if (item.kind === 'yt') {
+                    const loop = playlist.length === 1;
+                    const params = new URLSearchParams({ autoplay: '1', mute: '1', rel: '0', playsinline: '1' });
+                    if (loop) {
+                        params.set('loop', '1');
+                        params.set('playlist', item.id);
+                    }
+                    const iframe = document.createElement('iframe');
+                    iframe.className = 'absolute top-0 left-0 w-full h-full';
+                    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                    iframe.allowFullscreen = true;
+                    iframe.src = 'https://www.youtube.com/embed/' + item.id + '?' + params.toString();
+                    playerEl.appendChild(iframe);
+                    if (!loop) {
+                        ensureYTApi(function () {
+                            new YT.Player(iframe, {
+                                events: { onStateChange: function (e) { if (e.data === YT.PlayerState.ENDED) next(); } }
+                            });
+                        });
+                    }
+                } else if (item.kind === 'file') {
+                    const video = document.createElement('video');
+                    video.className = 'absolute top-0 left-0 w-full h-full object-contain bg-black';
+                    video.src = item.src;
+                    video.autoplay = true;
+                    video.muted = true;
+                    video.playsInline = true;
+                    if (playlist.length === 1) video.loop = true;
+                    video.addEventListener('ended', next);
+                    playerEl.appendChild(video);
+                } else {
+                    const iframe = document.createElement('iframe');
+                    iframe.className = 'absolute top-0 left-0 w-full h-full';
+                    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                    iframe.allowFullscreen = true;
+                    iframe.src = item.src;
+                    playerEl.appendChild(iframe);
+                    timer = setTimeout(next, 120000); // iframe generik: tanpa event ended → timer 2 menit
+                }
+            }
+
+            render();
+        })();
     </script>
 </body>
 
