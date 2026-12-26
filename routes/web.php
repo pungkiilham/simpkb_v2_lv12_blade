@@ -309,6 +309,8 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:41,view']], function () {
     Route::get('/memo', [MemoController::class, 'index'])->name('memo.index');
     Route::get('/memo/{memo}', [MemoController::class, 'show'])->name('memo.show');
     Route::get('/memo/{memo}/lampiran/{file}', [MemoController::class, 'downloadFile'])->name('memo.file');
+    // Preview inline (gambar/pdf/teks) — render di browser, bukan unduh (26 Des 2026)
+    Route::get('/memo/{memo}/lampiran/{file}/preview', [MemoController::class, 'previewFile'])->name('memo.file.preview');
 });
 
 

@@ -238,14 +238,27 @@
                                     @if ($aktif->isNotEmpty())
                                         <div class="space-y-0.5 max-w-[160px]">
                                             @foreach ($aktif as $f)
-                                                <a href="{{ route('memo.file', [$memo->id, $f->id]) }}"
-                                                    class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs"
-                                                    title="Unduh {{ $f->nama }}">
-                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                                                    </svg>
-                                                    <span class="truncate max-w-[120px]">{{ $f->nama }}</span>
-                                                </a>
+                                                @php $fext = strtolower(pathinfo($f->nama, PATHINFO_EXTENSION)); @endphp
+                                                <div class="flex items-center gap-1">
+                                                    @if (in_array($fext, ['jpg', 'jpeg', 'png', 'pdf', 'txt', 'csv'], true))
+                                                        <button type="button" class="js-file-preview text-indigo-600 hover:text-indigo-800 shrink-0"
+                                                            data-preview-url="{{ route('memo.file.preview', [$memo->id, $f->id]) }}"
+                                                            data-ext="{{ $fext }}" data-nama="{{ $f->nama }}" title="Preview {{ $f->nama }}">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                            </svg>
+                                                        </button>
+                                                    @endif
+                                                    <a href="{{ route('memo.file', [$memo->id, $f->id]) }}"
+                                                        class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs min-w-0"
+                                                        title="Unduh {{ $f->nama }}">
+                                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                                        </svg>
+                                                        <span class="truncate max-w-[120px]">{{ $f->nama }}</span>
+                                                    </a>
+                                                </div>
                                             @endforeach
                                         </div>
                                     @elseif ($purged->isNotEmpty())
@@ -340,6 +353,40 @@
         }
         function openMemoDetail(id) { fetchMemoPartial('{{ url("memo") }}/' + encodeURIComponent(id), 'Memuat memo…'); }
         function openMemoForm(url) { fetchMemoPartial(url, 'Memuat form…'); }
+
+        // ===== Preview lampiran (26 Des 2026) — gambar/pdf/txt/csv di-render di
+        // modal (img/iframe). Data lewat dataset (BUKAN interpolated ke atribut
+        // blade — nama file bisa mengandung quote). Listener delegated (modal
+        // di-inject dinamis). Office (doc/xls/ppt) tidak dipreview — hanya unduh.
+        function escAttr(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function openFilePreview(url, ext, nama) {
+            var root = document.getElementById('memoModalRoot');
+            var isImg = ['jpg', 'jpeg', 'png'].indexOf(ext) >= 0;
+            var body = isImg
+                ? '<img src="' + url + '" alt="' + escAttr(nama) + '" class="block mx-auto max-w-full max-h-[65vh] rounded-lg">'
+                : '<iframe src="' + url + '" class="w-full h-[65vh] rounded-lg border border-gray-200 bg-white" title="' + escAttr(nama) + '"></iframe>';
+            var dlUrl = url.replace(/\/preview$/, '');
+            root.innerHTML = '<div class="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6" style="background-color:rgba(0,0,0,.5);" onclick="if (event.target === this) closeMemoModal()">' +
+                '<div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl flex flex-col max-h-[90vh]">' +
+                '<div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-200">' +
+                '<h3 class="text-sm md:text-base font-bold text-gray-800 truncate">Preview — ' + escAttr(nama) + '</h3>' +
+                '<div class="flex items-center gap-2 shrink-0">' +
+                '<a href="' + dlUrl + '" class="inline-flex items-center px-2.5 py-1.5 text-xs font-medium text-white bg-green-600 rounded-lg hover:bg-green-700">Unduh</a>' +
+                '<button type="button" onclick="closeMemoModal()" class="text-gray-400 hover:text-gray-600" title="Tutup">' +
+                '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>' +
+                '</button></div></div>' +
+                '<div class="p-3 md:p-4 bg-gray-50 rounded-b-xl overflow-auto">' + body + '</div>' +
+                '</div></div>';
+            document.body.style.overflow = 'hidden';
+        }
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest ? e.target.closest('.js-file-preview') : null;
+            if (!btn) return;
+            e.preventDefault();
+            openFilePreview(btn.dataset.previewUrl, btn.dataset.ext, btn.dataset.nama);
+        });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMemoModal(); });
 
         // Submit form modal via AJAX (FormData + X-Requested-With); 422 → error di modal;

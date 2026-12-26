@@ -27,6 +27,8 @@ class MemoController extends Controller
     /** Ekstensi lampiran yang diizinkan (dokumen internal + gambar). */
     private const LAMPIRAN_MIMES = 'pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt,jpg,jpeg,png';
     private const LAMPIRAN_MAX_KB = 10240; // 10 MB per file
+    /** Ekstensi yang bisa di-preview inline (render browser native). */
+    private const PREVIEW_EXT = ['jpg', 'jpeg', 'png', 'pdf', 'txt', 'csv'];
 
     public function index(Request $request)
     {
@@ -197,6 +199,37 @@ class MemoController extends Controller
         }
 
         return Storage::disk('local')->download($file->path, $file->nama ?: basename($file->path));
+    }
+
+    /**
+     * Preview inline lampiran (26 Des 2026): gambar (jpg/png), pdf, txt, csv
+     * di-render browser lewat iframe/<img>. Format office (doc/xls/ppt) TIDAK
+     * bisa di-preview browser native → 400 (UI pakai unduh). Guard sama dgn
+     * unduh (draft 403 utk viewer-only; file purged 404).
+     */
+    public function previewFile(Request $request, Memo $memo, MemoFile $file)
+    {
+        $this->guardDraft($request, $memo);
+        if ($file->memo_id !== $memo->id) {
+            abort(404);
+        }
+        if (!$file->aktif) {
+            abort(404, 'Lampiran sudah dihapus otomatis (retensi 3 bulan setelah due date) atau diganti.');
+        }
+
+        $ext = strtolower(pathinfo($file->nama, PATHINFO_EXTENSION));
+        if (!in_array($ext, self::PREVIEW_EXT, true)) {
+            abort(400, 'Format ' . ($ext ?: '?') . ' tidak dapat di-preview — silakan unduh.');
+        }
+
+        $abs = Storage::disk('local')->path($file->path);
+        $mime = Storage::disk('local')->mimeType($file->path) ?: 'application/octet-stream';
+
+        return response()->file($abs, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline', // tanpa filename (aman utk nama ber-quote/spasi)
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     // ================= internals =================
