@@ -43,9 +43,11 @@ return new class extends Migration
             }
         }
 
-        // Drop kolom tunggal (MySQL: drop kolom yg ikut FK → FK-nya ikut hilang)
+        // Drop FK dulu baru kolom (MySQL 1828: kolom yg dipakai FK tidak bisa
+        // langsung di-drop)
         Schema::table('memos', function (Blueprint $t) {
             if (Schema::hasColumn('memos', 'ditugaskan_ke')) {
+                $t->dropForeign('memos_ditugaskan_ke_foreign');
                 $t->dropColumn('ditugaskan_ke');
             }
         });
