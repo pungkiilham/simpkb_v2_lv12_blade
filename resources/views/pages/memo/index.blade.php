@@ -307,9 +307,10 @@
         }
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMemoDetail(); });
 
-        // Konfirmasi hapus via data-judul (BUKAN @json dlm atribut HTML — quote mentah
-        // memotong atribut onsubmit → JS invalid → form submit tanpa konfirmasi;
-        // ketangkap E2E 26 Des 2026).
+        // Konfirmasi hapus via data-judul (BUKAN directive json di atribut HTML —
+        // quote mentah memotong atribut onsubmit → JS invalid → form submit tanpa
+        // konfirmasi; ketangkap E2E 26 Des 2026). Catatan: JANGAN tulis " directives"
+        // dengan @ di komentar blade — Blade akan me-render-nya.
         document.querySelectorAll('form.js-form-hapus').forEach(function (f) {
             f.addEventListener('submit', function (e) {
                 e.preventDefault();
