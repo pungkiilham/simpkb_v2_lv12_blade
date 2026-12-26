@@ -335,7 +335,9 @@ class MemoController extends Controller
 
     private function daftarUser()
     {
-        return User::where('active', 1)->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'username']);
+        // role_id WAJIB di-select (dipakai data-role utk sync penugasan per role
+        // di form modal — rev-4; tanpa ini data-role kosong & sync role tidak match)
+        return User::where('active', 1)->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'username', 'role_id']);
     }
 
     private function ringkasMemo(Memo $memo): string
