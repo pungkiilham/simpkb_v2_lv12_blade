@@ -245,8 +245,8 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                 </svg>
                                             </a>
-                                            <form method="POST" action="{{ route('memo.destroy', $memo->id) }}" class="inline"
-                                                onsubmit="return confirmHapusMemo(this, @json($memo->judul))">
+                                            <form method="POST" action="{{ route('memo.destroy', $memo->id) }}" class="inline js-form-hapus"
+                                                data-judul="{{ $memo->judul }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg" title="Hapus">
@@ -307,20 +307,25 @@
         }
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMemoDetail(); });
 
-        function confirmHapusMemo(form, judul) {
-            event.preventDefault();
-            Swal.fire({
-                icon: 'warning',
-                title: 'Hapus Memo?',
-                html: 'Memo <b>"' + judul + '"</b> beserta lampirannya akan dihapus permanen.',
-                showCancelButton: true,
-                confirmButtonText: 'Ya, Hapus',
-                cancelButtonText: 'Batal',
-                confirmButtonColor: '#dc2626'
-            }).then(function (result) {
-                if (result.isConfirmed) form.submit();
+        // Konfirmasi hapus via data-judul (BUKAN @json dlm atribut HTML — quote mentah
+        // memotong atribut onsubmit → JS invalid → form submit tanpa konfirmasi;
+        // ketangkap E2E 26 Des 2026).
+        document.querySelectorAll('form.js-form-hapus').forEach(function (f) {
+            f.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var form = e.currentTarget;
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Hapus Memo?',
+                    html: 'Memo <b>"' + (form.dataset.judul || '') + '"</b> beserta lampirannya akan dihapus permanen.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Hapus',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#dc2626'
+                }).then(function (result) {
+                    if (result.isConfirmed) form.submit();
+                });
             });
-            return false;
-        }
+        });
     </script>
 @endsection

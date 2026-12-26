@@ -89,7 +89,8 @@ class MemoController extends Controller
             'lampiran.mimes' => 'Tipe lampiran: pdf, doc(x), xls(x), ppt(x), csv, txt, jpg, png.',
         ]);
 
-        $lampiran = $this->simpanLampiran($request);
+        // Lampiran OPSIONAL — tanpa guard hasFile: store() on null → 500 (ketangkap E2E)
+        $lampiran = $request->hasFile('lampiran') ? $this->simpanLampiran($request) : [];
 
         $memo = Memo::create([
             'judul' => $data['judul'],
