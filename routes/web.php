@@ -14,6 +14,7 @@ use App\Http\Controllers\QueueController;
 use App\Http\Controllers\LaporanPelayananController;
 use App\Http\Controllers\VendorSettingController;
 use App\Http\Controllers\LogAktivitasController;
+use App\Http\Controllers\HistoryBlueController;
 use App\Http\Controllers\MemoController;
 use App\Http\Controllers\WhatsAppSettingController;
 use App\Http\Controllers\HomeController;
@@ -293,6 +294,13 @@ Route::get('/laporanpelayanan', [LaporanPelayananController::class, 'index'])->n
 Route::get('/laporanpelayanan/export', [LaporanPelayananController::class, 'export'])->name('laporanpelayanan.export');
 Route::get('/laporanikm', [SurveyController::class, 'laporanIkm'])->name('laporanikm');
 Route::get('/logaktivitas', [LogAktivitasController::class, 'index'])->name('logaktivitas');
+
+// History BLUE (28 Des 2026) — read-only: datapengujian AKTIF (dibaca app BLUE
+// via port 3306) + datapengujian_arsip (baris lama, fix payload BLUE Fase-1).
+// Menu 42 di grup Laporan; TANPA operasi tulis (rollback arsip = SQL/artisan).
+Route::group(['middleware' => ['auth', 'menuPrivilege:42,view']], function () {
+    Route::get('/history-blue', [HistoryBlueController::class, 'index'])->name('history.blue');
+});
 
 // Memo Internal (26 Des 2026) — dilihat semua role (menu 41 view); CRUD hanya
 // role dgn privilege edit (admin/verifikator/vendor/superadmin; admin/superadmin

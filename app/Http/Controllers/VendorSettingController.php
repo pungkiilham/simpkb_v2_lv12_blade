@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\VendorSetting;
 use App\Models\VideoAntrian;
+use App\Models\UpdateLog;
 use App\Models\ActivityLog;
 use App\Support\JamKerja;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,11 @@ class VendorSettingController extends Controller
         // Playlist video layar antrian (26 Des 2026)
         $videos = VideoAntrian::orderBy('urutan')->orderBy('id')->get();
 
-        return view('pages.pengaturan.vendor', compact('settings', 'lastSyncs', 'videos'));
+        // Log perubahan sistem (28 Des 2026) — kartu riwayat update SIM PKB
+        // supaya bisa ditraceback dari dalam app (prod & staging)
+        $updateLogs = UpdateLog::orderByDesc('tanggal')->orderByDesc('id')->get();
+
+        return view('pages.pengaturan.vendor', compact('settings', 'lastSyncs', 'videos', 'updateLogs'));
     }
 
     public function store(Request $request): JsonResponse

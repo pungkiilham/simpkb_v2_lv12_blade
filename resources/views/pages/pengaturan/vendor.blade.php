@@ -459,6 +459,42 @@
                     </form>
                 </div>
             </section>
+
+            <!-- LOG PERUBAHAN SISTEM (28 Des 2026) -->
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mt-6">
+                <div class="px-6 py-4 border-b border-gray-100">
+                    <h2 class="font-bold text-gray-800">Log Perubahan Sistem</h2>
+                    <p class="text-xs text-gray-500">Riwayat perubahan &amp; update SIM PKB — ditelusuri bersama oleh tim pengembang dan DISHUB Kota Batu. Terbaru di atas.</p>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                        @forelse ($updateLogs as $u)
+                            <div class="rounded-xl border border-gray-200 px-4 py-3">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600">{{ \Illuminate\Support\Carbon::parse($u->tanggal)->format('d/m/Y') }}</span>
+                                    @php
+                                        $chipWarna = match ($u->kategori) {
+                                            'Fitur'         => 'bg-green-100 text-green-700',
+                                            'Perbaikan'    => 'bg-red-100 text-red-700',
+                                            'Peningkatan'  => 'bg-blue-100 text-blue-700',
+                                            'Pemeliharaan' => 'bg-purple-100 text-purple-700',
+                                            default        => 'bg-gray-100 text-gray-700',
+                                        };
+                                    @endphp
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $chipWarna }}">{{ $u->kategori }}</span>
+                                    <span class="text-sm font-semibold text-gray-800">{{ $u->judul }}</span>
+                                </div>
+                                @if ($u->deskripsi)
+                                    <p class="text-xs text-gray-500 mt-1 leading-relaxed">{{ $u->deskripsi }}</p>
+                                @endif
+                                <p class="text-[10px] text-gray-400 mt-1">{{ $u->oleh }}</p>
+                            </div>
+                        @empty
+                            <p class="text-sm text-gray-400">Belum ada catatan perubahan.</p>
+                        @endforelse
+                    </div>
+                </div>
+            </section>
         </div>
 
         <input type="hidden" id="csrfToken" value="{{ csrf_token() }}">
