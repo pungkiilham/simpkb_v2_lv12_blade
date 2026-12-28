@@ -462,9 +462,19 @@
 
             <!-- LOG PERUBAHAN SISTEM (28 Des 2026) -->
             <section class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mt-6">
-                <div class="px-6 py-4 border-b border-gray-100">
-                    <h2 class="font-bold text-gray-800">Log Perubahan Sistem</h2>
-                    <p class="text-xs text-gray-500">Riwayat perubahan &amp; update SIM PKB — ditelusuri bersama oleh tim pengembang dan DISHUB Kota Batu. Terbaru di atas.</p>
+                <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-bold text-gray-800">Log Perubahan Sistem</h2>
+                        <p class="text-xs text-gray-500">Riwayat perubahan &amp; update SIM PKB — ditelusuri bersama oleh tim pengembang dan DISHUB Kota Batu. Terbaru di atas.</p>
+                    </div>
+                    <a href="{{ route('pengaturanvendor.changelog.export') }}"
+                        class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Ekspor Excel
+                    </a>
                 </div>
                 <div class="p-6">
                     <div class="space-y-3 max-h-96 overflow-y-auto pr-1">

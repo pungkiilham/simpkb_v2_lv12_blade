@@ -25,6 +25,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 class VendorSettingController extends Controller
 {
@@ -47,6 +48,20 @@ class VendorSettingController extends Controller
         $updateLogs = UpdateLog::orderByDesc('tanggal')->orderByDesc('id')->get();
 
         return view('pages.pengaturan.vendor', compact('settings', 'lastSyncs', 'videos', 'updateLogs'));
+    }
+
+    /**
+     * Export Log Perubahan Sistem (28 Des 2026) — Excel dari update_logs.
+     * "Jaga-jaga kalau diminta" (laporan/audit); akses sama dgn Halaman Vendor.
+     */
+    public function changelogExport()
+    {
+        $logs = UpdateLog::orderByDesc('tanggal')->orderByDesc('id')->get();
+
+        return Excel::download(
+            new \App\Exports\UpdateLogExport($logs),
+            'log-perubahan-sim-pkb-' . now()->format('Y-m-d') . '.xlsx'
+        );
     }
 
     public function store(Request $request): JsonResponse

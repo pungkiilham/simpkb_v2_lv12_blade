@@ -342,6 +342,8 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:30,edit']], function () {
 Route::group(['middleware' => ['auth', 'menuPrivilege:31,edit']], function () {
     // Vendor setting routes
     Route::get('/pengaturanvendor', [VendorSettingController::class, 'index'])->name('pengaturanvendor');
+    // Ekspor Log Perubahan Sistem (28 Des 2026) — "jaga-jaga kalau diminta"
+    Route::get('/pengaturanvendor/changelog/export', [VendorSettingController::class, 'changelogExport'])->name('pengaturanvendor.changelog.export');
     Route::post('/pengaturanvendor', [VendorSettingController::class, 'store'])->name('pengaturanvendor.store');
     Route::post('/pengaturanvendor/test-connections', [VendorSettingController::class, 'testConnections'])->name('pengaturanvendor.testConnections');
     Route::post('/pengaturanvendor/sync-brands', [VendorSettingController::class, 'syncBrands'])->name('pengaturanvendor.syncBrands');
