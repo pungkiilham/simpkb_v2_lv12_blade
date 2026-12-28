@@ -172,9 +172,10 @@
                 <div>
                     <p class="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1">Alur kerja</p>
                     <ol class="list-decimal list-inside text-xs md:text-sm text-gray-600 space-y-1.5 leading-relaxed">
-                        <li>Pilih menu laporan (Laporan Pelayanan / Laporan IKM / Log Aktivitas).</li>
+                        <li>Pilih menu laporan (Laporan Pelayanan / Laporan IKM / Log Aktivitas / History BLUE).</li>
                         <li><b>Laporan Pelayanan</b>: tentukan periode <b>Dari–Sampai</b> (default bulan berjalan) + filter jenis layanan / asal wilayah (Kota Batu–Luar Kota) / status / hasil uji lewat <b>modal Filter</b> (tiap kategori ada opsi "Semua") → kartu ringkasan + tabel detail ringkas; <b>Ekspor Excel</b> mengikuti filter yang sama. <b>Laporan IKM</b> = rekap historis formulir lama; rekap formulir dinamis ada di menu <b>Hasil IKM</b>.</li>
                         <li><b>Log Aktivitas</b>: riwayat tindakan pengguna dalam bahasa yang mudah dibaca (siapa mengubah data apa — nilai lama → baru); gunakan pencarian untuk investigasi.</li>
+                        <li><b>History BLUE</b> (baru 28 Des 2026): riwayat data uji registry BLUE secara <b>read-only</b> — gabungan data <span class="font-semibold text-green-700">AKTIF</span> (yang saat ini dilihat aplikasi BLUE) dan data <span class="font-semibold text-gray-600">ARSIP</span> (baris lama yang dipindahkan agar app BLUE ringan). Filter: periode tgl uji, cari nouji/nama/no registrasi, status penerbitan, dan sumber. Sejak 28 Des 2026 tabel aktif hanya menyimpan ±2 bulan terakhir; data lama <b>tidak hilang</b> — semua tetap tampil di halaman ini. Foto tidak dimuat di list (agar ringan).</li>
                         <li>Untuk investigasi per kendaraan: buka <b>Master Data → Semua Kendaraan → ikon jam (Riwayat Uji)</b> → halaman riwayat + foto kendaraan; <b>ikon mata</b> per baris = popup preview hasil uji — fungsi ini pindah dari halaman "Riwayat Layanan" lama (dihapus 25 Des 2026).</li>
                     </ol>
                 </div>
@@ -197,7 +198,7 @@
                     <ol class="list-decimal list-inside text-xs md:text-sm text-gray-600 space-y-1.5 leading-relaxed">
                         <li><b>Manajemen User</b>: buat akun, tetapkan role, tentukan penguji PIC, reset password bila lupa.</li>
                         <li><b>Pengaturan Role</b>: centang hak per menu (view/add/edit/delete/export) per role — misalnya role penguji hanya view+edit di menu pengujian.</li>
-                        <li><b>Halaman Vendor</b>: sinkron master referensi (merek, tipe, varian, bahan bakar, kelas jalan, area, pegawai, dll.) dari sistem vendor; jalankan sinkron berkala agar data pendaftaran lengkap.</li>
+                        <li><b>Halaman Vendor</b>: sinkron master referensi (merek, tipe, varian, bahan bakar, kelas jalan, area, pegawai, dll.) dari sistem vendor; jalankan sinkron berkala agar data pendaftaran lengkap. Halaman ini juga memuat kartu <b>Log Perubahan Sistem</b> — riwayat perubahan/update SIM PKB (tanggal, kategori Fitur/Perbaikan/Peningkatan/Pemeliharaan, deskripsi) supaya perubahan dapat ditraceback dari dalam app.</li>
                         <li><b>Jam Kerja &amp; Auto-Logout</b>: aturan sesi diatur dari halaman ini (bukan lagi file .env) — aktif/nonaktif, <b>hari kerja</b> (centang hari), jam kerja mulai–selesai (default 06:00–17:00 WIB), dan <b>masa sesi</b> di luar jam kerja (menit). Berlaku langsung setelah disimpan (cache 60 detik).</li>
                         <li><b>Video Layar Antrian</b>: kelola playlist video TV ruang tunggu (<code>/antrian</code>) — tambah <b>link YouTube</b> (otomatis jadi embed), <b>upload file video</b> (mp4/webm/ogv/mov, maks 64 MB), atau iframe generik; atur urutan + aktif/nonaktif. Playlist kosong = video default lama.</li>
                         <li><b>Monitor Server</b>: pemakaian resource VPS real-time (CPU, RAM, disk, uptime, MySQL, OPcache, queue) + histori grafik per menit — refresh otomatis tiap 10 detik; akses: <b>khusus role vendor</b> (menu grup Pengaturan).</li>
