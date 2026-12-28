@@ -6,6 +6,7 @@ use App\Support\TglUji;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * History BLUE (28 Des 2026) — daftar READ-ONLY gabungan:
@@ -83,6 +84,103 @@ class HistoryBlueController extends Controller
         return view('pages.laporan.historyblue', compact(
             'pager', 'jumlahAktif', 'jumlahArsip', 'terakhirDiarsip', 'statuses', 'sumber'
         ));
+    }
+
+    /**
+     * Ekspor Excel (28 Des 2026) — mengikuti filter yang aktif di halaman
+     * (periode/cari/status/sumber). Metadata saja, tanpa blob foto.
+     */
+    public function export(Request $request)
+    {
+        $sumber = $request->get('sumber', 'semua');
+
+        $branches = [];
+        if ($sumber !== 'arsip') {
+            $branches[] = $this->baseQuery('datapengujian', false, $request);
+        }
+        if ($sumber !== 'aktif') {
+            $branches[] = $this->baseQuery('datapengujian_arsip', true, $request);
+        }
+
+        $rows = [];
+        if ($branches) {
+            $union = $branches[0];
+            foreach (array_slice($branches, 1) as $b) {
+                $union->unionAll($b);
+            }
+            // Cap 10.000 baris — pengaman memori; total riil saat ini ±2,6 ribu
+            $rows = DB::select(
+                'SELECT * FROM (' . $union->toSql() . ') x
+                 ORDER BY tgluji_parsed DESC, sumber ASC, idx DESC
+                 LIMIT 10000',
+                $union->getBindings()
+            );
+        }
+
+        return Excel::download(
+            new \App\Exports\HistoryBlueExport($rows, $sumber),
+            'history-blue-' . $sumber . '-' . now()->format('Y-m-d') . '.xlsx'
+        );
+    }
+
+    /**
+     * Detail satu baris (JSON) untuk popup modal (28 Des 2026).
+     * Kolom DINAMIS dari skema, SEMUA kolom foto (blob) di-reject — jangan
+     * pernah kirim blob via HTTP (pelajaran insiden BLUE). Hanya nilai non-kosong.
+     */
+    public function detail(string $sumber, int $idx)
+    {
+        abort_unless(in_array($sumber, ['aktif', 'arsip'], true), 404);
+        $table = $sumber === 'arsip' ? 'datapengujian_arsip' : 'datapengujian';
+
+        $kolom = collect(DB::select('SHOW COLUMNS FROM `' . $table . '`'))
+            ->pluck('Field')
+            ->reject(fn ($k) => str_starts_with($k, 'foto'))
+            ->values();
+
+        $row = DB::table($table)->where('idx', $idx)->get($kolom->all())->first();
+        if (!$row) {
+            abort(404);
+        }
+
+        $labelMap = [
+            'idx' => 'Idx Registry', 'nouji' => 'No Uji', 'nama' => 'Nama Pemilik',
+            'alamat' => 'Alamat', 'noidentitaspemilik' => 'No Identitas',
+            'nosertifikatreg' => 'No Sertifikat Reg', 'tglsertifikatreg' => 'Tgl Sertifikat Reg',
+            'nosuratkehilangan' => 'No Surat Kehilangan', 'noregistrasikendaraan' => 'No Registrasi',
+            'tgl_registrasikendaraan' => 'Tgl Registrasi', 'norangka' => 'No Rangka',
+            'mesin' => 'No Mesin', 'nomesin' => 'No Mesin', 'merek' => 'Merek', 'tipe' => 'Tipe',
+            'jenis' => 'Jenis', 'subjenis_kendaraan' => 'Sub Jenis', 'varian_kendaraan' => 'Varian',
+            'sub_varian_kendaraan' => 'Sub Varian', 'thpembuatan' => 'Tahun Pembuatan',
+            'bahanbakar' => 'Bahan Bakar', 'isisilinder' => 'Isi Silinder',
+            'statuspenerbitan' => 'Status Penerbitan', 'kodewilayah' => 'Kode Wilayah',
+            'tgluji' => 'Tgl Uji (Mentah)', 'qrcodeurl' => 'QR Code URL',
+        ];
+
+        $fields = [];
+        foreach ($kolom as $k) {
+            $v = $row->$k ?? null;
+            if ($v === null || $v === '') {
+                continue;
+            }
+            $v = (string) $v;
+            // Format datetime agar mudah dibaca
+            if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/', $v)) {
+                $v = date('d/m/Y H:i', strtotime($v));
+            }
+            $fields[] = ['label' => $labelMap[$k] ?? ucwords(str_replace('_', ' ', $k)), 'value' => $v];
+        }
+
+        if ($sumber === 'arsip' && !empty($row->diarsipkan_pada)) {
+            $fields[] = ['label' => 'Diarsipkan Pada', 'value' => date('d/m/Y H:i', strtotime($row->diarsipkan_pada))];
+        }
+
+        return response()->json([
+            'ok' => true,
+            'sumber' => $sumber,
+            'idx' => $idx,
+            'fields' => $fields,
+        ]);
     }
 
     /**

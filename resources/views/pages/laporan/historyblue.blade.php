@@ -18,6 +18,14 @@
                         <p class="text-sm text-gray-500 mt-0.5">Riwayat data uji registry BLUE — data aktif &amp; arsip (read-only)</p>
                     </div>
                 </div>
+                <a href="{{ route('history.blue.export', request()->except('page')) }}"
+                    class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-all shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Ekspor Excel
+                </a>
             </div>
         </div>
 
@@ -157,6 +165,7 @@
                                     <th class="px-3 md:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-24">Jenis</th>
                                     <th class="px-3 md:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-16">Status</th>
                                     <th class="px-3 md:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-32">Diarsipkan</th>
+                                    <th class="px-3 md:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-24">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
@@ -186,6 +195,19 @@
                                         <td class="px-3 md:px-4 py-3 whitespace-nowrap text-sm text-gray-500">
                                             {{ $r->diarsipkan_pada ? \Illuminate\Support\Carbon::parse($r->diarsipkan_pada)->format('d/m/Y H:i') : '—' }}
                                         </td>
+                                        <td class="px-3 md:px-4 py-3 whitespace-nowrap text-sm">
+                                            <button type="button" onclick="lihatDetail('{{ $r->sumber }}', {{ $r->idx }})"
+                                                class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors"
+                                                title="Lihat detail">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                </svg>
+                                                Detail
+                                            </button>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -202,4 +224,64 @@
         </div>
 
     </div>
+
+    <!-- Modal Detail (28 Des 2026) -->
+    <div id="modalDetail" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-black bg-opacity-50" onclick="tutupDetail()"></div>
+        <div class="relative min-h-screen flex items-start justify-center p-4">
+            <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl mt-10 mb-10">
+                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-gray-800">Detail Data <span id="detailIdx" class="font-mono"></span></h3>
+                        <p id="detailSub" class="text-xs text-gray-500 mt-0.5"></p>
+                    </div>
+                    <button type="button" onclick="tutupDetail()" class="text-gray-400 hover:text-gray-600 p-1" title="Tutup">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div id="detailBody" class="px-5 py-4 max-h-[70vh] overflow-y-auto">
+                    <p class="text-sm text-gray-400 text-center py-6">Memuat…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function lihatDetail(sumber, idx) {
+            const modal = document.getElementById('modalDetail');
+            const body = document.getElementById('detailBody');
+            document.getElementById('detailIdx').textContent = '#' + idx;
+            document.getElementById('detailSub').textContent = sumber === 'aktif'
+                ? 'Data aktif (saat ini dilihat aplikasi BLUE)'
+                : 'Data arsip (dipindahkan agar app BLUE ringan)';
+            body.innerHTML = '<p class="text-sm text-gray-400 text-center py-6">Memuat…</p>';
+            modal.classList.remove('hidden');
+            fetch('/history-blue/' + sumber + '/detail/' + idx, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(function (d) {
+                    if (!d.ok || !d.fields || !d.fields.length) {
+                        body.innerHTML = '<p class="text-sm text-gray-400 text-center py-6">Data tidak ditemukan.</p>';
+                        return;
+                    }
+                    let html = '<dl class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2">';
+                    d.fields.forEach(function (f) {
+                        html += '<div class="min-w-0"><dt class="text-[10px] font-bold uppercase text-gray-400">' + f.label + '</dt>'
+                            + '<dd class="text-sm text-gray-800 break-words">' + String(f.value).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</dd></div>';
+                    });
+                    html += '</dl>';
+                    body.innerHTML = html;
+                })
+                .catch(function (e) {
+                    body.innerHTML = '<p class="text-sm text-red-500 text-center py-6">Gagal memuat detail: ' + e.message + '</p>';
+                });
+        }
+        function tutupDetail() {
+            document.getElementById('modalDetail').classList.add('hidden');
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupDetail(); });
+    </script>
 @endsection

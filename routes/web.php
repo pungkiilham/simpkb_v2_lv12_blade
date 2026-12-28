@@ -300,6 +300,12 @@ Route::get('/logaktivitas', [LogAktivitasController::class, 'index'])->name('log
 // Menu 42 di grup Laporan; TANPA operasi tulis (rollback arsip = SQL/artisan).
 Route::group(['middleware' => ['auth', 'menuPrivilege:42,view']], function () {
     Route::get('/history-blue', [HistoryBlueController::class, 'index'])->name('history.blue');
+    // Ekspor Excel + detail per baris (28 Des 2026) — read-only, semua role view
+    Route::get('/history-blue/export', [HistoryBlueController::class, 'export'])->name('history.blue.export');
+    Route::get('/history-blue/{sumber}/detail/{idx}', [HistoryBlueController::class, 'detail'])
+        ->where('sumber', 'aktif|arsip')
+        ->where('idx', '[0-9]+')
+        ->name('history.blue.detail');
 });
 
 // Memo Internal (26 Des 2026) — dilihat semua role (menu 41 view); CRUD hanya
