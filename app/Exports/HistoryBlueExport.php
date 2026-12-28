@@ -29,7 +29,9 @@ class HistoryBlueExport implements FromCollection, WithHeadings, WithMapping, Wi
 
     public function collection()
     {
-        return $this->data;
+        // WAJIB Collection (bukan array): Sheet::fromCollection() memanggil
+        // ->collection()->all() — array dari DB::select bikin Error 500.
+        return collect($this->data);
     }
 
     public function headings(): array
