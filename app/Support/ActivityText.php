@@ -140,6 +140,14 @@ class ActivityText
         if (is_bool($v)) {
             return $v ? 'Ya' : 'Tidak';
         }
+        // Array cast (mis. Pengujian::persetujuan_penguji / kemenhub_lastexam_result)
+        // dan object: JANGAN di-(string) langsung — "Array to string conversion"
+        // bikin ErrorException (insiden 28 Des 2026: observer audit 500 saat approval).
+        if (is_array($v)) {
+            $v = json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } elseif (is_object($v)) {
+            $v = method_exists($v, '__toString') ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE);
+        }
         $s = (string) $v;
 
         return mb_strlen($s) > 60 ? mb_substr($s, 0, 60) . '…' : $s;

@@ -29,6 +29,9 @@ class FotoMentah extends Model
                 $foto = new FotoMentah();
 
             $foto->nouji = $data->kendaraans->nomor_uji;
+            // Stempel uuid pengujian terakhir — dipakai alur batal-verifikasi
+            // menghapus foto mentah pengujian tsb (28 Des 2026).
+            $foto->pengujian_id = $data->id ?? null;
 
             // Only process photos if they exist and are valid URLs/paths
             if (!empty($data->foto_depan)) {
@@ -151,6 +154,8 @@ class FotoMentah extends Model
 
             if (isset($foto)) {
                 $foto->nouji = $data->kendaraans->nomor_uji;
+                // Stempel uuid pengujian terakhir (28 Des 2026) — lihat store().
+                $foto->pengujian_id = $data->id ?? null;
 
                 // Only process photos if they exist and are valid URLs/paths
                 if (!empty($data->foto_depan)) {
