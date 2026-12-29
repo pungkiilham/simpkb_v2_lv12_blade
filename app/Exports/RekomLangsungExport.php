@@ -55,7 +55,7 @@ class RekomLangsungExport implements FromCollection, WithHeadings, WithMapping, 
             $r->nama_pemilik ?? '-',
             $r->jenis_label ?? '-',
             $r->area_code_tujuan ?? '-',
-            $r->aksi === 'proses' ? 'PROSES REKOM' : 'CEK STATUS',
+            $r->aksi === 'kirim' ? 'KIRIM REKOM' : ($r->aksi === 'proses' ? 'PROSES REKOM' : 'CEK STATUS'),
             $r->success ? 'BERHASIL' : 'GAGAL',
             $r->message ?? '-',
         ];

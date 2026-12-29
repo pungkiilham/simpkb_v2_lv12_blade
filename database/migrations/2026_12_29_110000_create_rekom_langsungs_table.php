@@ -27,10 +27,10 @@ return new class extends Migration
             $table->string('nopol', 50)->nullable();       // nomor_kendaraan
             $table->string('nouji', 50)->nullable();       // nomor_uji (kunci API kementrian)
             $table->string('nama_pemilik', 150)->nullable();
-            $table->unsignedInteger('jenis_pengujian_id'); // 5 = Numpang Keluar, 6 = Mutasi Keluar
-            $table->string('jenis_label', 50);
-            $table->string('area_code_tujuan', 20);        // DataArea.area_code
-            $table->string('aksi', 10);                    // 'cek' | 'proses'
+            $table->unsignedInteger('jenis_pengujian_id')->nullable(); // 5 = Numpang Keluar, 6 = Mutasi Keluar (null utk aksi cek — dok 2.13 hanya nouji)
+            $table->string('jenis_label', 50)->nullable();
+            $table->string('area_code_tujuan', 20)->nullable();        // DataArea.area_code (null utk aksi cek)
+            $table->string('aksi', 10);                    // 'cek' | 'kirim'
             $table->boolean('success')->default(false);
             $table->string('message', 500)->nullable();    // pesan API kementrian / error
             $table->text('response_json')->nullable();     // response mentah kementrian

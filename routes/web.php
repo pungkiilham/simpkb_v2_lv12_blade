@@ -319,7 +319,7 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:43,view']], function () {
 });
 Route::group(['middleware' => ['auth', 'menuPrivilege:43,edit']], function () {
     Route::post('/rekom-langung/cek-status', [RekomLangsungController::class, 'cekStatus'])->name('rekom.langsung.cek');
-    Route::post('/rekom-langung/proses', [RekomLangsungController::class, 'proses'])->name('rekom.langsung.proses');
+    Route::post('/rekom-langung/kirim', [RekomLangsungController::class, 'kirim'])->name('rekom.langsung.kirim');
 });
 
 // Memo Internal (26 Des 2026) — dilihat semua role (menu 41 view); CRUD hanya

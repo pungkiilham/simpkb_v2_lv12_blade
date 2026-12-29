@@ -18,9 +18,13 @@ use Maatwebsite\Excel\Facades\Excel;
  * Keluar LANGSUNG dari data kendaraan, TANPA pendaftaran (permintaan owner:
  * "vendor do rekom and check the rekom status from kendaraan").
  *
- * Alur: cari kendaraan -> form terisi otomatis (jenis layanan + area tujuan)
- * -> "Cek Status" (API kementrian prefix lastexam, read-only) -> "Proses
- * Rekom" (prefix insertexam; butuh cek sukses maks 30 menit terakhir).
+ * Alur (rev-2 — sesuai "Dokumentasi API BLUe Middle"): cari kendaraan -> DUA
+ * form independen:
+ * - CEK STATUS (dok 2.13 "CEK DATA PENERBITAN TERAKHIR", prefix lastexam,
+ *   param nouji SAJA, read-only)
+ * - KIRIM REKOM (dok 2.14 "SEND DATA NUMPANG UJI KELUAR / MUTASI KELUAR",
+ *   prefix insertexam, param nouji + status_penerbitan (5=Numpang Uji Keluar /
+ *   6=Mutasi Keluar) + area_code_tujuan — MENULIS ke sistem kementrian).
  *
  * PENGAMAN AKSES (vendor only, dua lapis):
  * 1. Route: middleware auth + menuPrivilege:43 (menu 43 hanya di role_menu
@@ -38,8 +42,7 @@ use Maatwebsite\Excel\Facades\Excel;
 class RekomLangsungController extends Controller
 {
     private const AKSI_CEK = 'cek';
-    private const AKSI_PROSES = 'proses';
-    private const JENDELA_CEK_MENIT = 30;
+    private const AKSI_KIRIM = 'kirim';
 
     // ====== ACCESS ======
 
@@ -91,112 +94,157 @@ class RekomLangsungController extends Controller
     // ====== AKSI ======
 
     /**
-     * Cek status rekomendasi ke sistem kementrian (prefix lastexam) — READ-ONLY.
+     * Form CEK STATUS (dok 2.13 "CEK DATA PENERBITAN TERAKHIR") — prefix
+     * lastexam, param HANYA nouji. READ-ONLY (tidak menulis apa pun ke
+     * kementrian). Response sukses berisi data penerbitan terakhir Kendaraan.
      */
     public function cekStatus(Request $request)
     {
         $this->guardVendor();
 
-        [$k, $jenis, $areaCode, $err] = $this->resolveInput($request);
-        if ($err !== null) {
-            return response()->json(['success' => false, 'message' => $err], 422);
-        }
-
-        if (empty($k->nomor_uji)) {
-            $this->catatLog($request, $k, $jenis, $areaCode, self::AKSI_CEK, false, 'Nomor uji kendaraan tidak tersedia.');
-            return response()->json(['success' => false, 'message' => 'Nomor uji kendaraan tidak tersedia.'], 422);
-        }
-
-        $call = $this->callKemenhub('lastexam', [
-            'nouji'              => $k->nomor_uji,
-            'status_penerbitan'  => (int) $jenis->id,
-            'area_code_tujuan'   => $areaCode,
+        // Rev-2: no uji bisa diketik langsung (mode manual) — kendaraan hanya konteks opsional
+        $data = $request->validate([
+            'kendaraan_id' => 'nullable|string',
+            'nouji'        => 'required|string|max:50',
         ]);
 
-        $ok = $call['http_ok'] && (bool) ($call['result']['status'] ?? false);
-        $message = $ok
-            ? ($call['result']['message'] ?? 'Data kendaraan ditemukan di sistem kementrian.')
-            : $call['message'];
-
-        $this->catatLog($request, $k, $jenis, $areaCode, self::AKSI_CEK, $ok, $message, $call['result']);
-        ActivityLog::catat(
-            'Rekom Langsung — Cek Status',
-            "Cek status rekomendasi {$k->nomor_kendaraan} (nouji {$k->nomor_uji}) — {$jenis->name}, area tujuan {$areaCode} → "
-                . ($ok ? 'BERHASIL' : 'GAGAL') . ': ' . mb_substr((string) $message, 0, 300)
-        );
-
-        if ($ok) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Cek status berhasil — data kendaraan terdaftar di sistem kementrian.',
-                'kemenhub_result' => $call['result'],
-            ]);
+        $k = null;
+        if ($request->filled('kendaraan_id')) {
+            $k = Kendaraan::find($request->input('kendaraan_id'));
+            if (!$k) {
+                return response()->json(['success' => false, 'message' => 'Data kendaraan tidak ditemukan.'], 422);
+            }
         }
 
+        $nouji = trim((string) $data['nouji']);
+
+        // Dok 2.13: param = { nouji } saja
+        $call = $this->callKemenhub('lastexam', ['nouji' => $nouji]);
+
+        $ok = $call['http_ok'] && (bool) ($call['result']['status'] ?? false);
+        $exam = (is_array($call['result']['data'] ?? null)) ? $call['result']['data'] : null;
+        $ringkas = $this->ringkasHasilCek($exam);
+
+        if ($ok) {
+            $message = 'Penerbitan terakhir ditemukan (kode: ' . ($ringkas['exam_code'] ?? $nouji) . ').';
+        } else {
+            $message = $call['result']['message'] ?? $call['message'] ?? 'Data tidak ditemukan di sistem kementrian.';
+        }
+
+        $this->catatLog($request, $k, $nouji, null, null, self::AKSI_CEK, $ok, $message, $call['result']);
+        $nopolTxt = $k?->nomor_kendaraan ? $k->nomor_kendaraan . ' ' : '';
+        ActivityLog::catat(
+            'Rekom Langsung — Cek Status',
+            "Cek penerbitan terakhir {$nopolTxt}(nouji {$nouji}) → "
+                . ($ok ? 'BERHASIL: ' . $message : 'GAGAL: ' . mb_substr((string) $message, 0, 300))
+        );
+
         return response()->json([
-            'success' => false,
-            'message' => $message,
-            'kemenhub_result' => $call['result'],
-        ], $call['http_ok'] ? 422 : 500);
+            'success' => $ok,
+            'message' => $ok
+                ? 'Cek status berhasil — data penerbitan terakhir ditemukan.'
+                : $message,
+            'data_penerbitan' => $ringkas,
+            'raw' => $call['result'],
+        ], $ok ? 200 : ($call['http_ok'] ? 422 : 500));
     }
 
     /**
-     * Proses rekomendasi ke sistem kementrian (prefix insertexam).
-     * Guard: harus ada "Cek Status" SUKSES utk kombinasi yang sama
-     * maks 30 menit terakhir (meniru semantik lookup-then-proses alur lama).
+     * Ringkas response lastexam utk log + tampilan (JANGAN simpan blob/100+
+     * field alatuji_* — ambil field identitas & status saja).
      */
-    public function proses(Request $request)
+    private function ringkasHasilCek(?array $exam): ?array
+    {
+        if (!$exam) {
+            return null;
+        }
+
+        // Map issuance_id (dok 2.12/2.14)
+        $penerbitan = [
+            1 => 'Daftar Baru', 2 => 'Perpanjangan', 3 => 'Rusak', 4 => 'Hilang',
+            5 => 'Numpang Uji Keluar', 6 => 'Mutasi Keluar', 7 => 'Numpang Uji Masuk',
+            8 => 'Mutasi Masuk', 9 => 'Ubah Bentuk',
+        ];
+        $iss = (int) ($exam['issuance_id'] ?? 0);
+
+        return [
+            'exam_code'   => $exam['exam_code'] ?? null,
+            'owner_name'  => $exam['owner_name'] ?? null,
+            'norangka'    => $exam['norangka'] ?? null,
+            'nomesin'     => $exam['nomesin'] ?? null,
+            'penerbitan'  => $penerbitan[$iss] ?? ($iss ?: null),
+            'sertifikat'  => $exam['certificate_number'] ?? null,
+            'tgluji'      => $exam['tgluji'] ?? null,
+            'dibuat'      => isset($exam['created_at']) ? date('d/m/Y H:i', strtotime((string) $exam['created_at'])) : null,
+        ];
+    }
+
+    /**
+     * Form KIRIM REKOM (dok 2.14 "SEND DATA NUMPANG UJI KELUAR / MUTASI
+     * KELUAR") — prefix insertexam; MENULIS data ke sistem kementrian.
+     * Param: nouji + status_penerbitan (5/6) + area_code_tujuan.
+     * Form independen dari Cek Status (tanpa guard urutan).
+     */
+    public function kirim(Request $request)
     {
         $this->guardVendor();
 
-        [$k, $jenis, $areaCode, $err] = $this->resolveInput($request);
-        if ($err !== null) {
-            return response()->json(['success' => false, 'message' => $err], 422);
+        // Rev-2: no uji bisa diketik langsung (mode manual) — kendaraan hanya konteks opsional
+        $data = $request->validate([
+            'kendaraan_id'       => 'nullable|string',
+            'nouji'              => 'required|string|max:50',
+            'jenis_pengujian_id' => 'required|integer',
+            'area_code_tujuan'   => 'required|string',
+        ]);
+
+        $k = null;
+        if ($request->filled('kendaraan_id')) {
+            $k = Kendaraan::find($request->input('kendaraan_id'));
+            if (!$k) {
+                return response()->json(['success' => false, 'message' => 'Data kendaraan tidak ditemukan.'], 422);
+            }
         }
 
-        $cekOk = RekomLangsung::where('kendaraan_id', $k->id)
-            ->where('jenis_pengujian_id', $jenis->id)
-            ->where('area_code_tujuan', $areaCode)
-            ->where('aksi', self::AKSI_CEK)
-            ->where('success', true)
-            ->where('created_at', '>=', now()->subMinutes(self::JENDELA_CEK_MENIT))
-            ->exists();
-
-        if (!$cekOk) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Lakukan "Cek Status" terlebih dahulu dan berhasil (maks ' . self::JENDELA_CEK_MENIT . ' menit terakhir) sebelum memproses.',
-            ], 422);
+        $jenis = JenisPengujian::where('group', Constant::REKOM)
+            ->where('active', 1)
+            ->where('id', $data['jenis_pengujian_id'])
+            ->first();
+        if (!$jenis) {
+            return response()->json(['success' => false, 'message' => 'Jenis layanan tidak valid untuk Rekom (harus Mutasi Keluar / Numpang Keluar).'], 422);
         }
 
-        if (empty($k->nomor_uji)) {
-            $this->catatLog($request, $k, $jenis, $areaCode, self::AKSI_PROSES, false, 'Nomor uji kendaraan tidak tersedia.');
-            return response()->json(['success' => false, 'message' => 'Nomor uji kendaraan tidak tersedia.'], 422);
+        $area = DataArea::where('area_code', $data['area_code_tujuan'])->first();
+        if (!$area) {
+            return response()->json(['success' => false, 'message' => 'Area tujuan tidak dikenal.'], 422);
         }
 
+        $nouji = trim((string) $data['nouji']);
+
+        // Dok 2.14: param = nouji + status_penerbitan + area_code_tujuan
         $call = $this->callKemenhub('insertexam', [
-            'nouji'              => $k->nomor_uji,
-            'status_penerbitan'  => (int) $jenis->id,
-            'area_code_tujuan'   => $areaCode,
+            'nouji'             => $nouji,
+            'status_penerbitan' => (int) $jenis->id,
+            'area_code_tujuan'  => $area->area_code,
         ]);
 
         $ok = $call['http_ok'] && (bool) ($call['result']['status'] ?? false);
         $message = $ok
-            ? ($call['result']['message'] ?? 'Rekom berhasil diproses dan diterima.')
+            ? ($call['result']['message'] ?? 'Rekom berhasil dikirim ke kementrian.')
             : $call['message'];
 
-        $this->catatLog($request, $k, $jenis, $areaCode, self::AKSI_PROSES, $ok, $message, $call['result']);
+        $this->catatLog($request, $k, $nouji, $jenis, $area->area_code, self::AKSI_KIRIM, $ok, $message, $call['result']);
+        $nopolTxt = $k?->nomor_kendaraan ? $k->nomor_kendaraan . ' ' : '';
         ActivityLog::catat(
-            'Rekom Langsung — Proses',
-            "Proses rekomendasi {$k->nomor_kendaraan} (nouji {$k->nomor_uji}) — {$jenis->name}, area tujuan {$areaCode} → "
-                . ($ok ? 'BERHASIL (diterima)' : 'GAGAL') . ': ' . mb_substr((string) $message, 0, 300)
+            'Rekom Langsung — Kirim',
+            "Kirim rekomendasi {$nopolTxt}(nouji {$nouji}) — {$jenis->name}, area tujuan {$area->area_code} → "
+                . ($ok ? 'TERKIRIM' : 'GAGAL') . ': ' . mb_substr((string) $message, 0, 300)
         );
 
         if ($ok) {
             return response()->json([
                 'success' => true,
-                'message' => 'Rekom berhasil diproses dan diterima.',
-                'kemenhub_result' => $call['result'],
+                'message' => 'Rekom berhasil dikirim dan diterima sistem kementrian.',
+                'raw' => $call['result'],
                 'processed_at' => now()->locale('id')->translatedFormat('d M Y') . ' • ' . now()->format('H.i'),
             ]);
         }
@@ -204,7 +252,7 @@ class RekomLangsungController extends Controller
         return response()->json([
             'success' => false,
             'message' => $message,
-            'kemenhub_result' => $call['result'],
+            'raw' => $call['result'],
         ], $call['http_ok'] ? 422 : 500);
     }
 
@@ -228,53 +276,23 @@ class RekomLangsungController extends Controller
     // ====== HELPERS ======
 
     /**
-     * Validasi + resolve input form. Return [kendaraan, jenis, areaCode, error].
-     */
-    private function resolveInput(Request $request): array
-    {
-        $data = $request->validate([
-            'kendaraan_id'        => 'required|string',
-            'jenis_pengujian_id'  => 'required|integer',
-            'area_code_tujuan'    => 'required|string',
-        ]);
-
-        $k = Kendaraan::find($data['kendaraan_id']);
-        if (!$k) {
-            return [null, null, null, 'Data kendaraan tidak ditemukan.'];
-        }
-
-        $jenis = JenisPengujian::where('group', Constant::REKOM)
-            ->where('active', 1)
-            ->where('id', $data['jenis_pengujian_id'])
-            ->first();
-        if (!$jenis) {
-            return [$k, null, null, 'Jenis layanan tidak valid untuk Rekom (harus Mutasi Keluar / Numpang Keluar).'];
-        }
-
-        $area = DataArea::where('area_code', $data['area_code_tujuan'])->first();
-        if (!$area) {
-            return [$k, $jenis, null, 'Area tujuan tidak dikenal.'];
-        }
-
-        return [$k, $jenis, $area->area_code, null];
-    }
-
-    /**
      * Catat aksi ke tabel riwayat (rekom_langsungs).
+     * Kendaraan boleh null (mode manual — no uji diketik langsung);
+     * jenis/area null untuk aksi 'cek' (dok 2.13 hanya butuh nouji).
      */
-    private function catatLog(Request $request, Kendaraan $k, JenisPengujian $jenis, string $areaCode, string $aksi, bool $success, ?string $message, ?array $response = null): void
+    private function catatLog(Request $request, ?Kendaraan $k, string $nouji, ?JenisPengujian $jenis, ?string $areaCode, string $aksi, bool $success, ?string $message, ?array $response = null): void
     {
         try {
             $user = $request->user();
             RekomLangsung::create([
                 'user_id'            => $user?->id,
                 'user_name'          => $user?->nama_lengkap ?? $user?->username ?? 'vendor',
-                'kendaraan_id'       => $k->id,
-                'nopol'              => $k->nomor_kendaraan,
-                'nouji'              => $k->nomor_uji,
-                'nama_pemilik'       => $k->nama_pemilik,
-                'jenis_pengujian_id' => $jenis->id,
-                'jenis_label'        => $jenis->name,
+                'kendaraan_id'       => $k?->id,
+                'nopol'              => $k?->nomor_kendaraan,
+                'nouji'              => $nouji,
+                'nama_pemilik'       => $k?->nama_pemilik,
+                'jenis_pengujian_id' => $jenis?->id,
+                'jenis_label'        => $jenis?->name,
                 'area_code_tujuan'   => $areaCode,
                 'aksi'               => $aksi,
                 'success'            => $success,
