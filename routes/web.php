@@ -15,6 +15,7 @@ use App\Http\Controllers\LaporanPelayananController;
 use App\Http\Controllers\VendorSettingController;
 use App\Http\Controllers\LogAktivitasController;
 use App\Http\Controllers\HistoryBlueController;
+use App\Http\Controllers\RekomLangsungController;
 use App\Http\Controllers\MemoController;
 use App\Http\Controllers\WhatsAppSettingController;
 use App\Http\Controllers\HomeController;
@@ -306,6 +307,19 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:42,view']], function () {
         ->where('sumber', 'aktif|arsip')
         ->where('idx', '[0-9]+')
         ->name('history.blue.detail');
+});
+
+// Rekom Langsung (29 Des 2026) — VENDOR ONLY (hard guard role_id===4 di
+// controller + menu 43 hanya role_menu role 4): proses rekomendasi Mutasi /
+// Numpang Keluar langsung dari kendaraan TANPA pendaftaran (cek status =
+// lookup lastexam read-only; proses = insertexam) + riwayat & ekspor Excel.
+Route::group(['middleware' => ['auth', 'menuPrivilege:43,view']], function () {
+    Route::get('/rekom-langung', [RekomLangsungController::class, 'index'])->name('rekom.langsung');
+    Route::get('/rekom-langung/export', [RekomLangsungController::class, 'export'])->name('rekom.langsung.export');
+});
+Route::group(['middleware' => ['auth', 'menuPrivilege:43,edit']], function () {
+    Route::post('/rekom-langung/cek-status', [RekomLangsungController::class, 'cekStatus'])->name('rekom.langsung.cek');
+    Route::post('/rekom-langung/proses', [RekomLangsungController::class, 'proses'])->name('rekom.langsung.proses');
 });
 
 // Memo Internal (26 Des 2026) — dilihat semua role (menu 41 view); CRUD hanya

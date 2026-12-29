@@ -153,6 +153,7 @@
                         <li>Buka list layanan terkait → klik <b>Lookup</b> pada record → sistem menarik data kendaraan/registrasi dari data center.</li>
                         <li>Data cocok → klik <b>Proses</b> → surat rekomendasi diterbitkan; status mengikuti progress di center.</li>
                         <li>Lookup <b>gagal</b> = data kendaraan/registrasi belum cocok dengan center → perbaiki data master/registrasi dulu, lalu ulangi lookup.</li>
+                        <li><b>Rekom Langsung</b> (baru 29 Des 2026 — <b>khusus role vendor</b>, menu grup Jenis Layanan): proses rekomendasi Mutasi Keluar / Numpang Keluar <b>tanpa pendaftaran</b> langsung dari data kendaraan — cari nopol/nomor uji/nama pemilik → form terisi otomatis (pilih <b>jenis layanan</b> + <b>area tujuan</b>, default area kendaraan) → <b>Cek Status</b> (query read-only ke sistem kementrian) → <b>Proses Rekom</b> (aktif hanya setelah cek status berhasil, berlaku 30 menit). Setiap aksi tercatat di <b>Log Aktivitas</b> + riwayat <b>Rekom Langsung</b> (tabel di halaman tersebut) dan dapat <b>diekspor Excel</b>.</li>
                     </ol>
                 </div>
             </div>
