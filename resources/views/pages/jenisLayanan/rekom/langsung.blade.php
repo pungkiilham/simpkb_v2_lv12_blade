@@ -54,7 +54,8 @@
                     </div>
                     <details id="rlCekRaw" class="hidden">
                         <summary class="text-xs font-semibold text-gray-500 cursor-pointer hover:text-gray-700">Response API mentah</summary>
-                        <pre id="rlCekRawPre" class="mt-2 p-3 bg-gray-900 text-green-300 text-[10px] leading-relaxed rounded-lg overflow-auto max-h-56"></pre>
+                        <pre id="rlCekRawPre" class="mt-2 p-3 rounded-lg text-[10px] leading-relaxed"
+                            style="background-color:#0f172a;color:#4ade80;height:208px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;"></pre>
                     </details>
                 </div>
             </div>
@@ -101,7 +102,8 @@
                     <p id="rlKirimStatus" class="text-xs p-3 rounded-lg border hidden"></p>
                     <details id="rlKirimRaw" class="hidden">
                         <summary class="text-xs font-semibold text-gray-500 cursor-pointer hover:text-gray-700">Response API mentah</summary>
-                        <pre id="rlKirimRawPre" class="mt-2 p-3 bg-gray-900 text-green-300 text-[10px] leading-relaxed rounded-lg overflow-auto max-h-56"></pre>
+                        <pre id="rlKirimRawPre" class="mt-2 p-3 rounded-lg text-[10px] leading-relaxed"
+                            style="background-color:#0f172a;color:#4ade80;height:208px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;"></pre>
                     </details>
                 </div>
             </div>
