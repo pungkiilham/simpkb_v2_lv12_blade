@@ -260,6 +260,7 @@
 
             function rlShowRaw(preId, detId, obj) {
                 el(preId).textContent = JSON.stringify(obj ?? {}, null, 2);
+                el(detId).open = true; // auto-buka — user langsung lihat response API
                 el(detId).classList.remove('hidden');
             }
 
