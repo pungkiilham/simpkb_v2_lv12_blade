@@ -227,7 +227,7 @@
 
     <!-- Modal Detail (28 Des 2026) -->
     <div id="modalDetail" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-        <div class="fixed inset-0 bg-black bg-opacity-50" onclick="tutupDetail()"></div>
+        <div class="fixed inset-0" style="background-color:rgba(0,0,0,0.5)" onclick="tutupDetail()"></div>
         <div class="relative min-h-screen flex items-start justify-center p-4">
             <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl mt-10 mb-10">
                 <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">

@@ -204,9 +204,9 @@
         </div>
     </div>
 
-    <!-- Konfirmasi Kirim (kecil, tepat di tengah) -->
+    <!-- Konfirmasi Kirim (fallback bila Swal/CDN tidak tersedia; gaya utama = Swal) -->
     <div id="rlConfirm" class="hidden fixed inset-0 z-50 overflow-y-auto">
-        <div class="fixed inset-0 bg-black bg-opacity-50" onclick="tutupConfirm()"></div>
+        <div class="fixed inset-0" style="background-color:rgba(0,0,0,0.5)" onclick="tutupConfirm()"></div>
         <div class="relative min-h-screen flex items-center justify-center p-4">
             <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-sm p-5">
                 <h3 class="font-bold text-gray-800 mb-2">Kirim ke sistem kementrian?</h3>
@@ -321,6 +321,27 @@
                 const jenisTxt = jenisSel.options[jenisSel.selectedIndex] ? jenisSel.options[jenisSel.selectedIndex].text : '-';
                 const areaSel = el('rlArea');
                 const areaTxt = areaSel.options[areaSel.selectedIndex] ? areaSel.options[areaSel.selectedIndex].text : '-';
+
+                // Popup konfirmasi gaya Swal — konsisten dgn konfirmasi lain di
+                // aplikasi (Halaman Vendor dkk). Fallback: modal custom kecil bila
+                // Swal (CDN) tidak ter-load.
+                if (window.Swal) {
+                    Swal.fire({
+                        title: 'Kirim ke sistem kementrian?',
+                        html: 'Nomor uji: <b>' + rlEsc(nouji) + '</b> — ' + rlEsc(jenisTxt) + ', area tujuan: ' + rlEsc(areaTxt)
+                            + '<br><span style="font-size:12px;color:#6b7280">Data akan terkirim ke sistem kementrian dan tidak bisa dibatalkan dari aplikasi.</span>',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Kirim',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#d97706',
+                        cancelButtonColor: '#6b7280',
+                    }).then(function (res) {
+                        if (res && res.isConfirmed) rlKirimEksekusi();
+                    });
+                    return;
+                }
+
                 el('rlConfirmText').textContent = 'Nomor uji: ' + nouji + ' — ' + jenisTxt + ', area tujuan: ' + areaTxt + '. Data akan terkirim ke sistem kementrian dan tidak bisa dibatalkan dari aplikasi.';
                 el('rlConfirm').classList.remove('hidden');
             };
