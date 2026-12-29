@@ -62,20 +62,18 @@ class RekomLangsungController extends Controller
     {
         $this->guardVendor();
 
+        // Rev-2b UI: "Cari kendaraan" kini menjadi FILTER riwayat rekomendasi
+        // (form cek/kirim berdiri sendiri — no uji diketik manual di card).
         $q = trim((string) $request->query('q', ''));
-        $kendaraans = collect();
-
+        $logsQuery = RekomLangsung::orderByDesc('created_at');
         if ($q !== '') {
-            $kendaraans = Kendaraan::with('area')
-                ->where(function ($w) use ($q) {
-                    $w->where('nomor_kendaraan', 'like', "%{$q}%")
-                        ->orWhere('nomor_uji', 'like', "%{$q}%")
-                        ->orWhere('nama_pemilik', 'like', "%{$q}%");
-                })
-                ->orderBy('nomor_kendaraan')
-                ->limit(25)
-                ->get();
+            $logsQuery->where(function ($w) use ($q) {
+                $w->where('nopol', 'like', "%{$q}%")
+                    ->orWhere('nouji', 'like', "%{$q}%")
+                    ->orWhere('nama_pemilik', 'like', "%{$q}%");
+            });
         }
+        $logs = $logsQuery->limit(15)->get();
 
         $areas = DataArea::where('area_active', 1)
             ->orderBy('area_name')
@@ -86,9 +84,7 @@ class RekomLangsungController extends Controller
             ->orderBy('id')
             ->get(['id', 'name']);
 
-        $logs = RekomLangsung::orderByDesc('created_at')->limit(15)->get();
-
-        return view('pages.jenisLayanan.rekom.langsung', compact('kendaraans', 'q', 'areas', 'jenisList', 'logs'));
+        return view('pages.jenisLayanan.rekom.langsung', compact('q', 'areas', 'jenisList', 'logs'));
     }
 
     // ====== AKSI ======
