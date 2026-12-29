@@ -110,29 +110,32 @@
         </div>
         <!-- Riwayat (cari kendaraan = filter riwayat, rev-2b) -->
         <div class="bg-white rounded-xl shadow-lg p-3 md:p-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3">
-                <div class="flex items-center gap-2">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2 shrink-0">
                     <h2 class="font-bold text-gray-800">Riwayat Rekom Langsung</h2>
                     <span class="text-xs font-normal text-gray-400">(15 terbaru)</span>
                 </div>
-                <div class="flex flex-col md:flex-row gap-2 w-full lg:w-auto">
-                    <form method="GET" action="{{ route('rekom.langsung') }}" class="flex gap-2 flex-1 md:w-96">
-                        <input type="text" name="q" value="{{ $q }}" placeholder="Cari kendaraan: nopol / nouji / nama…"
-                            class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <button type="submit"
-                            class="px-3 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all shadow-sm">
+                <div class="flex items-center gap-2">
+                    <form method="GET" action="{{ route('rekom.langsung') }}" class="flex items-center gap-1.5">
+                        <input type="text" name="q" value="{{ $q }}" placeholder="Cari nopol / nouji / nama…"
+                            class="w-44 border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <button type="submit" title="Cari di riwayat"
+                            class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
                             Cari
                         </button>
                         @if ($q !== '')
-                            <a href="{{ route('rekom.langsung') }}"
-                                class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            <a href="{{ route('rekom.langsung') }}" title="Reset pencarian"
+                                class="shrink-0 px-2 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
                                 Reset
                             </a>
                         @endif
                     </form>
                     <a href="{{ route('rekom.langsung.export') }}"
-                        class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-all shadow-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors shadow-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
