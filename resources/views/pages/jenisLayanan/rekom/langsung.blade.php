@@ -15,7 +15,7 @@
                 </div>
                 <div>
                     <h1 class="text-xl md:text-2xl font-bold text-gray-800">Rekom Langsung</h1>
-                    <p class="text-sm text-gray-500 mt-0.5">Layanan kementrian langsung dari nomor uji — tanpa pendaftaran. <span class="font-semibold text-amber-600">Khusus role vendor.</span></p>
+                    <p class="text-sm text-gray-500 mt-0.5">Layanan kementrian langsung dari nomor uji — tanpa pendaftaran. Cek Status untuk <b>semua role</b>; <span class="font-semibold text-amber-600">Kirim Rekom khusus vendor</span> (role lain gunakan alur Pendaftaran).</p>
                 </div>
             </div>
         </div>
@@ -70,15 +70,24 @@
                     </span>
                     <h2 class="font-bold text-gray-800">Kirim Rekom</h2>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 uppercase">Menulis ke kementrian</span>
+                    @unless ($isVendor)
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-600 uppercase">Khusus vendor</span>
+                    @endunless
                 </div>
                 <p class="text-xs text-gray-500 mb-3">Kirim rekomendasi Numpang Uji Keluar / Mutasi Keluar (API <i>SEND DATA NUMPANG UJI KELUAR / MUTASI KELUAR</i>). Selalu dengan konfirmasi.</p>
 
+                @if (! $isVendor)
+                    <div class="mb-3 p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-700">
+                        <b>Kirim Rekom hanya untuk vendor.</b> Role Anda dapat memakai <b>Cek Status</b> (read-only) — untuk Numpang Uji Keluar / Mutasi Keluar gunakan menu <b>Pendaftaran</b> (grup Jenis Layanan).
+                    </div>
+                @endif
+
                 <label for="rlKirimNouji" class="block text-xs font-bold text-gray-600 mb-1">Nomor Uji (No Uji) <span class="text-red-500">*</span></label>
-                <input type="text" id="rlKirimNouji" placeholder="Ketik nomor uji…" autocomplete="off"
+                <input type="text" id="rlKirimNouji" placeholder="Ketik nomor uji…" autocomplete="off" @disabled(! $isVendor)
                     class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-amber-500 focus:border-amber-500 mb-3">
 
                 <label for="rlJenis" class="block text-xs font-bold text-gray-600 mb-1">Status Penerbitan <span class="text-red-500">*</span></label>
-                <select id="rlJenis"
+                <select id="rlJenis" @disabled(! $isVendor)
                     class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-3 focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
                     @foreach ($jenisList as $j)
                         <option value="{{ $j->id }}">{{ $j->name }}</option>
@@ -86,14 +95,14 @@
                 </select>
 
                 <label for="rlArea" class="block text-xs font-bold text-gray-600 mb-1">Area Tujuan <span class="text-red-500">*</span></label>
-                <select id="rlArea" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-1 focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+                <select id="rlArea" @disabled(! $isVendor) class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-1 focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
                     @foreach ($areas as $a)
                         <option value="{{ $a->area_code }}">{{ $a->area_code }} — {{ $a->area_name }}</option>
                     @endforeach
                 </select>
                 <p class="text-[10px] text-gray-400 mb-3">Dropdown dengan pencarian — mulai mengetik nama/kode area untuk memfilter.</p>
 
-                <button type="button" id="rlKirimBtn" onclick="rlKonfirmasi()"
+                <button type="button" id="rlKirimBtn" onclick="rlKonfirmasi()" @disabled(! $isVendor)
                     class="w-full px-4 py-2.5 text-sm font-semibold text-white bg-amber-500 rounded-lg hover:bg-amber-600 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
                     Kirim Rekom
                 </button>
@@ -229,6 +238,7 @@
         (function () {
             let rlBusy = false;
             let rlSelect2Ok = false;
+            const rlIsVendor = @json($isVendor); // rev-3: Kirim Rekom vendor-only (UI); server = guard 403
 
             const cekUrl = '{{ route('rekom.langsung.cek') }}';
             const kirimUrl = '{{ route('rekom.langsung.kirim') }}';
@@ -236,8 +246,9 @@
             const el = (id) => document.getElementById(id);
 
             // Dropdown area dengan pencarian (Select2 bawaan layout; fallback native)
+            // — hanya di-init utk vendor (select non-vendor di-disable, tak perlu Search)
             function rlSelect2Area() {
-                if (rlSelect2Ok) return;
+                if (!rlIsVendor || rlSelect2Ok) return;
                 if (window.jQuery && jQuery.fn.select2) {
                     try {
                         jQuery('#rlArea').select2({ width: '100%', placeholder: 'Cari / pilih area tujuan…' });
@@ -315,6 +326,11 @@
             };
 
             window.rlKonfirmasi = function () {
+                // Guard UI (lapis ke-2; server-side guardVendor 403 tetap lapisan utama)
+                if (!rlIsVendor) {
+                    rlSetStatus('rlKirimStatus', 'error', 'Kirim Rekom khusus role vendor — role lain gunakan alur Pendaftaran.');
+                    return;
+                }
                 const nouji = el('rlKirimNouji').value.trim();
                 if (!nouji) { rlSetStatus('rlKirimStatus', 'error', 'Nomor uji wajib diisi.'); return; }
                 const jenisSel = el('rlJenis');

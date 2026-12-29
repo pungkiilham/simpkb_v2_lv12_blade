@@ -26,10 +26,14 @@ use Maatwebsite\Excel\Facades\Excel;
  *   prefix insertexam, param nouji + status_penerbitan (5=Numpang Uji Keluar /
  *   6=Mutasi Keluar) + area_code_tujuan — MENULIS ke sistem kementrian).
  *
- * PENGAMAN AKSES (vendor only, dua lapis):
- * 1. Route: middleware auth + menuPrivilege:43 (menu 43 hanya di role_menu
- *    role 4; admin/superadmin DI-BYPASS middleware → tidak cukup sendiri).
- * 2. guardVendor(): hard abort 403 kecuali role_id === 4 (vendor).
+ * PENGAMAN AKSES (rev-3, 29 Des 2026 — dua lapis):
+ * - CEK STATUS + riwayat + ekspor: SEMUA role dengan menu 43 (role_menu seed
+ *   role 1/2/3/4/5; privileges 43 view+export untuk non-vendor). Middleware
+ *   menuPrivilege:43,view (admin/superadmin di-bypass — cek read-only, aman).
+ * - KIRIM REKOM: KHUSUS VENDOR. Middleware menuPrivilege:43,edit memblokir
+ *   role 2/3 (privileges edit=false); admin/superadmin bypass middleware →
+ *   guardVendor() hard abort 403 (role_id !== 4). Role lain diarahkan ke alur
+ *   Pendaftaran (permintaan owner: non-vendor tidak boleh kirim rekom langsung).
  *
  * AUDIT: tiap panggilan API (termasuk gagal/token kosong) dicatat ke tabel
  * rekom_langsungs (= sumber riwayat + ekspor Excel) DAN ke activity_logs
@@ -52,16 +56,21 @@ class RekomLangsungController extends Controller
         abort_unless(
             $user && (int) $user->role_id === 4,
             403,
-            'Fitur Rekom Langsung khusus untuk role vendor.'
+            'Kirim Rekom khusus role vendor — role lain gunakan alur Pendaftaran.'
         );
+    }
+
+    private function isVendor(): bool
+    {
+        return (int) (auth()->user()?->role_id ?? 0) === 4;
     }
 
     // ====== HALAMAN ======
 
     public function index(Request $request)
     {
-        $this->guardVendor();
-
+        // Rev-3: akses SEMUA role dengan menu 43 (middleware menuPrivilege:43,view).
+        // Kirim Rekom tetap vendor-only — card di-disable di view + guard di kirim().
         // Rev-2b UI: "Cari kendaraan" kini menjadi FILTER riwayat rekomendasi
         // (form cek/kirim berdiri sendiri — no uji diketik manual di card).
         $q = trim((string) $request->query('q', ''));
@@ -84,7 +93,8 @@ class RekomLangsungController extends Controller
             ->orderBy('id')
             ->get(['id', 'name']);
 
-        return view('pages.jenisLayanan.rekom.langsung', compact('q', 'areas', 'jenisList', 'logs'));
+        return view('pages.jenisLayanan.rekom.langsung', compact('q', 'areas', 'jenisList', 'logs'))
+            ->with('isVendor', $this->isVendor());
     }
 
     // ====== AKSI ======
@@ -96,7 +106,7 @@ class RekomLangsungController extends Controller
      */
     public function cekStatus(Request $request)
     {
-        $this->guardVendor();
+        // Rev-3: read-only — semua role dengan privilege view menu 43 (tanpa guard vendor).
 
         // Rev-2: no uji bisa diketik langsung (mode manual) — kendaraan hanya konteks opsional
         $data = $request->validate([
@@ -259,7 +269,7 @@ class RekomLangsungController extends Controller
      */
     public function export(Request $request)
     {
-        $this->guardVendor();
+        // Rev-3: ekspor riwayat — semua role dengan privilege view/export menu 43.
 
         $logs = RekomLangsung::orderByDesc('created_at')->limit(10000)->get();
 

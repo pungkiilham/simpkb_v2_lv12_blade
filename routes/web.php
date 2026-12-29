@@ -309,16 +309,17 @@ Route::group(['middleware' => ['auth', 'menuPrivilege:42,view']], function () {
         ->name('history.blue.detail');
 });
 
-// Rekom Langsung (29 Des 2026) — VENDOR ONLY (hard guard role_id===4 di
-// controller + menu 43 hanya role_menu role 4): proses rekomendasi Mutasi /
-// Numpang Keluar langsung dari kendaraan TANPA pendaftaran (cek status =
-// lookup lastexam read-only; proses = insertexam) + riwayat & ekspor Excel.
+// Rekom Langsung (29 Des 2026, rev-3) — CEK STATUS + riwayat + ekspor utk
+// SEMUA role dgn menu 43 (view); KIRIM REKOM khusus vendor (edit — role 2/3
+// privileges edit=false; admin/superadmin bypass middleware → hard guard
+// role_id===4 di controller catch mereka). Cek = lastexam read-only;
+// kirim = insertexam (menulis ke kementrian) + riwayat & ekspor Excel.
 Route::group(['middleware' => ['auth', 'menuPrivilege:43,view']], function () {
     Route::get('/rekom-langung', [RekomLangsungController::class, 'index'])->name('rekom.langsung');
     Route::get('/rekom-langung/export', [RekomLangsungController::class, 'export'])->name('rekom.langsung.export');
+    Route::post('/rekom-langung/cek-status', [RekomLangsungController::class, 'cekStatus'])->name('rekom.langsung.cek');
 });
 Route::group(['middleware' => ['auth', 'menuPrivilege:43,edit']], function () {
-    Route::post('/rekom-langung/cek-status', [RekomLangsungController::class, 'cekStatus'])->name('rekom.langsung.cek');
     Route::post('/rekom-langung/kirim', [RekomLangsungController::class, 'kirim'])->name('rekom.langsung.kirim');
 });
 
